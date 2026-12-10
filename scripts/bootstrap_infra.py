@@ -21,6 +21,7 @@ from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
 from pipelines.tripmind_de.contracts import load_source_contracts
 from pipelines.tripmind_de.gold_serving_sync import sync_gold_to_postgis
 from pipelines.tripmind_de.lakehouse import ensure_lakehouse_tables
+from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import get_pipeline_settings
 from pipelines.tripmind_de.silver_transform_dq import run_silver_transform_and_dq
 
@@ -158,10 +159,14 @@ def main(seed_pois: bool = True) -> None:
         guide_ddl_sql = (settings.repo_root / "sql" / "postgis" / "05_guide_affiliate_schema.sql").read_text(
             encoding="utf-8"
         )
+        rag_ddl_sql = (settings.repo_root / "sql" / "postgis" / "06_ai_rag_pgvector_schema.sql").read_text(
+            encoding="utf-8"
+        )
         with conn.cursor() as cur:
             cur.execute(ddl_sql)
             cur.execute(finance_ddl_sql)
             cur.execute(guide_ddl_sql)
+            cur.execute(rag_ddl_sql)
             conn.commit()
 
         n_sources = seed_data_sources(conn, settings)
@@ -180,7 +185,8 @@ def main(seed_pois: bool = True) -> None:
                 ingest_bronze_batch(conn, settings, src_name, recs, replay=True)
             silver_res = run_silver_transform_and_dq(conn, settings)
             gold_res = sync_gold_to_postgis(conn, settings)
-            print(f"Seed E2E pipeline complete: silver={silver_res}, gold={gold_res}")
+            rag_res = sync_rag_embeddings(conn)
+            print(f"Seed E2E pipeline complete: silver={silver_res}, gold={gold_res}, rag={rag_res}")
 
 
 if __name__ == "__main__":

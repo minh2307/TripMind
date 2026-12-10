@@ -1,6 +1,8 @@
 services:
   postgres:
-    image: postgis/postgis:16-3.4
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
     container_name: tripmind-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tripmind}
