@@ -19,6 +19,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.demo_ai.router import router as demo_ai_router
 from app.modules.destinations.router import router as destinations_router
 from app.modules.finance.router import router as finance_router
+from app.modules.guide_affiliate.router import router as guide_affiliate_router
 from app.modules.health.router import router as health_router
 
 
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(analytics_router)
     app.include_router(demo_ai_router)
     app.include_router(finance_router)
+    app.include_router(guide_affiliate_router)
     return app
 
 

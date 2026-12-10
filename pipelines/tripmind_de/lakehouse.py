@@ -96,6 +96,26 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
         ),
         PartitionSpec(PartitionField(2, 1000, DayTransform(), "event_day")),
     ),
+    "bronze.stream_affiliate_clicks": (
+        Schema(
+            NestedField(1, "event_id", StringType(), required=True),
+            NestedField(2, "event_time", TimestampType(), required=True),
+            NestedField(3, "schema_version", StringType(), required=True),
+            NestedField(4, "click_id", StringType(), required=True),
+            NestedField(5, "sub_id", StringType(), required=True),
+            NestedField(6, "partner_id", StringType(), required=True),
+            NestedField(7, "service_group", StringType(), required=True),
+            NestedField(8, "destination_id", StringType(), required=False),
+            NestedField(9, "admin_unit_id", StringType(), required=False),
+            NestedField(10, "attribution_type", StringType(), required=True),
+            NestedField(11, "creator_guide_id", StringType(), required=False),
+            NestedField(12, "is_self_click", BooleanType(), required=True),
+            NestedField(13, "session_hash", StringType(), required=False),
+            NestedField(14, "estimated_commission_vnd", LongType(), required=False),
+            NestedField(15, "ingested_at", TimestampType(), required=True),
+        ),
+        PartitionSpec(PartitionField(2, 1000, DayTransform(), "event_day")),
+    ),
     "silver.destinations": (
         Schema(
             NestedField(1, "destination_id", StringType(), required=True),
@@ -183,6 +203,34 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(7, "quarantine_count", IntegerType(), required=True),
         ),
         PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "province_code")),
+    ),
+    "gold.dim_affiliate_partner": (
+        Schema(
+            NestedField(1, "partner_sk", StringType(), required=True),
+            NestedField(2, "partner_id", StringType(), required=True),
+            NestedField(3, "partner_name", StringType(), required=True),
+            NestedField(4, "service_group", StringType(), required=True),
+            NestedField(5, "tracking_template", StringType(), required=True),
+            NestedField(6, "default_net_commission_vnd", LongType(), required=True),
+            NestedField(7, "is_active", BooleanType(), required=True),
+        ),
+        PartitionSpec(PartitionField(4, 1000, IdentityTransform(), "service_group")),
+    ),
+    "gold.fct_affiliate_attribution_daily": (
+        Schema(
+            NestedField(1, "date_key", IntegerType(), required=True),
+            NestedField(2, "admin_unit_sk", StringType(), required=True),
+            NestedField(3, "partner_sk", StringType(), required=True),
+            NestedField(4, "service_group", StringType(), required=True),
+            NestedField(5, "attribution_type", StringType(), required=True),
+            NestedField(6, "creator_guide_id", StringType(), required=False),
+            NestedField(7, "click_count", IntegerType(), required=True),
+            NestedField(8, "unique_session_count", IntegerType(), required=True),
+            NestedField(9, "estimated_commission_vnd", LongType(), required=True),
+            NestedField(10, "guide_share_vnd", LongType(), required=True),
+            NestedField(11, "platform_share_vnd", LongType(), required=True),
+        ),
+        PartitionSpec(PartitionField(1, 1000, IdentityTransform(), "date_key")),
     ),
 }
 
