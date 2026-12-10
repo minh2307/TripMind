@@ -10,3 +10,6 @@ sources:
       - name: stg_quarantine_poi
       - name: stg_dq_runs
       - name: stg_search_telemetry
+      - name: stg_affiliate_partners
+      - name: stg_affiliate_clicks
+      - name: stg_guide_profiles

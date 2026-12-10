@@ -82,3 +82,36 @@ models:
         tests: [not_null]
       - name: admin_unit_sk
         tests: [not_null]
+
+  - name: gold_dim_affiliate_partner
+    columns:
+      - name: partner_sk
+        tests: [unique, not_null]
+      - name: partner_id
+        tests: [unique, not_null]
+      - name: service_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["HOTEL", "FOOD", "ACTIVITY", "TRANSPORT"]
+
+  - name: gold_fct_affiliate_attribution_daily
+    columns:
+      - name: date_key
+        tests: [not_null]
+      - name: partner_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('gold_dim_affiliate_partner')
+              field: partner_sk
+      - name: service_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["HOTEL", "FOOD", "ACTIVITY", "TRANSPORT"]
+      - name: attribution_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["PLATFORM_DIRECT", "GUIDE_SHARED"]

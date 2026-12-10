@@ -27,6 +27,7 @@ def process_kafka_messages(
     settings: PipelineSettings,
     feedback_messages: list[bytes | str],
     telemetry_messages: list[bytes | str],
+    affiliate_messages: list[bytes | str] | None = None,
     dlq_publisher: Any | None = None,
 ) -> dict[str, int]:
     """Validate message batch against JSON Schemas, write valid rows to Bronze Iceberg, send invalid to DLQ."""
@@ -35,6 +36,7 @@ def process_kafka_messages(
 
     valid_feedback: list[dict[str, Any]] = []
     valid_telemetry: list[dict[str, Any]] = []
+    valid_affiliate: list[dict[str, Any]] = []
     dlq_events: list[dict[str, Any]] = []
 
     def handle_batch(topic: str, raw_list: list[bytes | str], target: list[dict[str, Any]]) -> None:
@@ -97,9 +99,32 @@ def process_kafka_messages(
                         "ingested_at": now_ts,
                     }
                 )
+            elif topic == "affiliate_click_events":
+                target.append(
+                    {
+                        "event_id": parsed["event_id"],
+                        "event_time": evt_time,
+                        "schema_version": parsed["schema_version"],
+                        "click_id": parsed["click_id"],
+                        "sub_id": parsed["sub_id"],
+                        "partner_id": parsed["partner_id"],
+                        "service_group": parsed["service_group"],
+                        "destination_id": parsed.get("destination_id"),
+                        "admin_unit_id": parsed.get("admin_unit_id"),
+                        "attribution_type": parsed["attribution_type"],
+                        "creator_guide_id": parsed.get("creator_guide_id"),
+                        "is_self_click": bool(parsed["is_self_click"]),
+                        "session_hash": parsed.get("session_hash"),
+                        "estimated_commission_vnd": int(parsed["estimated_commission_vnd"])
+                        if parsed.get("estimated_commission_vnd") is not None
+                        else None,
+                        "ingested_at": now_ts,
+                    }
+                )
 
     handle_batch("poi_feedback_events", feedback_messages, valid_feedback)
     handle_batch("search_telemetry_events", telemetry_messages, valid_telemetry)
+    handle_batch("affiliate_click_events", affiliate_messages or [], valid_affiliate)
 
     catalog = get_iceberg_catalog(settings)
     fb_inserted = append_idempotent(
@@ -107,6 +132,9 @@ def process_kafka_messages(
     )
     tel_inserted = append_idempotent(
         catalog, "bronze.stream_search_telemetry", valid_telemetry, ("event_id",)
+    )
+    aff_inserted = append_idempotent(
+        catalog, "bronze.stream_affiliate_clicks", valid_affiliate, ("event_id",)
     )
 
     if dlq_events:
@@ -128,6 +156,7 @@ def process_kafka_messages(
     return {
         "feedback_ingested": fb_inserted,
         "telemetry_ingested": tel_inserted,
+        "affiliate_ingested": aff_inserted,
         "dlq_routed": len(dlq_events),
     }
 
@@ -142,6 +171,7 @@ def consume_kafka_microbatch(
     consumer = KafkaConsumer(
         "poi_feedback_events",
         "search_telemetry_events",
+        "affiliate_click_events",
         bootstrap_servers=settings.kafka_bootstrap_servers,
         group_id=group_id,
         enable_auto_commit=False,
@@ -152,17 +182,20 @@ def consume_kafka_microbatch(
         batches = consumer.poll(timeout_ms=poll_timeout_ms, max_records=max_records)
         feedback_msgs: list[bytes] = []
         telemetry_msgs: list[bytes] = []
+        affiliate_msgs: list[bytes] = []
         for tp, records in batches.items():
             for rec in records:
                 if tp.topic == "poi_feedback_events":
                     feedback_msgs.append(rec.value)
                 elif tp.topic == "search_telemetry_events":
                     telemetry_msgs.append(rec.value)
+                elif tp.topic == "affiliate_click_events":
+                    affiliate_msgs.append(rec.value)
 
-        if not feedback_msgs and not telemetry_msgs:
-            return {"feedback_ingested": 0, "telemetry_ingested": 0, "dlq_routed": 0}
+        if not feedback_msgs and not telemetry_msgs and not affiliate_msgs:
+            return {"feedback_ingested": 0, "telemetry_ingested": 0, "affiliate_ingested": 0, "dlq_routed": 0}
 
-        result = process_kafka_messages(settings, feedback_msgs, telemetry_msgs)
+        result = process_kafka_messages(settings, feedback_msgs, telemetry_msgs, affiliate_messages=affiliate_msgs)
         # Commit offsets ONLY after Iceberg write & DLQ routing succeed (ARCHITECTURE-LAKEHOUSE.md)
         consumer.commit()
         return result
