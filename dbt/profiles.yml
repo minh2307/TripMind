@@ -1,0 +1,7 @@
+tripmind_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('TRIPMIND_DUCKDB_PATH', '/tmp/tripmind_warehouse.duckdb') }}"
+      threads: 1

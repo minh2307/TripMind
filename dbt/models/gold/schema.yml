@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: gold_dim_administrative_unit
+    columns:
+      - name: admin_unit_sk
+        tests: [unique, not_null]
+      - name: unit_code
+        tests: [not_null]
+      - name: level_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["PROVINCE_CITY", "COMMUNE_WARD_SPECIAL"]
+      - name: effective_from
+        tests: [not_null]
+      - name: is_current
+        tests: [not_null]
+
+  - name: gold_dim_data_source
+    columns:
+      - name: source_sk
+        tests: [unique, not_null]
+      - name: source_name
+        tests: [unique, not_null]
+
+  - name: gold_dim_date
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+
+  - name: gold_dim_destination
+    columns:
+      - name: destination_sk
+        tests: [unique, not_null]
+      - name: destination_id
+        tests: [unique, not_null]
+      - name: canonical_name
+        tests: [not_null]
+      - name: admin_unit_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('gold_dim_administrative_unit')
+              field: admin_unit_sk
+      - name: primary_source
+        tests: [not_null]
+
+  - name: gold_fct_poi_snapshot_daily
+    columns:
+      - name: date_key
+        tests: [not_null]
+      - name: destination_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('gold_dim_destination')
+              field: destination_sk
+
+  - name: gold_fct_provincial_coverage
+    columns:
+      - name: province_unit_sk
+        tests: [unique, not_null]
+      - name: province_code
+        tests: [unique, not_null]
+      - name: total_pois
+        tests: [not_null]
+
+  - name: gold_fct_data_quality_run
+    columns:
+      - name: run_id
+        tests: [unique, not_null]
+      - name: layer
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["BRONZE", "SILVER", "GOLD"]
+
+  - name: gold_fct_search_demand_daily
+    columns:
+      - name: date_key
+        tests: [not_null]
+      - name: admin_unit_sk
+        tests: [not_null]

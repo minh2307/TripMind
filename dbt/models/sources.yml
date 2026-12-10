@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: staging
+    schema: main
+    tables:
+      - name: stg_admin_units
+      - name: stg_data_sources
+      - name: stg_silver_destinations
+      - name: stg_quarantine_poi
+      - name: stg_dq_runs
+      - name: stg_search_telemetry

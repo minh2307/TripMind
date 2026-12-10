@@ -1,0 +1,184 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: tripmind-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tripmind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tripmind_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-tripmind_gold}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-dbs.sh:/docker-entrypoint-initdb.d/01-init-dbs.sh:ro
+      - ./sql/postgis/03_operational_postgis_schema.sql:/opt/tripmind/sql/03_operational_postgis_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tripmind} -d ${POSTGRES_DB:-tripmind_gold}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tripmind-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: tripmind-minio
+    user: "0:0"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tripmind_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  iceberg-rest:
+    image: tabulario/iceberg-rest:1.6.0
+    container_name: tripmind-iceberg-rest
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      CATALOG_WAREHOUSE: ${ICEBERG_WAREHOUSE:-s3://tripmind-lakehouse/iceberg}
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-tripmind_minio}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
+      AWS_REGION: us-east-1
+    ports:
+      - "8181:8181"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8181'"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: tripmind-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:29092,PLAINTEXT_HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    container_name: tripmind-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      iceberg-rest:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tripmind}:${POSTGRES_PASSWORD:-tripmind_dev_pw}@postgres:5432/${POSTGRES_DB:-tripmind_gold}
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tripmind_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
+      MINIO_BUCKET: ${MINIO_BUCKET:-tripmind-lakehouse}
+      ICEBERG_REST_URI: http://iceberg-rest:8181
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-tripmind_local_dev_jwt_secret_change_me}
+      VALHALLA_URL: http://valhalla:8002
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
+    container_name: tripmind-airflow
+    profiles: ["orchestration"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      iceberg-rest:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-tripmind}:${POSTGRES_PASSWORD:-tripmind_dev_pw}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLbfzqDDho=}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      PYTHONPATH: /opt/tripmind
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tripmind}:${POSTGRES_PASSWORD:-tripmind_dev_pw}@postgres:5432/${POSTGRES_DB:-tripmind_gold}
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tripmind_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
+      MINIO_BUCKET: ${MINIO_BUCKET:-tripmind-lakehouse}
+      ICEBERG_REST_URI: http://iceberg-rest:8181
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./pipelines/dags:/opt/airflow/dags:ro
+      - ./pipelines/tripmind_de:/opt/tripmind/tripmind_de:ro
+      - ./contracts:/opt/tripmind/contracts:ro
+      - ./specs:/opt/tripmind/specs:ro
+      - ./dbt:/opt/tripmind/dbt
+
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    container_name: tripmind-valhalla
+    profiles: ["routing"]
+    environment:
+      tile_urls: https://download.geofabrik.de/asia/vietnam-latest.osm.pbf
+      build_elevation: "False"
+      build_admins: "False"
+      build_time_zones: "False"
+    ports:
+      - "8002:8002"
+    volumes:
+      - valhalla_data:/custom_files
+
+volumes:
+  postgres_data:
+  minio_data:
+  kafka_data:
+  valhalla_data:

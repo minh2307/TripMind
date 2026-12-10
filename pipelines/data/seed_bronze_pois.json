@@ -1,0 +1,152 @@
+[
+  {
+    "source_name": "OSM_OVERPASS_GEOFABRIK",
+    "source_record_id": "osm-node-hn-001",
+    "province_code": "01",
+    "raw_name": "Hồ Hoàn Kiếm",
+    "latitude": 21.0287,
+    "longitude": 105.8523,
+    "source_updated_at": "2026-12-09T10:00:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "description": "Hồ nước ngọt lịch sử tại trung tâm Thủ đô Hà Nội.",
+      "tags": {"natural": "water", "tourism": "attraction"}
+    }
+  },
+  {
+    "source_name": "WIKIDATA_WIKIPEDIA",
+    "source_record_id": "Q1156883",
+    "province_code": "01",
+    "raw_name": "Hồ Hoàn Kiếm (Hà Nội)",
+    "latitude": 21.0289,
+    "longitude": 105.8525,
+    "source_updated_at": "2026-12-09T12:00:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "verified": true,
+      "description_vi": "Di tích lịch sử và danh lam thắng cảnh quốc gia đặc biệt.",
+      "opening_hours_json": {"daily": "00:00-24:00"}
+    }
+  },
+  {
+    "source_name": "PUBLIC_TOURISM_PORTALS",
+    "source_record_id": "qn-halong-001",
+    "province_code": "22",
+    "raw_name": "Vịnh Hạ Long",
+    "latitude": 20.9101,
+    "longitude": 107.1839,
+    "source_updated_at": "2026-12-09T09:00:00Z",
+    "raw_payload": {
+      "category": "BEACH",
+      "verified": true,
+      "opening_hours_raw": "06:30-18:30",
+      "ticket_price_vnd_raw": 290000,
+      "description": "Di sản thiên nhiên thế giới UNESCO tại Quảng Ninh."
+    }
+  },
+  {
+    "source_name": "PUBLIC_TOURISM_PORTALS",
+    "source_record_id": "hue-imperial-001",
+    "province_code": "46",
+    "raw_name": "Đại Nội Huế",
+    "latitude": 16.4698,
+    "longitude": 107.5784,
+    "source_updated_at": "2026-12-09T08:00:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "verified": true,
+      "opening_hours_raw": "07:00-17:30",
+      "ticket_price_vnd_raw": 200000,
+      "description": "Quần thể di tích Cố đô Huế."
+    }
+  },
+  {
+    "source_name": "OSM_OVERPASS_GEOFABRIK",
+    "source_record_id": "osm-way-dn-001",
+    "province_code": "48",
+    "raw_name": "Bãi biển Mỹ Khê",
+    "latitude": 16.0592,
+    "longitude": 108.2468,
+    "source_updated_at": "2026-12-09T07:00:00Z",
+    "raw_payload": {
+      "category": "BEACH",
+      "tags": {"natural": "beach"}
+    }
+  },
+  {
+    "source_name": "PUBLIC_TOURISM_PORTALS",
+    "source_record_id": "dn-mykhe-portal",
+    "province_code": "48",
+    "raw_name": "Biển Mỹ Khê",
+    "latitude": 16.0594,
+    "longitude": 108.2470,
+    "source_updated_at": "2026-12-09T11:00:00Z",
+    "raw_payload": {
+      "category": "BEACH",
+      "verified": true,
+      "opening_hours_raw": "05:00-22:00",
+      "ticket_price_vnd_raw": 0,
+      "description": "Bãi biển công cộng nổi tiếng tại Đà Nẵng."
+    }
+  },
+  {
+    "source_name": "PUBLIC_TOURISM_PORTALS",
+    "source_record_id": "dn-hoian-001",
+    "province_code": "48",
+    "raw_name": "Phố cổ Hội An",
+    "latitude": 15.8801,
+    "longitude": 108.3380,
+    "source_updated_at": "2026-12-09T11:30:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "verified": true,
+      "opening_hours_raw": "07:00-21:30",
+      "ticket_price_vnd_raw": 120000,
+      "description": "Đô thị cổ di sản UNESCO thuộc Đà Nẵng (sau sáp nhập Quảng Nam)."
+    }
+  },
+  {
+    "source_name": "OSM_OVERPASS_GEOFABRIK",
+    "source_record_id": "osm-node-hcm-001",
+    "province_code": "79",
+    "raw_name": "Chợ Bến Thành",
+    "latitude": 10.7725,
+    "longitude": 106.6980,
+    "source_updated_at": "2026-12-09T09:30:00Z",
+    "raw_payload": {
+      "category": "FOOD",
+      "opening_hours_json": {"daily": "06:00-22:00"},
+      "description": "Chợ biểu tượng trung tâm Thành phố Hồ Chí Minh."
+    }
+  },
+  {
+    "source_name": "WIKIDATA_WIKIPEDIA",
+    "source_record_id": "Q1075126",
+    "province_code": "79",
+    "raw_name": "Dinh Độc Lập",
+    "latitude": 10.7770,
+    "longitude": 106.6953,
+    "source_updated_at": "2026-12-09T10:15:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "verified": true,
+      "opening_hours_raw": "08:00-15:30",
+      "ticket_price_vnd_raw": 65000
+    }
+  },
+  {
+    "source_name": "PUBLIC_TOURISM_PORTALS",
+    "source_record_id": "ct-cairang-001",
+    "province_code": "92",
+    "raw_name": "Chợ nổi Cái Răng",
+    "latitude": 10.0029,
+    "longitude": 105.7445,
+    "source_updated_at": "2026-12-09T05:30:00Z",
+    "raw_payload": {
+      "category": "CULTURE",
+      "verified": true,
+      "opening_hours_raw": "05:00-09:00",
+      "description": "Chợ nổi đặc trưng vùng đồng bằng sông Cửu Long tại Cần Thơ."
+    }
+  }
+]

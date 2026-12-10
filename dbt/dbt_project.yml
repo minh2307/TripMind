@@ -1,0 +1,20 @@
+name: "tripmind_gold"
+version: "1.0.0"
+config-version: 2
+
+profile: "tripmind_duckdb"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  tripmind_gold:
+    gold:
+      +materialized: table
