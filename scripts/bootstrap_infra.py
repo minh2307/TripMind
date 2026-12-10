@@ -114,8 +114,12 @@ def main(seed_pois: bool = True) -> None:
         ddl_sql = (settings.repo_root / "sql" / "postgis" / "03_operational_postgis_schema.sql").read_text(
             encoding="utf-8"
         )
+        finance_ddl_sql = (settings.repo_root / "sql" / "postgis" / "04_finance_m6_m8_schema.sql").read_text(
+            encoding="utf-8"
+        )
         with conn.cursor() as cur:
             cur.execute(ddl_sql)
+            cur.execute(finance_ddl_sql)
             conn.commit()
 
         n_sources = seed_data_sources(conn, settings)
