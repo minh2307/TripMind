@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Data / Lakehouse local volumes / Airflow / dbt runtime
+.data/
+airflow/logs/
+airflow/airflow.db
+airflow/airflow.cfg
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# OS / Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/

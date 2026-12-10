@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripmind.vn/schemas/kafka/pipeline_trigger_events.schema.json",
+  "title": "pipeline_trigger_events",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_time", "schema_version", "source_name", "trigger_reason"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "source_name": { "type": "string", "minLength": 1 },
+    "province_code": { "type": ["string", "null"] },
+    "trigger_reason": {
+      "type": "string",
+      "enum": ["FEEDBACK_THRESHOLD", "MANUAL_BACKFILL", "ADMIN_UNIT_UPDATE", "STALE_REFRESH"]
+    }
+  }
+}

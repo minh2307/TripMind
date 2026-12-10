@@ -1,0 +1,68 @@
+contract_version: "1.0.0"
+id: "contract.source.tourism_portal"
+domain: "tourism_poi"
+owner: "data-engineering@tripmind.vn"
+status: "active"
+source:
+  name: "PUBLIC_TOURISM_PORTALS"
+  license_type: "PUBLIC_OPEN_DATA"
+  tos_approved: true
+  rate_limit_rpm: 20
+  ingestion_mode: "incremental_watermark"
+  watermark_column: "published_updated_at"
+storage:
+  layer: "bronze"
+  format: "iceberg"
+  table: "bronze.raw_poi_events"
+  partition_by: ["source_name", "province_code", "days(collected_at)"]
+schema:
+  primary_key: ["source_name", "source_record_id", "payload_checksum"]
+  columns:
+    - name: "ingestion_id"
+      type: "string"
+      nullable: false
+    - name: "source_name"
+      type: "string"
+      nullable: false
+    - name: "source_record_id"
+      type: "string"
+      nullable: false
+    - name: "source_url"
+      type: "string"
+      nullable: false
+    - name: "province_code"
+      type: "string"
+      nullable: false
+    - name: "title_vi"
+      type: "string"
+      nullable: false
+    - name: "opening_hours_raw"
+      type: "string"
+      nullable: true
+    - name: "ticket_price_vnd_raw"
+      type: "integer"
+      nullable: true
+    - name: "latitude"
+      type: "double"
+      nullable: false
+    - name: "longitude"
+      type: "double"
+      nullable: false
+    - name: "published_updated_at"
+      type: "timestamp"
+      nullable: false
+    - name: "collected_at"
+      type: "timestamp"
+      nullable: false
+    - name: "payload_checksum"
+      type: "string"
+      nullable: false
+quality_rules:
+  - id: "DQ-PORTAL-001"
+    rule: "non_negative_ticket_price"
+    expectation: "ticket_price_vnd_raw IS NULL OR ticket_price_vnd_raw >= 0"
+    severity: "high"
+    on_failure: "route_to_quarantine"
+schema_evolution:
+  mode: "additive_only"
+  breaking_changes_action: "halt_pipeline_alert_admin"

@@ -1,0 +1,68 @@
+contract_version: "1.0.0"
+id: "contract.source.osm_poi"
+domain: "tourism_poi"
+owner: "data-engineering@tripmind.vn"
+status: "active"
+source:
+  name: "OSM_OVERPASS_GEOFABRIK"
+  license_type: "ODbL"
+  tos_approved: true
+  rate_limit_rpm: 30
+  ingestion_mode: "incremental_watermark"
+  watermark_column: "osm_timestamp"
+storage:
+  layer: "bronze"
+  format: "iceberg"
+  table: "bronze.raw_poi_events"
+  partition_by: ["source_name", "province_code", "days(collected_at)"]
+schema:
+  primary_key: ["source_name", "source_record_id", "payload_checksum"]
+  columns:
+    - name: "ingestion_id"
+      type: "string"
+      nullable: false
+    - name: "source_name"
+      type: "string"
+      nullable: false
+      const: "OSM_OVERPASS_GEOFABRIK"
+    - name: "source_record_id"
+      type: "string"
+      nullable: false
+    - name: "province_code"
+      type: "string"
+      nullable: false
+    - name: "raw_name"
+      type: "string"
+      nullable: true
+    - name: "latitude"
+      type: "double"
+      nullable: false
+    - name: "longitude"
+      type: "double"
+      nullable: false
+    - name: "osm_tags_json"
+      type: "string"
+      nullable: false
+    - name: "osm_timestamp"
+      type: "timestamp"
+      nullable: false
+    - name: "collected_at"
+      type: "timestamp"
+      nullable: false
+    - name: "payload_checksum"
+      type: "string"
+      nullable: false
+quality_rules:
+  - id: "DQ-OSM-001"
+    rule: "non_null_keys_and_coords"
+    expectation: "source_record_id, latitude, longitude, collected_at, payload_checksum IS NOT NULL"
+    severity: "critical"
+    on_failure: "route_to_quarantine"
+  - id: "DQ-OSM-002"
+    rule: "vietnam_bounding_box"
+    expectation: "latitude BETWEEN 8.0 AND 23.5 AND longitude BETWEEN 102.0 AND 110.0"
+    severity: "high"
+    on_failure: "route_to_quarantine"
+schema_evolution:
+  mode: "additive_only"
+  breaking_changes_action: "halt_pipeline_alert_admin"

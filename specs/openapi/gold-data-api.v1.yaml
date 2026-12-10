@@ -1,0 +1,331 @@
+openapi: "3.0.3"
+info:
+  title: "TripMind Gold Data & Observability API"
+  version: "1.0.0"
+  description: |
+    REST API contract for TripMind Data Platform (Data Engineering-First).
+    Serves Gold POI geospatial search (34 provinces, 2-tier model per Resolution 202/2025/QH15),
+    multi-source provenance & lineage, 34-province coverage analytics, Quarantine monitor,
+    Kafka feedback/telemetry ingestion, and Thin AI Travel Demo.
+servers:
+  - url: "http://localhost:8000"
+    description: "Local FastAPI Development Server"
+security: []
+paths:
+  /health:
+    get:
+      summary: "Liveness probe"
+      responses:
+        "200":
+          description: "Service alive"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: "ok" }
+  /ready:
+    get:
+      summary: "Readiness probe (PostGIS, Redis, Kafka, MinIO/DuckDB)"
+      responses:
+        "200":
+          description: "All core dependencies ready"
+        "503":
+          description: "One or more dependencies unavailable"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+  /api/v1/auth/login:
+    post:
+      summary: "Authenticate Admin or Demo User (JWT)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "200":
+          description: "JWT token pair"
+        "401":
+          description: "Invalid credentials"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+  /api/v1/b2b/api-keys:
+    get:
+      summary: "List B2B API clients (Data Admin only)"
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: "List of API clients"
+    post:
+      summary: "Create B2B API Key (Data Admin only)"
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_name, tier]
+              properties:
+                client_name: { type: string }
+                tier: { type: string, enum: [FREE_DEMO, STANDARD, ENTERPRISE] }
+                rate_limit_rpm: { type: integer, minimum: 1, default: 60 }
+      responses:
+        "201":
+          description: "API Key created (plaintext returned once)"
+  /api/v1/b2b/api-keys/{keyId}:
+    delete:
+      summary: "Revoke B2B API Key immediately (DB + Redis)"
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: "Revoked"
+  /api/v1/admin-units:
+    get:
+      summary: "Query 34 provinces & 2-tier administrative units (supports legacy 63-province aliases)"
+      security: [{}, { ApiKeyAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: level_type
+          in: query
+          schema: { type: string, enum: [PROVINCE_CITY, COMMUNE_WARD_SPECIAL] }
+        - name: include_legacy_aliases
+          in: query
+          schema: { type: boolean, default: true }
+      responses:
+        "200":
+          description: "Resolved administrative units"
+  /api/v1/destinations:
+    get:
+      summary: "Search Gold POIs nationwide (34 provinces, legacy alias resolution, PII-free Kafka telemetry)"
+      security: [{}, { ApiKeyAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: admin_unit
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string, enum: [BEACH, MOUNTAIN, CULTURE, FOOD, ENTERTAINMENT] }
+        - name: min_dq_score
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: "Paginated Gold POIs with provenance"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/GoldDestination" }
+                  total: { type: integer }
+        "429":
+          description: "Rate limit exceeded"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+  /api/v1/destinations/nearby:
+    get:
+      summary: "Spatial radius or bounding-box query via PostGIS ST_DWithin / ST_Intersects"
+      security: [{}, { ApiKeyAuth: [] }]
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number, minimum: 8.0, maximum: 23.5 }
+        - name: lng
+          in: query
+          required: true
+          schema: { type: number, minimum: 102.0, maximum: 110.0 }
+        - name: radius_km
+          in: query
+          schema: { type: number, minimum: 0.1, maximum: 100.0, default: 5.0 }
+        - name: category
+          in: query
+          schema: { type: string, enum: [BEACH, MOUNTAIN, CULTURE, FOOD, ENTERTAINMENT] }
+      responses:
+        "200":
+          description: "Nearby Gold POIs ordered by distance_meters ASC"
+        "400":
+          description: "Invalid coordinates"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+  /api/v1/destinations/{destinationId}:
+    get:
+      summary: "Get Gold POI detail with aliases and multi-source attribution"
+      security: [{}, { ApiKeyAuth: [] }]
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "Destination detail"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoldDestination" }
+  /api/v1/destinations/{destinationId}/lineage:
+    get:
+      summary: "Trace end-to-end Data Lineage from Bronze to Gold"
+      security: [{ BearerAuth: [] }, { ApiKeyAuth: [] }]
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "Lineage chain"
+  /api/v1/destinations/{destinationId}/feedback:
+    post:
+      summary: "Submit POI data issue feedback (PII-redacted, published to Kafka poi_feedback_events)"
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issue_type]
+              properties:
+                issue_type: { type: string, enum: [CLOSED_PERMANENTLY, WRONG_COORDINATES, WRONG_HOURS, WRONG_PRICE, DUPLICATE, OTHER] }
+                suggested_fields: { type: object, additionalProperties: true }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "202":
+          description: "Feedback queued to Kafka"
+  /api/v1/analytics/coverage:
+    get:
+      summary: "34-Province Gold Data Coverage Scorecard (from dbt fct_provincial_coverage)"
+      security: [{ BearerAuth: [] }, { ApiKeyAuth: [] }]
+      responses:
+        "200":
+          description: "Coverage metrics across 34 provinces"
+  /api/v1/quarantine:
+    get:
+      summary: "List quarantined records from Great Expectations / Silver DQ Gate (Data Admin)"
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: "Quarantined records"
+  /api/v1/pipeline-runs:
+    get:
+      summary: "List Airflow PipelineRuns and DataQualityRuns (Data Admin)"
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: "Pipeline run history"
+  /api/v1/demo/agent/plan:
+    post:
+      summary: "Thin AI Travel Planner Demo (7 tools grounded on Gold DB + Valhalla)"
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                trip_id: { type: string, format: uuid }
+                prompt: { type: string, maxLength: 1000 }
+                transport_mode: { type: string, enum: [CAR, MOTORCYCLE, WALKING], default: CAR }
+      responses:
+        "200":
+          description: "Proposed itinerary grounded 100% on Gold POIs"
+  /api/v1/demo/shared-trips/{shareToken}:
+    get:
+      summary: "Read-only shared demo itinerary"
+      parameters:
+        - name: shareToken
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Read-only itinerary"
+        "410":
+          description: "ShareLink expired or revoked"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    GoldDestination:
+      type: object
+      required:
+        - destination_id
+        - canonical_name
+        - category
+        - latitude
+        - longitude
+        - province_code
+        - verification_status
+        - data_quality_score
+        - primary_source
+        - is_stale
+        - updated_at
+      properties:
+        destination_id: { type: string, format: uuid }
+        canonical_name: { type: string }
+        category: { type: string, enum: [BEACH, MOUNTAIN, CULTURE, FOOD, ENTERTAINMENT] }
+        latitude: { type: number }
+        longitude: { type: number }
+        province_code: { type: string }
+        opening_hours_json: { type: object, nullable: true }
+        estimated_ticket_price_vnd: { type: integer, nullable: true }
+        verification_status: { type: string, enum: [VERIFIED, UNVERIFIED, STALE] }
+        data_quality_score: { type: integer, minimum: 0, maximum: 100 }
+        primary_source: { type: string }
+        is_stale: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    ProblemDetails:
+      type: object
+      required: [type, title, status, error_code, trace_id]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        error_code: { type: string }
+        detail: { type: string }
+        trace_id: { type: string }
