@@ -1,0 +1,43 @@
+contract_version: "1.0.0"
+id: "contract.gold.star_schema"
+domain: "analytics_and_serving"
+owner: "analytics-engineering@tripmind.vn"
+status: "active"
+storage:
+  layer: "gold"
+  format: "iceberg"
+  catalog: "tripmind_lakehouse"
+  serving_target: "postgresql_postgis"
+freshness_and_anomaly:
+  freshness_sla_days_default: 30
+  volume_drop_anomaly_threshold_ratio: 0.20
+  on_volume_anomaly: "block_postgis_sync_and_raise_system_alert"
+models:
+  dimensions:
+    - name: "dim_administrative_unit"
+      scd_type: 2
+      natural_key: ["unit_code"]
+      surrogate_key: "admin_unit_sk"
+      required_tests: ["unique(admin_unit_sk)", "not_null(unit_code, level_type, effective_from, is_current)"]
+    - name: "dim_destination"
+      scd_type: 1
+      natural_key: ["destination_id"]
+      surrogate_key: "destination_sk"
+      required_tests: ["unique(destination_sk)", "unique(destination_id)", "not_null(canonical_name, admin_unit_sk, primary_source)"]
+    - name: "dim_data_source"
+      scd_type: 1
+      natural_key: ["source_name"]
+      surrogate_key: "source_sk"
+    - name: "dim_date"
+      natural_key: ["date_key"]
+  facts:
+    - name: "fct_poi_snapshot_daily"
+      grain: "1 row per destination_sk per calendar day"
+      foreign_keys: ["date_key", "destination_sk", "admin_unit_sk", "source_sk"]
+    - name: "fct_provincial_coverage"
+      grain: "1 row per province (34 provinces) per run date"
+      required_metrics: ["total_pois", "pct_has_hours", "pct_has_price", "pct_stale", "avg_dq_score", "quarantine_count"]
+    - name: "fct_data_quality_run"
+      grain: "1 row per PipelineRun DQ gate execution"
+    - name: "fct_search_demand_daily"
+      grain: "1 row per date_key, admin_unit_sk, category from Kafka telemetry"

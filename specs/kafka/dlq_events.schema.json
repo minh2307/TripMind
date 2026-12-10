@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripmind.vn/schemas/kafka/dlq_events.schema.json",
+  "title": "dlq_events",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "original_topic", "failed_at", "retry_count", "error_reason", "raw_payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "original_topic": { "type": "string", "minLength": 1 },
+    "failed_at": { "type": "string", "format": "date-time" },
+    "retry_count": { "type": "integer", "minimum": 0 },
+    "error_reason": { "type": "string", "minLength": 1 },
+    "raw_payload": { "type": "string" }
+  }
+}

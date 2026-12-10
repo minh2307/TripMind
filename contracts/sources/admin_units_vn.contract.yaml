@@ -1,0 +1,66 @@
+contract_version: "1.0.0"
+id: "contract.source.admin_units_vn"
+domain: "geography"
+owner: "data-engineering@tripmind.vn"
+status: "active"
+legal_basis: "Nghị quyết số 202/2025/QH15 (34 provincial-level units, 2-tier local government, effective 2025-07-01)"
+source:
+  name: "GSO_GADM_VN"
+  license_type: "PUBLIC_OFFICIAL_AND_ODBL"
+  tos_approved: true
+  ingestion_mode: "manual_triggered_batch"
+storage:
+  layer: "bronze"
+  format: "iceberg"
+  table: "bronze.raw_admin_units_vn"
+  partition_by: ["version", "level_type"]
+schema:
+  primary_key: ["unit_code", "version"]
+  columns:
+    - name: "unit_code"
+      type: "string"
+      nullable: false
+      description: "Official administrative unit code from GSO / National Data Portal"
+    - name: "name"
+      type: "string"
+      nullable: false
+      description: "Official Vietnamese name (UTF-8 NFC)"
+    - name: "level_type"
+      type: "string"
+      nullable: false
+      enum: ["PROVINCE_CITY", "COMMUNE_WARD_SPECIAL"]
+    - name: "sub_type"
+      type: "string"
+      nullable: false
+      enum: ["MUNICIPALITY", "PROVINCE", "COMMUNE", "WARD", "SPECIAL_ZONE"]
+    - name: "parent_code"
+      type: "string"
+      nullable: true
+      description: "NULL for level 1 (34 provinces/municipalities); required for level 2"
+    - name: "geometry_geojson"
+      type: "string"
+      nullable: true
+    - name: "effective_from"
+      type: "date"
+      nullable: false
+    - name: "legacy_aliases"
+      type: "array<string>"
+      nullable: true
+      description: "Legacy 63-province / abolished district names mapping to this unit"
+    - name: "version"
+      type: "string"
+      nullable: false
+quality_rules:
+  - id: "DQ-ADM-001"
+    rule: "exactly_34_active_provinces"
+    expectation: "count(level_type == 'PROVINCE_CITY') == 34"
+    severity: "critical"
+    on_failure: "halt_dag_and_preserve_gold"
+  - id: "DQ-ADM-002"
+    rule: "valid_two_tier_hierarchy"
+    expectation: "all COMMUNE_WARD_SPECIAL rows have non-null parent_code referencing a PROVINCE_CITY"
+    severity: "critical"
+    on_failure: "halt_dag_and_preserve_gold"
+schema_evolution:
+  mode: "backward_compatible"
+  breaking_changes_action: "halt_pipeline_alert_admin"

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripmind.vn/schemas/kafka/search_telemetry_events.schema.json",
+  "title": "search_telemetry_events",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_time", "schema_version", "result_count", "zero_result"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "query_normalized": { "type": ["string", "null"], "maxLength": 200 },
+    "admin_unit_id": { "type": ["string", "null"], "format": "uuid" },
+    "category": {
+      "type": ["string", "null"],
+      "enum": ["BEACH", "MOUNTAIN", "CULTURE", "FOOD", "ENTERTAINMENT", null]
+    },
+    "result_count": { "type": "integer", "minimum": 0 },
+    "zero_result": { "type": "boolean" }
+  }
+}

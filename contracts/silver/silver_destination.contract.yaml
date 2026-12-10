@@ -1,0 +1,79 @@
+contract_version: "1.0.0"
+id: "contract.silver.destination"
+domain: "tourism_poi"
+owner: "data-engineering@tripmind.vn"
+status: "active"
+storage:
+  layer: "silver"
+  format: "iceberg"
+  table: "silver.destinations"
+  partition_by: ["province_code"]
+deduplication:
+  spatial_radius_meters: 150
+  name_similarity_threshold: 0.82
+  golden_record_strategy: "highest_dq_score_then_trusted_source"
+  preserve_aliases_table: "silver.destination_aliases"
+  preserve_lineage_table: "silver.destination_source_mappings"
+schema:
+  primary_key: ["destination_id"]
+  columns:
+    - name: "destination_id"
+      type: "uuid"
+      nullable: false
+    - name: "canonical_name"
+      type: "string"
+      nullable: false
+    - name: "normalized_name"
+      type: "string"
+      nullable: false
+    - name: "category"
+      type: "string"
+      nullable: false
+      enum: ["BEACH", "MOUNTAIN", "CULTURE", "FOOD", "ENTERTAINMENT"]
+    - name: "latitude"
+      type: "double"
+      nullable: false
+    - name: "longitude"
+      type: "double"
+      nullable: false
+    - name: "province_code"
+      type: "string"
+      nullable: false
+    - name: "admin_unit_id"
+      type: "uuid"
+      nullable: false
+    - name: "opening_hours_json"
+      type: "string"
+      nullable: true
+      description: "Must be NULL if unverified; never fabricated"
+    - name: "estimated_ticket_price_vnd"
+      type: "bigint"
+      nullable: true
+      description: "Integer VND >= 0 or NULL if unverified"
+    - name: "verification_status"
+      type: "string"
+      nullable: false
+      enum: ["VERIFIED", "UNVERIFIED", "STALE"]
+    - name: "data_quality_score"
+      type: "integer"
+      nullable: false
+      range: [0, 100]
+    - name: "primary_source"
+      type: "string"
+      nullable: false
+    - name: "pipeline_run_id"
+      type: "uuid"
+      nullable: false
+    - name: "updated_at"
+      type: "timestamp"
+      nullable: false
+great_expectations_gate:
+  quarantine_table: "quarantine.poi_quarantine"
+  max_batch_failure_ratio: 0.30
+  breaking_schema_action: "halt_dag_preserve_gold"
+  rules:
+    - "expect_column_values_to_not_be_null: canonical_name, latitude, longitude, category, admin_unit_id, primary_source, updated_at"
+    - "expect_column_values_to_be_between: latitude [8.0, 23.5]"
+    - "expect_column_values_to_be_between: longitude [102.0, 110.0]"
+    - "expect_column_values_to_be_between: data_quality_score [0, 100]"
+    - "expect_column_values_to_be_in_set: category [BEACH, MOUNTAIN, CULTURE, FOOD, ENTERTAINMENT]"
