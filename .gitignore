@@ -38,3 +38,6 @@ out/
 *.swo
 .vscode/
 .idea/
+
+# docs
+docs/
