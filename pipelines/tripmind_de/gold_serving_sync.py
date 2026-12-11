@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -11,6 +10,7 @@ from typing import Any
 import redis
 
 from pipelines.tripmind_de.lakehouse import get_iceberg_catalog, read_table_rows
+from pipelines.tripmind_de.observability import observed_pipeline, pipeline_run_id
 from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import PipelineSettings
 
@@ -49,6 +49,7 @@ def check_volume_anomaly(
     return anomalies
 
 
+@observed_pipeline("dag_gold_serving_sync")
 def sync_gold_to_postgis(
     db_conn: Any,
     settings: PipelineSettings,
@@ -66,7 +67,7 @@ def sync_gold_to_postgis(
         mappings_override if mappings_override is not None else read_table_rows(catalog, "silver.destination_source_mappings")
     )
 
-    run_id = str(uuid.uuid4())
+    run_id = pipeline_run_id()
     with db_conn.cursor() as cur:
         cur.execute(
             """

@@ -11,6 +11,7 @@ import jsonschema
 from kafka import KafkaConsumer, KafkaProducer
 
 from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
 
 
@@ -23,6 +24,7 @@ def _load_validators(settings: PipelineSettings) -> dict[str, jsonschema.Draft20
     return validators
 
 
+@observed_pipeline("process_kafka_messages")
 def process_kafka_messages(
     settings: PipelineSettings,
     feedback_messages: list[bytes | str],
@@ -161,6 +163,7 @@ def process_kafka_messages(
     }
 
 
+@observed_pipeline("dag_kafka_feedback_microbatch")
 def consume_kafka_microbatch(
     settings: PipelineSettings,
     group_id: str = "tripmind-bronze-microbatch",

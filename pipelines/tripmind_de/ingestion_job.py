@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 
 from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.osm_connector import SOURCE_NAME, ingest_osm
 
 
+@observed_pipeline("run_bronze_job")
 def run_bronze_job(db_conn, settings, params):
     mode = params.get("mode", "osm")
     province = params.get("province_code", "ALL")

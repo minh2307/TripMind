@@ -18,6 +18,7 @@ import httpx
 
 from pipelines.tripmind_de.bronze_ingestion import get_watermark, ingest_bronze_batch
 from pipelines.tripmind_de.contracts import enforce_tos_gate
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
 
 SOURCE_NAME = "OSM_OVERPASS_GEOFABRIK"
@@ -216,6 +217,7 @@ class OSMConnector:
                 client.close()
 
 
+@observed_pipeline("ingest_osm")
 def ingest_osm(
     db_conn: Any,
     settings: PipelineSettings,
