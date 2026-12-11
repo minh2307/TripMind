@@ -117,6 +117,27 @@ include boundaries with `ST_Covers`. PyIceberg owns writes and commits because
 this pinned DuckDB reader does not write Iceberg tables. No administrative
 geometry is invented from bounding boxes.
 
+## Silver hours and prices (DE-3-03)
+
+Silver parses actual OSM `tags.opening_hours` and `tags.charge`, plus existing
+portal `opening_hours_raw`, `{daily: ...}` / `{raw: ...}` envelopes and VND fields.
+Hours JSON contains original `raw`, `timezone: Asia/Ho_Chi_Minh` and ordered
+`rules` with weekday codes, open/closed state and clock intervals. Overnight
+intervals have `ends_next_day: true`. Rules retain overrides in source order;
+they are not an evaluated weekly calendar or an open-now API.
+
+Supported hours include explicit `24/7`, daily clocks, weekday lists/ranges,
+split intervals and `off`/`closed`. Unknown holidays, seasons, solar times,
+comments or additional envelope keys make the entire hours value NULL.
+This conservative subset follows the [OSM hours syntax](https://wiki.openstreetmap.org/wiki/Key:opening_hours).
+Prices are exact nonnegative BIGINT VND, with consistent thousands grouping
+and optional VND/đ/₫ notation. OSM [charge](https://wiki.openstreetmap.org/wiki/Key:charge)
+requires explicit currency; foreign currencies, fractions, ranges, per-unit and
+conditional fees remain NULL. Only explicit free labels or uncontradicted
+OSM `fee=no` produce zero. Invalid typed normalized prices go to quarantine.
+Missing/unparseable attributes stay NULL and prevent VERIFIED, even when a
+source has `verified=true`; existing STALE precedence remains unchanged.
+
 ## Airflow (DE-5-01)
 
 Set `AIRFLOW_ADMIN_USER` and a nonempty `AIRFLOW_ADMIN_PASSWORD` in the Compose

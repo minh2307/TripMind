@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from pipelines.tripmind_de.attribute_parser import parse_destination_attributes
 from pipelines.tripmind_de.contracts import BreakingSchemaError, validate_bronze_schema_compatibility
 from pipelines.tripmind_de.duckdb_spatial import connect_spatial, read_bronze_rows
 from pipelines.tripmind_de.lakehouse import (
@@ -145,14 +146,12 @@ def run_silver_transform_and_dq(
         province_code = str(row.get("province_code") or "").strip()
         admin_unit_id = admin_by_province.get(province_code)
         category = _infer_category(payload)
-        ticket_price = payload.get("estimated_ticket_price_vnd")
-        if ticket_price is None:
-            ticket_price = payload.get("ticket_price_vnd_raw")
-        opening_hours = payload.get("opening_hours_json")
-        if opening_hours is None and payload.get("opening_hours_raw"):
-            opening_hours = {"raw": payload.get("opening_hours_raw")}
-
         failures: list[str] = []
+        try:
+            opening_hours, ticket_price = parse_destination_attributes(payload)
+        except ValueError:
+            opening_hours, ticket_price = None, None
+            failures.append("INVALID_TICKET_PRICE")
         if not raw_name:
             failures.append("MISSING_CANONICAL_NAME")
         if lat is None or lng is None:
@@ -161,8 +160,6 @@ def run_silver_transform_and_dq(
             failures.append("OUTSIDE_VIETNAM_BOUNDING_BOX")
         if not admin_unit_id:
             failures.append("UNKNOWN_PROVINCE_CODE")
-        if ticket_price is not None and (not isinstance(ticket_price, int) or ticket_price < 0):
-            failures.append("INVALID_TICKET_PRICE")
 
         if failures:
             quarantine_rows.append(
@@ -194,9 +191,8 @@ def run_silver_transform_and_dq(
                 "province_code": province_code,
                 "admin_unit_id": admin_unit_id,
                 "opening_hours_json": json.dumps(opening_hours, ensure_ascii=False)
-                if isinstance(opening_hours, dict)
-                else (str(opening_hours) if opening_hours is not None else None),
-                "estimated_ticket_price_vnd": int(ticket_price) if ticket_price is not None else None,
+                if opening_hours is not None else None,
+                "estimated_ticket_price_vnd": ticket_price,
                 "description": payload.get("description") or payload.get("description_vi"),
                 "source_name": row["source_name"],
                 "source_record_id": row["source_record_id"],
@@ -209,7 +205,6 @@ def run_silver_transform_and_dq(
                 if isinstance(row["collected_at"], datetime) and row["collected_at"].tzinfo
                 else row["collected_at"],
                 "updated_at": updated_at,
-                "verified_flag": bool(payload.get("verified")),
             }
         )
 
@@ -267,7 +262,7 @@ def run_silver_transform_and_dq(
         latest_updated = max(c["updated_at"] for c in cluster_sorted)
         if latest_updated < stale_cutoff:
             verification_status = "STALE"
-        elif any(c["verified_flag"] for c in cluster_sorted) or (merged_hours is not None and merged_price is not None):
+        elif merged_hours is not None and merged_price is not None:
             verification_status = "VERIFIED"
         else:
             verification_status = "UNVERIFIED"
