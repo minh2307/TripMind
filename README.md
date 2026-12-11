@@ -157,10 +157,37 @@ docker exec -w /opt/tripmind tripmind-verify-airflow \
   python -m pytest -q tests/airflow/test_dags.py -o cache_dir=/tmp/pytest-cache
 ```
 
+## Pipeline logging and metrics (CROSS-08)
+
+Processing jobs emit JSON lifecycle events to **stderr**, preserving CLI result
+JSON on stdout. Each event has a UTC timestamp, level, job, `pipeline_run_id` and
+`trace_id`. Completion/failure adds `duration_ms`; successful results contribute
+only explicitly allowed numeric counters. JSON failure events contain the error class,
+never exception text, traceback, source payloads or credentials.
+
+Nested processing calls share a trace and have separate run IDs. Bronze, Silver
+and serving reuse their existing database run IDs. Other jobs receive logging
+IDs without creating extra database audit rows. Context resets after each call
+and stays separate across threads. The helper uses the standard library and
+leaves root/Airflow logger handlers intact.
+
+For example, a Bronze completion contains these fields (IDs omitted here):
+
+```json
+{"event":"pipeline_completed","job":"dag_bronze_ingestion_incremental","duration_ms":12.5,"metrics":{"records_in":3,"records_inserted_iceberg":2}}
+```
+
+This is lifecycle/count telemetry, not a Prometheus service or distributed
+tracing between separate DAG runs. Airflow and third-party logs retain their
+native formatting. Run focused tests with
+`python -m pytest -q tests/unit/test_pipeline_logging.py`; live checks are in
+`tests/integration/test_pipeline_logging_e2e.py`.
+
 ## Scope and project rules
 
 Read `AGENTS.md` and the scoped rules under `sql/` before changing code or DDL.
 The SRS lives in `docs/SRS.md`. SDD records live in
 `.specify/specs/cross-05-python-tooling/` and
-`.specify/specs/platform-foundations/`. `.specify/` is ignored by default;
+`.specify/specs/platform-foundations/`, plus
+`.specify/specs/cross-08-observability/`. `.specify/` is ignored by default;
 these task-specific records are explicitly included in the implementation commits.

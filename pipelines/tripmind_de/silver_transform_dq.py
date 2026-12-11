@@ -14,6 +14,7 @@ from pipelines.tripmind_de.lakehouse import (
     get_iceberg_catalog,
     overwrite_table_rows,
 )
+from pipelines.tripmind_de.observability import observed_pipeline, pipeline_run_id
 from pipelines.tripmind_de.settings import PipelineSettings
 from pipelines.tripmind_de.text_utils import haversine_meters, name_similarity, normalize_vi_text
 
@@ -62,6 +63,7 @@ def _compute_dq_score(
     return min(100, score)
 
 
+@observed_pipeline("dag_silver_transform_dq")
 def run_silver_transform_and_dq(
     db_conn: Any,
     settings: PipelineSettings,
@@ -69,7 +71,7 @@ def run_silver_transform_and_dq(
     dag_id: str = "dag_silver_transform_dq",
 ) -> dict[str, Any]:
     """Run DQ gate, spatial+fuzzy dedup, and materialize Silver Iceberg tables."""
-    run_id = str(uuid.uuid4())
+    run_id = pipeline_run_id()
     catalog = get_iceberg_catalog(settings)
 
     with db_conn.cursor() as cur:

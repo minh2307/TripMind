@@ -15,6 +15,7 @@ from pipelines.tripmind_de.lakehouse import (
     overwrite_table_rows,
     read_table_rows,
 )
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
 
 
@@ -243,6 +244,7 @@ def materialize_dbt_staging(
         con.close()
 
 
+@observed_pipeline("dag_dbt_gold_marts")
 def run_dbt_gold_marts(
     db_conn: Any,
     settings: PipelineSettings,

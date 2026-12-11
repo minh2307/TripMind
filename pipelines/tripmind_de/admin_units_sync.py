@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
 from pipelines.tripmind_de.text_utils import normalize_vi_text
 
@@ -39,6 +40,7 @@ def _bbox_to_geojson(bbox: list[float]) -> str:
     return json.dumps(poly)
 
 
+@observed_pipeline("dag_admin_units_sync")
 def sync_admin_units(
     db_conn: Any,
     settings: PipelineSettings,

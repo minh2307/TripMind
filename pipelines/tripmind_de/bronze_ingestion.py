@@ -9,6 +9,7 @@ from typing import Any
 
 from pipelines.tripmind_de.contracts import enforce_tos_gate
 from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
+from pipelines.tripmind_de.observability import observed_pipeline, pipeline_run_id
 from pipelines.tripmind_de.settings import PipelineSettings
 from pipelines.tripmind_de.text_utils import compute_payload_checksum
 
@@ -27,6 +28,7 @@ def get_watermark(db_conn: Any, source_id: str, province_code: str = "ALL") -> d
     return row[0] if row else None
 
 
+@observed_pipeline("dag_bronze_ingestion_incremental")
 def ingest_bronze_batch(
     db_conn: Any,
     settings: PipelineSettings,
@@ -40,7 +42,7 @@ def ingest_bronze_batch(
     """Enforce ToS gate, filter by watermark unless replay, write Bronze Iceberg, then commit watermark."""
     source_meta = enforce_tos_gate(db_conn, source_name)
     source_id = source_meta["id"]
-    run_id = str(uuid.uuid4())
+    run_id = pipeline_run_id()
 
     with db_conn.cursor() as cur:
         cur.execute(
