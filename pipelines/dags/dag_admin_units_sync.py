@@ -7,8 +7,8 @@ import psycopg
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
-from tripmind_de.admin_units_sync import sync_admin_units
-from tripmind_de.settings import get_pipeline_settings
+from pipelines.tripmind_de.admin_units_sync import sync_admin_units
+from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
 def _run_sync() -> dict[str, int]:

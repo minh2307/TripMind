@@ -7,8 +7,8 @@ import psycopg
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
-from tripmind_de.gold_serving_sync import sync_gold_to_postgis
-from tripmind_de.settings import get_pipeline_settings
+from pipelines.tripmind_de.gold_serving_sync import sync_gold_to_postgis
+from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
 def _run_sync() -> dict[str, object]:
