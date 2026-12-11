@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
-from tripmind_de.kafka_microbatch import consume_kafka_microbatch
-from tripmind_de.settings import get_pipeline_settings
+from pipelines.tripmind_de.kafka_microbatch import consume_kafka_microbatch
+from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
 def _run_microbatch() -> dict[str, int]:

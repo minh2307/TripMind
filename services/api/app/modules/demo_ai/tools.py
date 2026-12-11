@@ -23,9 +23,10 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 class GroundedTravelTools:
     """7-tool boundary enforcing zero-hallucination against Gold DB."""
 
-    def __init__(self, db: Any, valhalla_url: str) -> None:
+    def __init__(self, db: Any, valhalla_url: str, redis_store: Any = None) -> None:
         self._db = db
         self._valhalla_url = valhalla_url.rstrip("/")
+        self._redis = redis_store
 
     def resolve_admin_unit(self, query: str) -> dict[str, Any] | None:
         norm_prompt = normalize_vi_text(query)
@@ -100,9 +101,19 @@ class GroundedTravelTools:
         dest: tuple[float, float],
         transport_mode: str = "CAR",
     ) -> dict[str, Any]:
+        cache_key = f"route:{transport_mode}:{origin[0]:.5f},{origin[1]:.5f}:{dest[0]:.5f},{dest[1]:.5f}"
+        if self._redis is not None:
+            try:
+                cached = self._redis.get_json(cache_key)
+                if isinstance(cached, dict):
+                    return {**cached, "cache_hit": True}
+            except Exception:
+                pass
+
         costing = {"CAR": "auto", "MOTORCYCLE": "motorcycle", "WALKING": "pedestrian"}.get(
             transport_mode, "auto"
         )
+        result: dict[str, Any] | None = None
         try:
             resp = httpx.post(
                 f"{self._valhalla_url}/route",
@@ -117,7 +128,7 @@ class GroundedTravelTools:
             )
             if resp.status_code == 200:
                 summary = resp.json()["trip"]["summary"]
-                return {
+                result = {
                     "distance_km": round(float(summary["length"]), 2),
                     "duration_minutes": round(float(summary["time"]) / 60.0, 1),
                     "routing_engine": "valhalla",
@@ -125,13 +136,56 @@ class GroundedTravelTools:
         except Exception:
             pass
 
-        km = round(haversine_km(origin[0], origin[1], dest[0], dest[1]), 2)
-        speed_kmh = {"CAR": 40.0, "MOTORCYCLE": 35.0, "WALKING": 4.5}.get(transport_mode, 35.0)
-        return {
-            "distance_km": km,
-            "duration_minutes": round((km / speed_kmh) * 60.0, 1),
-            "routing_engine": "fallback_haversine",
-        }
+        if result is None:
+            km = round(haversine_km(origin[0], origin[1], dest[0], dest[1]), 2)
+            speed_kmh = {"CAR": 40.0, "MOTORCYCLE": 35.0, "WALKING": 4.5}.get(transport_mode, 35.0)
+            result = {
+                "distance_km": km,
+                "duration_minutes": round((km / speed_kmh) * 60.0, 1),
+                "routing_engine": "fallback_haversine",
+            }
+
+        if self._redis is not None:
+            try:
+                self._redis.set_json(cache_key, result, ttl_seconds=3600)
+            except Exception:
+                pass
+
+        return {**result, "cache_hit": False}
+
+    def find_plan_b_alternatives(
+        self,
+        destination_id: str,
+        exclude_ids: list[str] | None = None,
+        radius_km: float = 5.0,
+        limit: int = 5,
+    ) -> list[dict[str, Any]]:
+        """Find nearby Gold destinations as Plan B alternatives around a target POI."""
+        excluded = list({destination_id, *(exclude_ids or [])})
+        return self._db.fetch_all(
+            """
+            SELECT
+                d.id::text AS destination_id,
+                d.canonical_name,
+                d.category,
+                ST_Y(d.location::geometry) AS latitude,
+                ST_X(d.location::geometry) AS longitude,
+                d.province_code,
+                d.estimated_ticket_price_vnd,
+                d.data_quality_score,
+                d.verification_status,
+                ROUND((ST_Distance(d.location, target.location) / 1000.0)::numeric, 2)::float AS distance_km
+            FROM destinations d
+            CROSS JOIN (
+                SELECT location FROM destinations WHERE id = %s::uuid
+            ) target
+            WHERE NOT (d.id::text = ANY(%s))
+              AND ST_DWithin(d.location, target.location, %s)
+            ORDER BY ST_Distance(d.location, target.location) ASC, d.data_quality_score DESC
+            LIMIT %s
+            """,
+            (destination_id, excluded, radius_km * 1000.0, limit),
+        )
 
     def validate_itinerary(self, destination_ids: list[str]) -> bool:
         """Verify 100% of destination_ids exist in Gold DB (zero-hallucination post-check)."""

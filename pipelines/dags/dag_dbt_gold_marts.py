@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 import psycopg
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
-from tripmind_de.gold_dbt_runner import run_dbt_gold_marts
-from tripmind_de.settings import get_pipeline_settings
+from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
+from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
 def _run_dbt() -> dict[str, object]:
     settings = get_pipeline_settings()
     with psycopg.connect(settings.database_url) as conn:
-        return run_dbt_gold_marts(conn, settings)
+        return run_dbt_gold_marts(conn, settings, dbt_bin=os.getenv("TRIPMIND_DBT_EXECUTABLE", "dbt"))
 
 
 with DAG(

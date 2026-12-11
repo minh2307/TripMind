@@ -8,11 +8,11 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from pipelines.tripmind_de.contracts import BreakingSchemaError, validate_bronze_schema_compatibility
+from pipelines.tripmind_de.duckdb_spatial import connect_spatial, read_bronze_rows
 from pipelines.tripmind_de.lakehouse import (
     append_idempotent,
     get_iceberg_catalog,
     overwrite_table_rows,
-    read_table_rows,
 )
 from pipelines.tripmind_de.settings import PipelineSettings
 from pipelines.tripmind_de.text_utils import haversine_meters, name_similarity, normalize_vi_text
@@ -92,7 +92,11 @@ def run_silver_transform_and_dq(
         admin_by_province = {r[0]: r[1] for r in cur.fetchall()}
         db_conn.commit()
 
-    bronze_rows = bronze_override if bronze_override is not None else read_table_rows(catalog, "bronze.raw_poi_events")
+    if bronze_override is not None:
+        bronze_rows = bronze_override
+    else:
+        with connect_spatial(settings) as reader:
+            bronze_rows = read_bronze_rows(reader, catalog)
 
     try:
         validate_bronze_schema_compatibility(bronze_rows)
