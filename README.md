@@ -1,0 +1,166 @@
+# TripMind AI
+
+Tourism data lakehouse with a FastAPI backend (`services/api`), Python data
+pipelines (`pipelines`), dbt Gold models (`dbt`) and Next.js web app (`apps/web`).
+
+## Python development
+
+Use Python **3.12**, matching the API and test Docker images.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+make verify
+```
+
+`requirements-dev.txt` reuses the runtime pins from
+`services/api/requirements.txt` and adds Ruff, dbt and Alembic. dbt Core and its DuckDB
+adapter use matching 1.9.1 pins to avoid an implicit major-version upgrade.
+With uv, the equivalent install is `uv pip install -r requirements-dev.txt`.
+
+| Command | Checks |
+| --- | --- |
+| `make lint` | Ruff: backend, pipelines, DAGs, migrations, scripts and tests |
+| `make test-unit` | Offline unit tests |
+| `make validate-s1` | Data contracts, OpenAPI, Kafka schemas and baseline SQL |
+| `make verify` | All three checks above |
+| `make test` | All pytest suites; live integration tests skip by default |
+
+Without activating `.venv`, use `make PYTHON=.venv/bin/python verify`.
+Plain `pytest` also works from the repository root: `pyproject.toml` configures
+test discovery and API/pipeline import paths. Airflow DAGs are linted locally;
+their execution requires the orchestration Docker image.
+
+## Live services and integration tests
+
+```bash
+make up
+make duckdb-extensions
+make bootstrap
+RUN_INTEGRATION_TESTS=1 make test
+```
+
+Use disposable local services: bootstrap and integration tests write seed data,
+database records, Iceberg tables and Kafka events. Configure service URLs and
+credentials using `.env.example` and environment variables before running.
+`make up-full` also starts the Airflow profile; `make logs` shows service logs.
+Start the routing profile when testing real Valhalla routes:
+`docker compose --profile routing up -d --build`.
+
+Sprint 1 validation allows later SQL migrations and Kafka schemas while requiring
+the original deliverables. Its SQL check runs the Gold star schema in SQLite;
+it is not a PostgreSQL/PostGIS/Iceberg migration or live E2E check.
+
+## CI (CROSS-09)
+
+`.github/workflows/ci.yml` runs on pushes and pull requests using Python 3.12,
+read-only repository permissions and SHA-pinned actions. It runs `make verify`,
+full pytest discovery and dbt parse/compile against a temporary DuckDB file.
+Live database/API tests remain opt-in. Superseded runs are cancelled.
+
+## PostgreSQL migrations (CROSS-07)
+
+Set `DATABASE_URL` through the environment before using Alembic. On a new empty
+PostgreSQL database with PostGIS/pgvector available:
+
+```bash
+make migrate
+make migration-status
+```
+
+The existing Docker init/bootstrap path installs raw SQL before Alembic. After
+`make bootstrap`, explicitly adopt that complete schema instead:
+
+```bash
+python -m alembic -x adopt_existing=1 upgrade head
+```
+
+Adoption compares the populated schema to a temporary reference and preserves
+rows. Partial or incompatible schemas are refused. Protected SQL 03–07 is
+checksum-verified. Downgrade requires an explicit destructive opt-in and belongs
+only on disposable databases; see [migrations/README.md](migrations/README.md).
+Migration tests require `MIGRATIONS_TEST_DATABASE_URL` for a disposable server
+whose role can create test databases; each fixture owns its random database.
+
+## OSM ingestion (DE-1-05)
+
+After registry/bootstrap setup, choose a current province and a bounded bbox:
+
+```bash
+make ingest-osm PROVINCE_CODE=48 BBOX=16.060,108.220,16.062,108.225
+```
+
+The CLI uses `python -m scripts.ingest_osm`. Coordinates are
+`south,west,north,east`, inside Vietnam bounds, at most one degree per axis.
+`OSM_OVERPASS_URL` can select an Overpass endpoint. The registry ToS/active gate
+and current province check run before requests. A PostgreSQL advisory lock and
+request audit enforce source pacing across batches/workers; retries respect
+`Retry-After`. Errors, partial responses and oversized batches cannot advance
+the watermark. Each bbox has its own watermark; raw node/way/relation identity,
+timestamps and tags remain in Bronze, and replay keeps checksum deduplication.
+
+This connector implements bounded Overpass queries, not a Geofabrik PBF parser or
+an automatic national harvest. Province is an explicit ingestion assignment;
+full administrative polygon mapping remains a separate task.
+
+## DuckDB Spatial (DE-3-01)
+
+`make duckdb-extensions` installs the official signed `httpfs`, `spatial` and
+`iceberg` binaries for DuckDB 1.1.3. Set `DUCKDB_EXTENSION_DIRECTORY` if a shared
+cache is needed; use the same path at installation and runtime. Runtime does not
+download extensions. Airflow preloads them during its image build.
+
+Silver reads Bronze using native `iceberg_scan` against the catalog's exact
+committed metadata URI. Geometry helpers use WGS84 longitude/latitude and can
+include boundaries with `ST_Covers`. PyIceberg owns writes and commits because
+this pinned DuckDB reader does not write Iceberg tables. No administrative
+geometry is invented from bounding boxes.
+
+## Airflow (DE-5-01)
+
+Set `AIRFLOW_ADMIN_USER` and a nonempty `AIRFLOW_ADMIN_PASSWORD` in the Compose
+environment, then run:
+
+```bash
+make up-full
+make bootstrap
+make airflow-connections
+```
+
+The UI is at `http://localhost:8080`. Six DAGs use LocalExecutor with parallelism
+2 and one active run per DAG. New DAGs start paused. Bronze defaults to live OSM
+and needs explicit `province_code` and `bbox` params; choose `mode=seed` for the
+checked-in fixture and `source_name=ALL` to ingest each fixture source correctly.
+Only successful Silver/dbt tasks trigger downstream publishing.
+
+Airflow and dbt have separate Python environments because their protobuf pins
+conflict. dbt logs/targets go to container `/tmp`; the project is mounted read-only.
+Connections are registered idempotently and verified against PostGIS, Redis,
+MinIO, Iceberg and Kafka. Kafka logs use the named data volume.
+
+For isolated checks, use the additional Compose file (Compose 2.24.4+):
+
+```bash
+docker compose -p tripmind-verify --env-file .env \
+  -f docker-compose.yml -f docker/compose.verify.yml \
+  --profile orchestration up -d --build
+```
+
+It uses separate named volumes/container names and loopback ports 15432, 16379,
+19000, 18181, 19092, 18000 and 18080. Host CLI tests must use those host endpoints;
+container jobs use Compose service DNS. Provide real local credentials in the
+untracked env file; do not commit it. DAG integrity tests run inside Airflow:
+
+```bash
+docker exec -w /opt/tripmind tripmind-verify-airflow \
+  python -m pytest -q tests/airflow/test_dags.py -o cache_dir=/tmp/pytest-cache
+```
+
+## Scope and project rules
+
+Read `AGENTS.md` and the scoped rules under `sql/` before changing code or DDL.
+The SRS lives in `docs/SRS.md`. SDD records live in
+`.specify/specs/cross-05-python-tooling/` and
+`.specify/specs/platform-foundations/`. `.specify/` is ignored by default;
+these task-specific records are explicitly included in the implementation commits.

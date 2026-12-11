@@ -60,12 +60,20 @@ def validate_kafka_schemas() -> int:
     """Validate Kafka JSON Schemas and test valid/invalid payloads."""
     schema_dir = ROOT / "specs/kafka"
     files = sorted(schema_dir.glob("*.schema.json"))
-    assert len(files) == 4, f"Expected 4 Kafka schemas, found {len(files)}"
+    required_files = {
+        "poi_feedback_events.schema.json",
+        "search_telemetry_events.schema.json",
+        "pipeline_trigger_events.schema.json",
+        "dlq_events.schema.json",
+    }
+    missing_files = required_files - {path.name for path in files}
+    assert not missing_files, f"Missing Sprint 1 Kafka schemas: {sorted(missing_files)}"
 
     validators: dict[str, jsonschema.Draft202012Validator] = {}
     for path in files:
         schema = json.loads(path.read_text(encoding="utf-8"))
         jsonschema.Draft202012Validator.check_schema(schema)
+        assert schema["title"] not in validators, f"Duplicate Kafka schema title: {schema['title']}"
         validators[schema["title"]] = jsonschema.Draft202012Validator(schema)
 
     valid_samples = {
@@ -123,7 +131,13 @@ def validate_kafka_schemas() -> int:
 def validate_sql_ddls() -> int:
     """Validate SQL files and execute Star Schema DDL in SQLite memory DB."""
     sql_files = sorted(ROOT.glob("sql/**/*.sql"))
-    assert len(sql_files) == 3, f"Expected 3 SQL DDL files, found {len(sql_files)}"
+    required_files = {
+        ROOT / "sql/iceberg/01_lakehouse_namespaces_and_tables.sql",
+        ROOT / "sql/dbt_gold/02_gold_star_schema.sql",
+        ROOT / "sql/postgis/03_operational_postgis_schema.sql",
+    }
+    missing_files = required_files - set(sql_files)
+    assert not missing_files, f"Missing Sprint 1 SQL files: {sorted(str(path) for path in missing_files)}"
     for path in sql_files:
         text = path.read_text(encoding="utf-8")
         assert text.count("(") == text.count(")"), f"Unbalanced parentheses in {path}"
