@@ -162,11 +162,15 @@ def main(seed_pois: bool = True) -> None:
         rag_ddl_sql = (settings.repo_root / "sql" / "postgis" / "06_ai_rag_pgvector_schema.sql").read_text(
             encoding="utf-8"
         )
+        trips_ddl_sql = (settings.repo_root / "sql" / "postgis" / "07_user_trips_stops_schema.sql").read_text(
+            encoding="utf-8"
+        )
         with conn.cursor() as cur:
             cur.execute(ddl_sql)
             cur.execute(finance_ddl_sql)
             cur.execute(guide_ddl_sql)
             cur.execute(rag_ddl_sql)
+            cur.execute(trips_ddl_sql)
             conn.commit()
 
         n_sources = seed_data_sources(conn, settings)

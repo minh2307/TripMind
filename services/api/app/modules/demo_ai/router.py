@@ -63,7 +63,11 @@ def run_thin_ai_plan(
                 detail="Maximum of 2 itinerary drafts allowed per demo trip.",
             )
 
-    tools = GroundedTravelTools(db=db, valhalla_url=settings.valhalla_url)
+    tools = GroundedTravelTools(
+        db=db,
+        valhalla_url=settings.valhalla_url,
+        redis_store=getattr(request.app.state, "redis", None),
+    )
     tool_loops = 0
 
     matched_unit = tools.resolve_admin_unit(prompt_redacted)

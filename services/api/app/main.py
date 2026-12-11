@@ -6,6 +6,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -22,6 +23,7 @@ from app.modules.finance.router import router as finance_router
 from app.modules.guide_affiliate.router import router as guide_affiliate_router
 from app.modules.health.router import router as health_router
 from app.modules.rag.router import router as rag_router
+from app.modules.trips.router import router as trips_router
 
 
 def create_app() -> FastAPI:
@@ -59,6 +61,16 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    allow_origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allow_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["X-Trace-Id"],
+    )
+
     @app.middleware("http")
     async def attach_trace_id(request: Request, call_next):
         request.state.trace_id = request.headers.get("X-Trace-Id") or str(uuid.uuid4())
@@ -76,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(finance_router)
     app.include_router(guide_affiliate_router)
     app.include_router(rag_router)
+    app.include_router(trips_router)
     return app
 
 
