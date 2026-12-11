@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -105,15 +104,43 @@ def get_current_user(
 
 
 def require_admin(user: AuthContext = Depends(get_current_user)) -> AuthContext:
-    """Require DATA_ADMIN role."""
-    if user.role != "DATA_ADMIN":
+    """Require ADMIN or DATA_ADMIN role."""
+    if user.role not in {"DATA_ADMIN", "ADMIN"}:
         raise ProblemException(
             status=403,
             title="Forbidden",
             error_code="ADMIN_ROLE_REQUIRED",
-            detail="DATA_ADMIN role is required for this operation.",
+            detail="ADMIN or DATA_ADMIN role is required for this operation.",
         )
     return user
+
+
+def require_tour_guide(user: AuthContext = Depends(get_current_user)) -> AuthContext:
+    """Require TOUR_GUIDE (or ADMIN/DATA_ADMIN) role."""
+    if user.role not in {"TOUR_GUIDE", "ADMIN", "DATA_ADMIN"}:
+        raise ProblemException(
+            status=403,
+            title="Forbidden",
+            error_code="TOUR_GUIDE_ROLE_REQUIRED",
+            detail="TOUR_GUIDE role is required for this operation.",
+        )
+    return user
+
+
+def get_optional_user(
+    authorization: str | None = Header(default=None),
+    settings: Settings = Depends(get_settings),
+) -> AuthContext | None:
+    """Resolve Bearer JWT if provided, otherwise return None for anonymous callers."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    claims = decode_access_token(token, settings)
+    return AuthContext(
+        actor_type="USER",
+        user_id=str(claims["sub"]),
+        role=str(claims.get("role", "TRAVELER")),
+    )
 
 
 def _check_rate_limit(redis_store: Any, key_hash: str, limit_rpm: int) -> None:

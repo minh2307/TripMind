@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tripmind.vn/schemas/kafka/affiliate_click_events.schema.json",
+  "title": "affiliate_click_events",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_time",
+    "schema_version",
+    "click_id",
+    "sub_id",
+    "partner_id",
+    "service_group",
+    "attribution_type",
+    "is_self_click"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "click_id": { "type": "string", "minLength": 4, "maxLength": 120 },
+    "sub_id": { "type": "string", "minLength": 4, "maxLength": 160 },
+    "partner_id": { "type": "string", "format": "uuid" },
+    "service_group": { "type": "string", "enum": ["HOTEL", "FOOD", "ACTIVITY", "TRANSPORT"] },
+    "destination_id": { "type": ["string", "null"], "format": "uuid" },
+    "admin_unit_id": { "type": ["string", "null"], "format": "uuid" },
+    "attribution_type": { "type": "string", "enum": ["PLATFORM_DIRECT", "GUIDE_SHARED"] },
+    "creator_guide_id": { "type": ["string", "null"], "format": "uuid" },
+    "is_self_click": { "type": "boolean" },
+    "session_hash": { "type": ["string", "null"], "maxLength": 128 },
+    "estimated_commission_vnd": { "type": ["integer", "null"], "minimum": 0 }
+  }
+}

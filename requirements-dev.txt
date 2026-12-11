@@ -1,0 +1,6 @@
+-r services/api/requirements.txt
+ruff==0.8.6
+dbt-core==1.9.1
+dbt-duckdb==1.9.1
+alembic==1.14.0
+SQLAlchemy==2.0.36

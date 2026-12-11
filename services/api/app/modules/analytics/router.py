@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import json
+import uuid
+
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
 
 from app.core.security import AuthContext, require_admin, require_authenticated_or_b2b
 
 router = APIRouter(prefix="/api/v1", tags=["Observability & Analytics"])
+
+
+class QuarantineResolveRequest(BaseModel):
+    resolution: str = Field(pattern="^(APPROVED_REPLAY|DISCARDED)$")
+    note: str | None = Field(default=None, max_length=500)
 
 
 @router.get("/analytics/coverage")
@@ -79,6 +88,29 @@ def list_quarantine_records(
     iceberg = getattr(request.app.state, "iceberg", None)
     items = iceberg.list_quarantine_records(limit=limit) if iceberg else []
     return {"items": items, "total": len(items)}
+
+
+@router.post("/quarantine/{quarantineId}/resolve")
+def resolve_quarantine_record(
+    quarantineId: uuid.UUID,
+    body: QuarantineResolveRequest,
+    request: Request,
+    admin: AuthContext = Depends(require_admin),
+) -> dict[str, object]:
+    """Record Data Steward resolution (APPROVED_REPLAY or DISCARDED) for a Quarantine record."""
+    metadata = {"resolution": body.resolution, "note": body.note}
+    request.app.state.db.execute(
+        """
+        INSERT INTO audit_logs (actor_id, action, resource_type, resource_id, metadata_json)
+        VALUES (%s::uuid, %s, 'QUARANTINE_RECORD', %s, %s::jsonb)
+        """,
+        (admin.user_id, f"QUARANTINE_{body.resolution}", str(quarantineId), json.dumps(metadata)),
+    )
+    return {
+        "quarantine_id": str(quarantineId),
+        "resolution": body.resolution,
+        "status": "RESOLVED",
+    }
 
 
 @router.get("/pipeline-runs")

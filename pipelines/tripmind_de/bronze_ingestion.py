@@ -35,6 +35,7 @@ def ingest_bronze_batch(
     province_code: str = "ALL",
     replay: bool = False,
     dag_id: str = "dag_bronze_ingestion_incremental",
+    watermark_scope: str | None = None,
 ) -> dict[str, Any]:
     """Enforce ToS gate, filter by watermark unless replay, write Bronze Iceberg, then commit watermark."""
     source_meta = enforce_tos_gate(db_conn, source_name)
@@ -52,7 +53,8 @@ def ingest_bronze_batch(
         db_conn.commit()
 
     try:
-        current_wm = None if replay else get_watermark(db_conn, source_id, province_code)
+        scope = watermark_scope or province_code
+        current_wm = None if replay else get_watermark(db_conn, source_id, scope)
         now_ts = datetime.now(timezone.utc).replace(tzinfo=None)
         bronze_rows: list[dict[str, Any]] = []
         max_source_ts: datetime | None = current_wm
@@ -130,7 +132,7 @@ def ingest_bronze_batch(
                         last_run_id = EXCLUDED.last_run_id,
                         updated_at = NOW()
                     """,
-                    (source_id, province_code, max_source_ts, run_id),
+                    (source_id, scope, max_source_ts, run_id),
                 )
             cur.execute(
                 """

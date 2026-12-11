@@ -1,0 +1,18 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["services/api", "pipelines"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# These entrypoints add the repository/API directories to sys.path before imports.
+"scripts/bootstrap_infra.py" = ["E402"]
+"tests/**/*.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "services/api"]
+# Keep host test caches separate from caches created by Docker as another user.
+cache_dir = ".venv/.pytest_cache"

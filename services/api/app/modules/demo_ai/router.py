@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
-from app.core.pii import normalize_vi_text, redact_pii_text
+from app.core.pii import redact_pii_text
 from app.core.security import AuthContext, get_current_user, hash_api_key
 from app.modules.demo_ai.tools import GroundedTravelTools
 
@@ -63,7 +63,11 @@ def run_thin_ai_plan(
                 detail="Maximum of 2 itinerary drafts allowed per demo trip.",
             )
 
-    tools = GroundedTravelTools(db=db, valhalla_url=settings.valhalla_url)
+    tools = GroundedTravelTools(
+        db=db,
+        valhalla_url=settings.valhalla_url,
+        redis_store=getattr(request.app.state, "redis", None),
+    )
     tool_loops = 0
 
     matched_unit = tools.resolve_admin_unit(prompt_redacted)

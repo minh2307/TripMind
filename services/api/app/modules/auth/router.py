@@ -12,11 +12,20 @@ from app.core.security import (
     AuthContext,
     create_access_token,
     generate_api_key,
+    get_current_user,
+    hash_password,
     require_admin,
     verify_password,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["Auth & B2B"])
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=2, max_length=120)
+    role: str = Field(default="TRAVELER", pattern="^(TRAVELER|TOUR_GUIDE)$")
 
 
 class LoginRequest(BaseModel):
@@ -30,13 +39,102 @@ class CreateApiKeyRequest(BaseModel):
     rate_limit_rpm: int = Field(default=60, ge=1, le=10000)
 
 
+@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
+def register(
+    body: RegisterRequest,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, object]:
+    """Register a TRAVELER or TOUR_GUIDE account and issue a JWT."""
+    db = request.app.state.db
+    email = body.email.lower()
+    existing = db.fetch_one("SELECT id::text AS id FROM users WHERE email = %s", (email,))
+    if existing:
+        raise ProblemException(
+            status=409,
+            title="Conflict",
+            error_code="EMAIL_ALREADY_EXISTS",
+            detail="An account with this email already exists.",
+        )
+
+    user_id = str(uuid.uuid4())
+    pw_hash = hash_password(body.password)
+    with db.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO users (id, email, password_hash, display_name, system_role, status)
+                VALUES (%s::uuid, %s, %s, %s, %s, 'ACTIVE')
+                """,
+                (user_id, email, pw_hash, body.display_name.strip(), body.role),
+            )
+            if body.role == "TOUR_GUIDE":
+                cur.execute(
+                    """
+                    INSERT INTO guide_profiles (user_id, display_name, commission_tier)
+                    VALUES (%s::uuid, %s, 'STANDARD_35')
+                    ON CONFLICT (user_id) DO NOTHING
+                    """,
+                    (user_id, body.display_name.strip()),
+                )
+            conn.commit()
+
+    access_token = create_access_token(user_id=user_id, role=body.role, settings=settings)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "expires_in": settings.jwt_expire_minutes * 60,
+        "role": body.role,
+        "user": {
+            "id": user_id,
+            "email": email,
+            "display_name": body.display_name.strip(),
+            "role": body.role,
+        },
+    }
+
+
+@router.get("/auth/me")
+def get_me(
+    request: Request,
+    user: AuthContext = Depends(get_current_user),
+) -> dict[str, object]:
+    """Return current authenticated user profile without exposing password_hash."""
+    row = request.app.state.db.fetch_one(
+        """
+        SELECT
+            u.id::text AS id,
+            u.email,
+            u.display_name,
+            u.system_role AS role,
+            u.status,
+            u.created_at,
+            gp.is_verified_local_guide,
+            gp.commission_tier,
+            gp.verified_contributions_count
+        FROM users u
+        LEFT JOIN guide_profiles gp ON gp.user_id = u.id
+        WHERE u.id = %s::uuid
+        """,
+        (user.user_id,),
+    )
+    if not row:
+        raise ProblemException(
+            status=404,
+            title="Not Found",
+            error_code="USER_NOT_FOUND",
+            detail="Authenticated user profile was not found.",
+        )
+    return row
+
+
 @router.post("/auth/login")
 def login(
     body: LoginRequest,
     request: Request,
     settings: Settings = Depends(get_settings),
 ) -> dict[str, object]:
-    """Authenticate Admin, B2B Analyst, or Demo User and return JWT."""
+    """Authenticate Admin, B2B Analyst, Tour Guide, or Traveler and return JWT."""
     db = request.app.state.db
     user = db.fetch_one(
         """
@@ -60,6 +158,12 @@ def login(
         "token_type": "bearer",
         "expires_in": settings.jwt_expire_minutes * 60,
         "role": user["system_role"],
+        "user": {
+            "id": user["id"],
+            "email": body.email.lower(),
+            "display_name": user["display_name"],
+            "role": user["system_role"],
+        },
     }
 
 

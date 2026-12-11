@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS users (
     email           VARCHAR(255) UNIQUE,
     password_hash   VARCHAR(255),
     display_name    VARCHAR(120) NOT NULL,
-    system_role     VARCHAR(30) NOT NULL DEFAULT 'DEMO_USER' CHECK (system_role IN ('DATA_ADMIN', 'B2B_ANALYST', 'DEMO_USER')),
+    system_role     VARCHAR(30) NOT NULL DEFAULT 'DEMO_USER' CHECK (system_role IN ('DATA_ADMIN', 'B2B_ANALYST', 'DEMO_USER', 'TRAVELER', 'TOUR_GUIDE', 'ADMIN')),
     status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOCKED', 'DELETED')),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -246,3 +246,210 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     metadata_json   JSONB,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 5. APP-4 TRIP FINANCE (M6 BUDGET VND & M8 GROUP EXPENSE ZERO-SUM SETTLEMENT)
+CREATE TABLE IF NOT EXISTS trip_budgets (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id         UUID NOT NULL REFERENCES demo_trips(id) ON DELETE CASCADE,
+    category        VARCHAR(30) NOT NULL CHECK (category IN ('ACCOMMODATION', 'FOOD', 'ACTIVITY', 'TRANSPORT')),
+    limit_vnd       BIGINT NOT NULL CHECK (limit_vnd >= 0),
+    spent_vnd       BIGINT NOT NULL DEFAULT 0 CHECK (spent_vnd >= 0),
+    alert_status    VARCHAR(30) NOT NULL DEFAULT 'OK' CHECK (alert_status IN ('OK', 'WARNING_80_PERCENT', 'BUDGET_EXCEEDED')),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (trip_id, category)
+);
+
+CREATE TABLE IF NOT EXISTS budget_items (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id         UUID NOT NULL REFERENCES demo_trips(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES users(id),
+    category        VARCHAR(30) NOT NULL CHECK (category IN ('ACCOMMODATION', 'FOOD', 'ACTIVITY', 'TRANSPORT')),
+    title           VARCHAR(200) NOT NULL,
+    amount_vnd      BIGINT NOT NULL CHECK (amount_vnd > 0),
+    destination_id  UUID REFERENCES destinations(id) ON DELETE SET NULL,
+    note            TEXT,
+    spent_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_budget_items_trip_cat ON budget_items (trip_id, category, spent_at DESC);
+
+CREATE TABLE IF NOT EXISTS trip_group_members (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id         UUID NOT NULL REFERENCES demo_trips(id) ON DELETE CASCADE,
+    user_id         UUID REFERENCES users(id) ON DELETE SET NULL,
+    display_name    VARCHAR(120) NOT NULL,
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_members_trip ON trip_group_members (trip_id);
+
+CREATE TABLE IF NOT EXISTS trip_group_expenses (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id         UUID NOT NULL REFERENCES demo_trips(id) ON DELETE CASCADE,
+    payer_member_id UUID NOT NULL REFERENCES trip_group_members(id) ON DELETE RESTRICT,
+    title           VARCHAR(200) NOT NULL,
+    amount_vnd      BIGINT NOT NULL CHECK (amount_vnd > 0),
+    split_mode      VARCHAR(20) NOT NULL CHECK (split_mode IN ('EQUAL', 'CUSTOM')),
+    created_by      UUID NOT NULL REFERENCES users(id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_expenses_trip ON trip_group_expenses (trip_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS trip_expense_splits (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    expense_id      UUID NOT NULL REFERENCES trip_group_expenses(id) ON DELETE CASCADE,
+    member_id       UUID NOT NULL REFERENCES trip_group_members(id) ON DELETE RESTRICT,
+    amount_vnd      BIGINT NOT NULL CHECK (amount_vnd >= 0),
+    UNIQUE (expense_id, member_id)
+);
+
+CREATE TABLE IF NOT EXISTS trip_settlements (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id             UUID NOT NULL REFERENCES demo_trips(id) ON DELETE CASCADE,
+    debtor_member_id    UUID NOT NULL REFERENCES trip_group_members(id) ON DELETE CASCADE,
+    creditor_member_id  UUID NOT NULL REFERENCES trip_group_members(id) ON DELETE CASCADE,
+    amount_vnd          BIGINT NOT NULL CHECK (amount_vnd > 0),
+    is_settled          BOOLEAN NOT NULL DEFAULT FALSE,
+    settled_at          TIMESTAMPTZ,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (debtor_member_id <> creditor_member_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_trip_settlements_trip ON trip_settlements (trip_id);
+
+-- 6. APP-3 TOUR GUIDE HUB & AFFILIATE REVENUE SHARE (OQ-024)
+CREATE TABLE IF NOT EXISTS guide_profiles (
+    user_id                      UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    display_name                 VARCHAR(120) NOT NULL,
+    bio                          TEXT,
+    verified_contributions_count INTEGER NOT NULL DEFAULT 0 CHECK (verified_contributions_count >= 0),
+    is_verified_local_guide      BOOLEAN NOT NULL DEFAULT FALSE,
+    commission_tier              VARCHAR(30) NOT NULL DEFAULT 'STANDARD_35' CHECK (commission_tier IN ('STANDARD_35', 'VERIFIED_45')),
+    badge_awarded_at             TIMESTAMPTZ,
+    created_at                   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS guide_itinerary_templates (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    creator_guide_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    province_code       VARCHAR(30) NOT NULL,
+    title               VARCHAR(200) NOT NULL,
+    description         TEXT,
+    stops_json          JSONB NOT NULL,
+    is_published        BOOLEAN NOT NULL DEFAULT TRUE,
+    clone_count         INTEGER NOT NULL DEFAULT 0 CHECK (clone_count >= 0),
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_guide_templates_province ON guide_itinerary_templates (province_code, is_published);
+
+CREATE TABLE IF NOT EXISTS itinerary_clones_and_live (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    template_id         UUID REFERENCES guide_itinerary_templates(id) ON DELETE SET NULL,
+    creator_guide_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    owner_user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title               VARCHAR(200) NOT NULL,
+    version             INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    is_live             BOOLEAN NOT NULL DEFAULT FALSE,
+    active_stops_json   JSONB NOT NULL,
+    plan_b_history_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    pickup_pin_lat      DOUBLE PRECISION,
+    pickup_pin_lng      DOUBLE PRECISION,
+    pickup_pin_label    VARCHAR(200),
+    meeting_time_text   VARCHAR(100),
+    checklist_json      JSONB NOT NULL DEFAULT '[]'::jsonb,
+    share_token_hash    VARCHAR(128) UNIQUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_itineraries_owner ON itinerary_clones_and_live (owner_user_id, creator_guide_id);
+
+CREATE TABLE IF NOT EXISTS micro_tour_inquiries (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    guide_user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    traveler_user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    province_code       VARCHAR(30) NOT NULL,
+    preferred_date      DATE NOT NULL,
+    group_size          INTEGER NOT NULL DEFAULT 2 CHECK (group_size BETWEEN 1 AND 50),
+    message             TEXT NOT NULL,
+    status              VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED')),
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_partners (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    partner_name                VARCHAR(120) NOT NULL UNIQUE,
+    service_group               VARCHAR(20) NOT NULL CHECK (service_group IN ('HOTEL', 'FOOD', 'ACTIVITY', 'TRANSPORT')),
+    base_url                    TEXT NOT NULL,
+    tracking_param_name         VARCHAR(50) NOT NULL DEFAULT 'sub_id',
+    default_net_commission_vnd  BIGINT NOT NULL DEFAULT 20000 CHECK (default_net_commission_vnd >= 0),
+    is_active                   BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_links (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    partner_id          UUID NOT NULL REFERENCES affiliate_partners(id) ON DELETE CASCADE,
+    destination_id      UUID REFERENCES destinations(id) ON DELETE SET NULL,
+    service_group       VARCHAR(20) NOT NULL CHECK (service_group IN ('HOTEL', 'FOOD', 'ACTIVITY', 'TRANSPORT')),
+    target_url          TEXT NOT NULL,
+    label               VARCHAR(160) NOT NULL,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_click_logs (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    click_id                VARCHAR(120) NOT NULL UNIQUE,
+    sub_id                  VARCHAR(160) NOT NULL,
+    partner_id              UUID NOT NULL REFERENCES affiliate_partners(id) ON DELETE CASCADE,
+    service_group           VARCHAR(20) NOT NULL CHECK (service_group IN ('HOTEL', 'FOOD', 'ACTIVITY', 'TRANSPORT')),
+    destination_id          UUID REFERENCES destinations(id) ON DELETE SET NULL,
+    admin_unit_id           UUID REFERENCES administrative_units(id) ON DELETE SET NULL,
+    itinerary_id            UUID REFERENCES itinerary_clones_and_live(id) ON DELETE SET NULL,
+    creator_guide_id        UUID REFERENCES users(id) ON DELETE SET NULL,
+    actor_user_id           UUID REFERENCES users(id) ON DELETE SET NULL,
+    session_hash            VARCHAR(128),
+    attribution_type        VARCHAR(20) NOT NULL CHECK (attribution_type IN ('PLATFORM_DIRECT', 'GUIDE_SHARED')),
+    is_self_click           BOOLEAN NOT NULL DEFAULT FALSE,
+    last_click_expires_at   TIMESTAMPTZ NOT NULL,
+    settlement_due_at       TIMESTAMPTZ NOT NULL,
+    net_commission_vnd      BIGINT NOT NULL DEFAULT 0 CHECK (net_commission_vnd >= 0),
+    guide_share_pct         INTEGER NOT NULL DEFAULT 0 CHECK (guide_share_pct IN (0, 35, 45)),
+    guide_share_vnd         BIGINT NOT NULL DEFAULT 0 CHECK (guide_share_vnd >= 0),
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_affiliate_clicks_guide ON affiliate_click_logs (creator_guide_id, is_self_click, created_at DESC);
+
+-- 7. APP-5 AI TRAVEL KNOWLEDGE ASSISTANT — RAG (M9 pgvector HNSW)
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS knowledge_rag_chunks (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    destination_id      UUID NOT NULL REFERENCES destinations(id) ON DELETE CASCADE,
+    province_code       VARCHAR(30) NOT NULL,
+    chunk_index         INTEGER NOT NULL DEFAULT 0 CHECK (chunk_index >= 0),
+    content             TEXT NOT NULL,
+    source_name         VARCHAR(100) NOT NULL,
+    source_updated_at   TIMESTAMPTZ NOT NULL,
+    embedding_version   VARCHAR(40) NOT NULL DEFAULT 'hash-embed-384-v1',
+    embedding           VECTOR(384) NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (destination_id, chunk_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_rag_chunks_embedding_hnsw
+    ON knowledge_rag_chunks USING hnsw (embedding vector_cosine_ops);
+
+CREATE INDEX IF NOT EXISTS idx_rag_chunks_province
+    ON knowledge_rag_chunks (province_code);

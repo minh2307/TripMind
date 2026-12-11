@@ -1,6 +1,8 @@
 services:
   postgres:
-    image: postgis/postgis:16-3.4
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
     container_name: tripmind-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tripmind}
@@ -81,13 +83,14 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
     ports:
       - "9092:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -145,6 +148,17 @@ services:
       AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLbfzqDDho=}
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__WORKER_REFRESH_INTERVAL: "0"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-}
       PYTHONPATH: /opt/tripmind
       DATABASE_URL: postgresql://${POSTGRES_USER:-tripmind}:${POSTGRES_PASSWORD:-tripmind_dev_pw}@postgres:5432/${POSTGRES_DB:-tripmind_gold}
       REDIS_URL: redis://redis:6379/0
@@ -154,14 +168,24 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-tripmind-lakehouse}
       ICEBERG_REST_URI: http://iceberg-rest:8181
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DBT_TARGET_PATH: /tmp/tripmind-dbt/target
+      DBT_LOG_PATH: /tmp/tripmind-dbt/logs
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
     ports:
       - "8080:8080"
     volumes:
       - ./pipelines/dags:/opt/airflow/dags:ro
-      - ./pipelines/tripmind_de:/opt/tripmind/tripmind_de:ro
+      - ./pipelines:/opt/tripmind/pipelines:ro
       - ./contracts:/opt/tripmind/contracts:ro
       - ./specs:/opt/tripmind/specs:ro
-      - ./dbt:/opt/tripmind/dbt
+      - ./dbt:/opt/tripmind/dbt:ro
+      - ./scripts:/opt/tripmind/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health >/dev/null && airflow jobs check --job-type SchedulerJob --local >/dev/null"]
+      interval: 20s
+      timeout: 10s
+      retries: 12
+      start_period: 90s
 
   valhalla:
     image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest

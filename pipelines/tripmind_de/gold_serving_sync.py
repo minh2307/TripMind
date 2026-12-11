@@ -11,6 +11,7 @@ from typing import Any
 import redis
 
 from pipelines.tripmind_de.lakehouse import get_iceberg_catalog, read_table_rows
+from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import PipelineSettings
 
 
@@ -238,6 +239,13 @@ def sync_gold_to_postgis(
         )
         db_conn.commit()
 
+    # Incremental RAG embedding sync (RSK-016)
+    rag_res = {"chunks_upserted": 0, "skipped_unchanged": 0}
+    try:
+        rag_res = sync_rag_embeddings(db_conn)
+    except Exception:
+        pass
+
     # Invalidate Gold search cache in Redis after commit succeeds
     try:
         r = redis.Redis.from_url(settings.redis_url, decode_responses=True, socket_timeout=2.0)
@@ -251,5 +259,6 @@ def sync_gold_to_postgis(
     return {
         "pipeline_run_id": run_id,
         "synced_destinations": len(destinations),
+        "rag_chunks_upserted": rag_res["chunks_upserted"],
         "status": "SUCCESS",
     }

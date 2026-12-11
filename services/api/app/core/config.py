@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60
 
     valhalla_url: str = "http://localhost:8002"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     llm_provider: str = "mock"
     llm_api_key: str = ""
     llm_daily_spend_cap_usd: float = 5.0

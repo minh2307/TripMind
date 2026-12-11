@@ -1,0 +1,428 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { Footer } from "@/components/Footer";
+
+interface TripRow {
+  id: string;
+  title: string;
+  start_date: string;
+  end_date: string;
+  transport_mode: string;
+  stop_count: number;
+  active_share_count: number;
+}
+
+interface GuideTemplateRow {
+  id: string;
+  creator_name: string;
+  is_verified_local_guide: boolean;
+  province_code: string;
+  title: string;
+  description: string | null;
+  clone_count: number;
+  stops_json: unknown[];
+}
+
+const COVER_IMAGES = [
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCbczeOUIzKURK1DoPt3aJ0pN3ir_Y6x9nvwNpSCJlMCQxfNljA9dAvM_sKw-XHilLJDZmYNJ_qaupQEfWPmxlChXr-ZgGimZUhJfjnqJAsZOOAL3DRz_7yzmFNr4foF_IUyXAwRRcICi8oxVUoQD4vmq3NclD0lCVvRQUoWciRyzm809ozGDxzddHXRH_5USF41cQ3ToH3Ll-mCuSd3lRcLm68Ir9vAnXSncTN3sva1iAVh9d3I4jJvL6IDyuXHg4",
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuCbPOYGOrVQi8nYWj_4ofCMUKkPzuHZlu6B8XHTMq0NQoeobAtTyoxxR4zWs9K8Ppt3cnajQG3FzUSffceTsWfB2J7kFI-E7j2vq8fvspPf-I_Arr1OUAMevtB7gvDuQIIMvv-t5qOHUDrpSolaKe_DVZTouXGj12ZE-JEupqJ8b5WuUUfWNj-h_5nmZ9hawtRFtgU6ziH762EwXjQ_g2CxU3FII3jYLSpqtxWInHwzBVG0oZWoLRqFqO1CXciUTMU",
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuB6kRS9A2ZID90y5DFtvIPq7SBQJO8jqkACc_xF2Cu47RPYScOCJldIUNmB6uv9Usm5EkBGup0GXgh7yHi_L-JyzC6XJW1FPQCZ8BoU9lKCBO3jH4PchxXUZNd_24Axji2Vgv0mPyA8d4MiCBZKQrQ7JGt_O3nXpqo1A2QUIhQ7i3lW1KscKbGZ7ZzCDdz8raUnktYcjNo5tsLlGdcr0_V81g7bb6kT_y4LKLhkLmehHAxWFmA-vjPVem2-uP_kw3I",
+];
+
+export default function TripsPage() {
+  const router = useRouter();
+  const { token, loading: authLoading } = useAuth();
+  const [trips, setTrips] = useState<TripRow[]>([]);
+  const [templates, setTemplates] = useState<GuideTemplateRow[]>([]);
+  const [filterTab, setFilterTab] = useState<"all" | "CAR" | "MOTORCYCLE" | "WALKING">("all");
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [startDate, setStartDate] = useState("2026-12-20");
+  const [endDate, setEndDate] = useState("2026-12-22");
+  const [mode, setMode] = useState<"CAR" | "MOTORCYCLE" | "WALKING">("CAR");
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const tplRes = await apiFetch<{ items: GuideTemplateRow[] }>("/api/v1/guide/templates");
+      setTemplates(tplRes.items || []);
+    } catch {
+      // ignore
+    }
+    if (!token) return;
+    try {
+      const tripRes = await apiFetch<{ items: TripRow[] }>("/api/v1/trips");
+      setTrips(tripRes.items || []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể tải danh sách chuyến đi.");
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!authLoading) {
+      void loadData();
+    }
+  }, [authLoading, loadData]);
+
+  async function handleCreateTrip(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await apiFetch<{ id: string }>("/api/v1/trips", {
+        method: "POST",
+        body: JSON.stringify({
+          title,
+          start_date: startDate,
+          end_date: endDate,
+          transport_mode: mode,
+        }),
+      });
+      setTitle("");
+      setShowCreateModal(false);
+      router.push(`/trips/${created.id}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể tạo chuyến đi.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteTrip(id: string) {
+    try {
+      await apiFetch(`/api/v1/trips/${id}`, { method: "DELETE" });
+      setTrips((prev) => prev.filter((t) => t.id !== id));
+      setToast("Đã xóa tuyến đi.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể xóa chuyến đi.");
+    }
+  }
+
+  async function handleQuickShare(id: string) {
+    try {
+      const res = await apiFetch<{ share_url: string }>(`/api/v1/trips/${id}/share`, {
+        method: "POST",
+        body: JSON.stringify({ expires_in_hours: 168 }),
+      });
+      setToast(`Đã tạo ShareLink: ${res.share_url}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể tạo ShareLink.");
+    }
+  }
+
+  async function handleCloneTemplate(tplId: string) {
+    setError(null);
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    try {
+      const res = await apiFetch<{ share_token: string; title: string }>(
+        `/api/v1/guide/templates/${tplId}/clone`,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+      setToast(`Đã nhân bản "${res.title}" — Live link: /shared/${res.share_token}`);
+      void loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể nhân bản lịch trình.");
+    }
+  }
+
+  const visibleTrips =
+    filterTab === "all" ? trips : trips.filter((t) => t.transport_mode === filterTab);
+
+  return (
+    <>
+      <div className="flex-1 w-full mx-auto px-4 md:px-8 py-8 md:py-10 max-w-7xl space-y-6">
+        {/* 1. Page Header Row */}
+        <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="text-headline-lg font-headline-lg text-on-surface">Tuyến đi của tôi</h1>
+            <p className="text-body-lg font-body-lg text-on-surface-variant">
+              Quản lý tuyến đi tự tạo, bản nháp AI và lịch trình đã nhân bản từ Thổ địa
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-body-md font-body-md font-medium hover:bg-surface-container-low hover:border-primary-container transition-colors duration-150"
+            >
+              <span className="material-symbols-outlined text-[18px] text-primary-container">
+                auto_awesome
+              </span>
+              <span>Nhờ AI lập lịch trình (/explore)</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                if (!token) {
+                  router.push("/login");
+                } else {
+                  setShowCreateModal((v) => !v);
+                }
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-tertiary-container text-on-tertiary text-body-md font-body-md font-semibold hover:bg-tertiary transition-colors duration-150"
+            >
+              <span>+ Tạo tuyến đi mới</span>
+            </button>
+          </div>
+        </section>
+
+        {error && (
+          <div className="rounded-xl border border-error bg-error-container p-3.5 text-body-md text-on-error-container">
+            {error}
+          </div>
+        )}
+        {toast && (
+          <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed p-3.5 text-body-md font-medium text-on-primary-fixed-variant">
+            {toast}
+          </div>
+        )}
+
+        {!token && !authLoading && (
+          <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed/60 p-4 text-body-md text-on-primary-fixed-variant">
+            Bạn chưa đăng nhập.{" "}
+            <Link href="/login" className="font-bold underline">
+              Đăng nhập ngay
+            </Link>{" "}
+            để tạo và quản lý các chuyến đi cá nhân.
+          </div>
+        )}
+
+        {/* Create Trip Inline Card */}
+        {showCreateModal && (
+          <form
+            onSubmit={handleCreateTrip}
+            className="bg-surface-container-lowest border border-primary-container rounded-xl p-5 space-y-4 shadow-sm"
+          >
+            <h2 className="text-headline-sm font-headline-sm text-on-surface">
+              Khởi tạo tuyến đi mới
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="VD: Đà Nẵng – Hội An 3 ngày tự túc"
+                className="lg:col-span-2 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
+              />
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
+              />
+              <input
+                type="date"
+                required
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
+              />
+              <div className="flex gap-2">
+                <select
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as "CAR" | "MOTORCYCLE" | "WALKING")}
+                  className="h-10 px-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm"
+                >
+                  <option value="CAR">Ô tô</option>
+                  <option value="MOTORCYCLE">Xe máy</option>
+                  <option value="WALKING">Đi bộ</option>
+                </select>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold disabled:opacity-60"
+                >
+                  {creating ? "..." : "Tạo"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* 2. Filter Tabs Row */}
+        <section className="flex flex-wrap items-center gap-2">
+          {[
+            { id: "all", label: `Tất cả (${trips.length})` },
+            { id: "CAR", label: "Ô tô" },
+            { id: "MOTORCYCLE", label: "Xe máy" },
+            { id: "WALKING", label: "Đi bộ" },
+          ].map((tab) => {
+            const active = filterTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterTab(tab.id as "all" | "CAR" | "MOTORCYCLE" | "WALKING")}
+                className={
+                  active
+                    ? "px-4 py-2 rounded-full text-body-md font-body-md font-semibold bg-primary text-on-primary transition-colors duration-150"
+                    : "px-4 py-2 rounded-full text-body-md font-body-md font-medium bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-150"
+                }
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </section>
+
+        {/* 3. 3-Column Grid of User Trip Cards */}
+        {visibleTrips.length === 0 ? (
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center space-y-3">
+            <p className="text-headline-sm text-on-surface">Chưa có tuyến đi nào</p>
+            <p className="text-body-md text-on-surface-variant">
+              Nhấn &ldquo;+ Tạo tuyến đi mới&rdquo; hoặc nhân bản từ Lịch trình Thổ địa bên dưới.
+            </p>
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {visibleTrips.map((trip, idx) => (
+              <article
+                key={trip.id}
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col"
+              >
+                <div className="relative w-full overflow-hidden bg-surface-container h-40">
+                  <img
+                    alt={trip.title}
+                    className="w-full h-full object-cover"
+                    src={COVER_IMAGES[idx % COVER_IMAGES.length]}
+                  />
+                  <div className="absolute top-3 left-3">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-primary text-mono-sm font-mono-sm font-semibold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary-container" />
+                      Gold Grounded
+                    </span>
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-lowest/95 border border-outline-variant text-on-surface text-mono-sm font-mono-sm">
+                      {trip.transport_mode} (Valhalla)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex flex-col justify-between space-y-5 p-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-body-sm text-on-surface-variant">
+                      <span>
+                        {trip.start_date} → {trip.end_date}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTrip(trip.id)}
+                        className="text-on-surface-variant hover:text-error text-body-sm"
+                        title="Xóa tuyến đi"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                      </button>
+                    </div>
+                    <h2 className="text-headline-sm font-headline-sm text-on-surface">
+                      {trip.title}
+                    </h2>
+                    <p className="text-mono-md font-mono-md text-on-surface-variant">
+                      {trip.stop_count} điểm dừng • {trip.active_share_count} share link
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-outline-variant flex items-center gap-3">
+                    <Link
+                      href={`/trips/${trip.id}`}
+                      className="flex-1 text-center py-2 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md font-body-md font-medium hover:bg-surface-container-low hover:border-primary-container transition-colors duration-150"
+                    >
+                      Chỉnh sửa tuyến
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickShare(trip.id)}
+                      className="py-2 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-primary text-body-md font-body-md font-medium hover:bg-surface-container-low transition-colors duration-150 inline-flex items-center gap-1.5"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">share</span>
+                      <span>Chia sẻ</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+
+        {/* 4. Bottom Section: Lịch trình thổ địa nổi bật để Nhân bản (Clone) */}
+        <section className="pt-4 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-headline-md font-headline-md text-on-surface">
+                Lịch trình thổ địa nổi bật để Nhân bản (Clone)
+              </h2>
+              <p className="text-body-md font-body-md text-on-surface-variant">
+                Các tuyến mẫu đã được kiểm chứng thực địa bởi cộng đồng Thổ địa TripMind
+              </p>
+            </div>
+            <Link
+              href="/guide/studio"
+              className="text-body-md font-body-md font-semibold text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <span>Mở Guide Studio</span>
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </Link>
+          </div>
+
+          {templates.length === 0 ? (
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 text-body-md text-on-surface-variant">
+              Chưa có lịch trình mẫu được xuất bản.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {templates.map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col justify-between space-y-5 p-5"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed-variant text-mono-sm font-mono-sm font-semibold">
+                        <span className="material-symbols-outlined text-[14px]">check</span>
+                        {tpl.is_verified_local_guide ? "Thổ địa xác thực" : tpl.creator_name}
+                      </span>
+                      <span className="text-mono-sm font-mono-sm text-on-surface-variant">
+                        {tpl.clone_count} lượt clone
+                      </span>
+                    </div>
+                    <h3 className="text-headline-sm font-headline-sm text-on-surface">
+                      {tpl.title}
+                    </h3>
+                    <p className="text-body-md font-body-md text-on-surface-variant">
+                      {tpl.description || `Tỉnh ${tpl.province_code} • Dữ liệu xác thực Gold DB`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCloneTemplate(tpl.id)}
+                    className="w-full py-2.5 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-body-md font-body-md font-medium hover:bg-surface-container-low hover:border-primary-container transition-colors duration-150"
+                  >
+                    Nhân bản tuyến này
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+      <Footer />
+    </>
+  );
+}

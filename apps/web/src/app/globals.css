@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  --bg-surface: #faf8ff;
+  --bg-card: #ffffff;
+  --border-color: #bec8d2;
+  --primary: #006591;
+  --primary-container: #0ea5e9;
+  --tertiary-container: #ff6f2f;
+  --ink: #131b2e;
+}
+
+body {
+  background-color: var(--bg-surface);
+  color: var(--ink);
+  font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
