@@ -8,8 +8,8 @@ from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
-from tripmind_de.settings import get_pipeline_settings
-from tripmind_de.silver_transform_dq import run_silver_transform_and_dq
+from pipelines.tripmind_de.settings import get_pipeline_settings
+from pipelines.tripmind_de.silver_transform_dq import run_silver_transform_and_dq
 
 
 def _run_silver() -> dict[str, object]:
