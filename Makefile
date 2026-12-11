@@ -1,7 +1,9 @@
-.PHONY: validate-s1 up down logs bootstrap test
+PYTHON ?= python3
+
+.PHONY: validate-s1 up up-full down logs bootstrap lint test test-unit verify migrate migration-status duckdb-extensions ingest-osm airflow-connections
 
 validate-s1:
-	python3 scripts/validate_sprint1.py
+	$(PYTHON) scripts/validate_sprint1.py
 
 up:
 	docker compose up -d --build
@@ -16,7 +18,30 @@ logs:
 	docker compose logs -f --tail=100
 
 bootstrap:
-	python3 scripts/bootstrap_infra.py
+	$(PYTHON) scripts/bootstrap_infra.py
+
+lint:
+	$(PYTHON) -m ruff check services/api pipelines scripts tests migrations
 
 test:
-	pytest -q
+	$(PYTHON) -m pytest -q
+
+test-unit:
+	$(PYTHON) -m pytest -q tests/unit
+
+verify: lint test-unit validate-s1
+
+migrate:
+	$(PYTHON) -m alembic upgrade head
+
+migration-status:
+	$(PYTHON) -m alembic current
+
+duckdb-extensions:
+	$(PYTHON) -m scripts.install_duckdb_extensions
+
+ingest-osm:
+	$(PYTHON) -m scripts.ingest_osm --province-code "$(PROVINCE_CODE)" --bbox "$(BBOX)"
+
+airflow-connections:
+	docker compose --profile orchestration exec -w /opt/tripmind airflow python -m scripts.configure_airflow_connections

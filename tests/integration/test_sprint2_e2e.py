@@ -23,7 +23,7 @@ from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
 from pipelines.tripmind_de.contracts import BreakingSchemaError, LicenseGateError, enforce_tos_gate
 from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
 from pipelines.tripmind_de.gold_serving_sync import VolumeAnomalyError, sync_gold_to_postgis
-from pipelines.tripmind_de.kafka_microbatch import consume_kafka_microbatch, process_kafka_messages
+from pipelines.tripmind_de.kafka_microbatch import consume_kafka_microbatch
 from pipelines.tripmind_de.lakehouse import get_iceberg_catalog, read_table_rows
 from pipelines.tripmind_de.settings import get_pipeline_settings
 from pipelines.tripmind_de.silver_transform_dq import run_silver_transform_and_dq

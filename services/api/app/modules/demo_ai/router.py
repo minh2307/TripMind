@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
-from app.core.pii import normalize_vi_text, redact_pii_text
+from app.core.pii import redact_pii_text
 from app.core.security import AuthContext, get_current_user, hash_api_key
 from app.modules.demo_ai.tools import GroundedTravelTools
 
