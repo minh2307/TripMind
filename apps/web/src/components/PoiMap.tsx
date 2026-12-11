@@ -18,6 +18,7 @@ interface PoiMapProps {
   onSelect?: (id: string) => void;
   showRouteLine?: boolean;
   heightClass?: string;
+  className?: string;
 }
 
 export function PoiMap({
@@ -26,6 +27,7 @@ export function PoiMap({
   onSelect,
   showRouteLine = false,
   heightClass = "h-[420px]",
+  className,
 }: PoiMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -145,7 +147,10 @@ export function PoiMap({
   return (
     <div
       ref={containerRef}
-      className={`w-full overflow-hidden rounded-xl border border-brand-border bg-slate-100 ${heightClass}`}
+      className={
+        className ??
+        `w-full overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low ${heightClass}`
+      }
     />
   );
 }

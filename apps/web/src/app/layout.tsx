@@ -17,9 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TripMind AI — Nền tảng Du lịch Dữ liệu Chuẩn 34 Tỉnh Việt Nam",
+  title: "TripMind — Nền tảng dữ liệu du lịch Việt Nam & Lịch trình Thổ địa",
   description:
-    "Khám phá điểm đến xác minh Gold DB 34 tỉnh, AI Planner 0% hallucination, AI RAG M9, Lịch trình Thổ địa và Tài chính nhóm Zero-Sum VND.",
+    "Lập lịch trình du lịch Việt Nam 0% ảo giác, từ dữ liệu sạch 34 tỉnh, AI Plan B, Thổ địa xác thực 45% và Tài chính nhóm Zero-Sum VND.",
 };
 
 export default function RootLayout({
@@ -29,10 +29,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-brand-subtle text-brand-ink antialiased">
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        />
+      </head>
+      <body className="min-h-screen bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">
         <AuthProvider>
           <Navbar />
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+          <main>{children}</main>
         </AuthProvider>
       </body>
     </html>

@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Compass,
-  Database,
-  LogOut,
-  Map,
-  Route as RouteIcon,
-  ShieldCheck,
-  UserCheck,
-} from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { isAdminRole, isGuideRole, useAuth } from "@/lib/auth";
 
 export function Navbar() {
@@ -19,70 +11,72 @@ export function Navbar() {
   const { user, logout } = useAuth();
 
   const navItems = [
-    { href: "/", label: "Tổng quan", icon: Compass, show: true },
-    { href: "/explore", label: "Bản đồ & AI", icon: Map, show: true },
-    { href: "/trips", label: "Chuyến đi", icon: RouteIcon, show: true },
-    {
-      href: "/guide/studio",
-      label: "Guide Studio",
-      icon: UserCheck,
-      show: isGuideRole(user?.role),
-    },
-    {
-      href: "/data-portal",
-      label: "Data Portal",
-      icon: Database,
-      show: isAdminRole(user?.role),
-    },
+    { href: "/", label: "Trang chủ", show: true },
+    { href: "/explore", label: "Khám phá bản đồ", show: true },
+    { href: "/trips", label: "Tuyến đi của tôi", show: true },
+    { href: "/guide/studio", label: "Lịch trình thổ địa", show: isGuideRole(user?.role) },
+    { href: "/data-portal", label: "Dữ liệu 34 tỉnh", show: isAdminRole(user?.role) },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-border bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 font-bold text-brand-ink">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-primary text-white">
-              <Compass className="h-5 w-5" />
-            </span>
-            <span className="text-lg tracking-tight">
-              TripMind <span className="text-brand-primary">AI</span>
-            </span>
-          </Link>
+    <header className="sticky top-0 z-50 w-full bg-surface-container-lowest border-b border-outline-variant">
+      <div className="h-16 flex items-center justify-between px-4 md:px-8 max-w-7xl mx-auto w-full">
+        {/* Brand Logo */}
+        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-primary-fixed text-primary-container">
+            <svg
+              className="text-primary-container"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.5"
+              viewBox="0 0 24 24"
+              width="18"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+          </div>
+          <span className="text-headline-sm font-headline-sm font-bold text-on-surface tracking-tight">
+            TripMind
+          </span>
+        </Link>
 
-          <nav className="hidden items-center gap-1 md:flex">
-            {navItems
-              .filter((item) => item.show)
-              .map((item) => {
-                const Icon = item.icon;
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-sky-50 text-brand-deep"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-brand-ink"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-          </nav>
-        </div>
+        {/* Center Navigation Links */}
+        <nav className="hidden md:flex items-center gap-6">
+          {navItems
+            .filter((item) => item.show)
+            .map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={
+                    active
+                      ? "text-body-md font-body-md text-primary font-semibold border-b-2 border-primary pb-1 transition-colors duration-150"
+                      : "text-body-md font-body-md text-on-surface-variant hover:text-primary transition-colors duration-150 pb-1"
+                  }
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+        </nav>
 
-        <div className="flex items-center gap-3">
+        {/* Right CTAs / Auth Status */}
+        <div className="flex items-center gap-3 shrink-0">
           {user ? (
             <>
-              <div className="hidden items-center gap-2 rounded-lg border border-brand-border bg-brand-subtle px-3 py-1.5 text-xs sm:flex">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand-primary" />
-                <span className="font-semibold text-brand-ink">{user.display_name}</span>
-                <span className="font-mono-code rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-medium text-brand-deep">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant text-body-sm">
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                <span className="font-semibold text-on-surface">{user.display_name}</span>
+                <span className="font-mono-sm px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant">
                   {user.role}
                 </span>
               </div>
@@ -92,33 +86,33 @@ export function Navbar() {
                   logout();
                   router.push("/");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-body-md font-medium border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-150"
               >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Đăng xuất</span>
               </button>
             </>
           ) : (
-            <div className="flex items-center gap-2">
+            <>
               <Link
                 href="/login"
-                className="rounded-lg border border-brand-border bg-white px-3.5 py-1.5 text-sm font-medium text-brand-ink hover:bg-slate-50"
+                className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-body-md font-body-md font-medium text-on-surface hover:bg-surface-container-low transition-colors duration-150"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="rounded-lg bg-brand-accent px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-orange-700"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-body-md font-body-md font-semibold bg-tertiary-container hover:bg-tertiary text-on-tertiary transition-colors duration-150"
               >
-                Đăng ký
+                Đăng ký miễn phí
               </Link>
-            </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Mobile secondary nav */}
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-brand-border bg-brand-subtle px-4 py-1.5 md:hidden">
+      {/* Mobile Nav */}
+      <div className="flex md:hidden items-center gap-2 overflow-x-auto border-t border-outline-variant bg-surface-container-low px-4 py-2">
         {navItems
           .filter((item) => item.show)
           .map((item) => {
@@ -130,8 +124,10 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium ${
-                  active ? "bg-sky-100 text-brand-deep" : "text-slate-600"
+                className={`whitespace-nowrap px-3 py-1 rounded-md text-body-sm font-medium ${
+                  active
+                    ? "bg-primary-fixed text-on-primary-fixed-variant font-semibold"
+                    : "text-on-surface-variant"
                 }`}
               >
                 {item.label}
