@@ -2,16 +2,9 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import {
-  Activity,
-  AlertOctagon,
-  CheckCircle2,
-  Database,
-  GitBranch,
-  ShieldAlert,
-} from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { isAdminRole, useAuth } from "@/lib/auth";
+import { Footer } from "@/components/Footer";
 
 interface ProvinceCoverage {
   province_code: string;
@@ -33,7 +26,6 @@ interface PipelineRunRow {
   records_in: number;
   records_out: number;
   records_quarantined: number;
-  started_at: string;
 }
 
 interface QuarantineRow {
@@ -43,6 +35,7 @@ interface QuarantineRow {
   raw_name?: string;
   dq_rule_failed?: string;
   failure_reason?: string;
+  province_code?: string;
 }
 
 interface LineageResult {
@@ -54,12 +47,6 @@ interface LineageResult {
     silver_record_id: string;
     gold_snapshot_id: string;
   }[];
-  source_mappings: {
-    source_name: string;
-    source_record_id: string;
-    license_type: string;
-    bronze_object_uri: string;
-  }[];
 }
 
 export default function DataPortalPage() {
@@ -67,10 +54,10 @@ export default function DataPortalPage() {
   const [provinces, setProvinces] = useState<ProvinceCoverage[]>([]);
   const [runs, setRuns] = useState<PipelineRunRow[]>([]);
   const [quarantine, setQuarantine] = useState<QuarantineRow[]>([]);
-  const [filterText, setFilterText] = useState("");
+  const [provinceSearch, setProvinceSearch] = useState("");
   const [lineageId, setLineageId] = useState("");
   const [lineageResult, setLineageResult] = useState<LineageResult | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadPortal = useCallback(async () => {
@@ -79,14 +66,14 @@ export default function DataPortalPage() {
     try {
       const [covRes, runsRes, qRes] = await Promise.all([
         apiFetch<{ provinces: ProvinceCoverage[] }>("/api/v1/analytics/coverage"),
-        apiFetch<{ items: PipelineRunRow[] }>("/api/v1/pipeline-runs?limit=25"),
+        apiFetch<{ items: PipelineRunRow[] }>("/api/v1/pipeline-runs?limit=20"),
         apiFetch<{ items: QuarantineRow[] }>("/api/v1/quarantine?limit=30"),
       ]);
       setProvinces(covRes.provinces || []);
       setRuns(runsRes.items || []);
       setQuarantine(qRes.items || []);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể tải dữ liệu Data Portal.");
+      setError(err instanceof ApiError ? err.message : "Không thể tải Data Portal.");
     }
   }, [token, user?.role]);
 
@@ -97,16 +84,16 @@ export default function DataPortalPage() {
   }, [authLoading, loadPortal]);
 
   async function handleResolveQuarantine(qid: string, resolution: "APPROVED_REPLAY" | "DISCARDED") {
-    setStatusMsg(null);
+    setToast(null);
     try {
       await apiFetch(`/api/v1/quarantine/${qid}/resolve`, {
         method: "POST",
         body: JSON.stringify({ resolution, note: "Resolved via /data-portal" }),
       });
-      setStatusMsg(`Đã xử lý Quarantine ${qid.slice(0, 8)}: ${resolution}`);
+      setToast(`Đã xử lý Quarantine ${qid.slice(0, 8)} → ${resolution}`);
       await loadPortal();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể resolve Quarantine.");
+      setError(err instanceof ApiError ? err.message : "Lỗi resolve Quarantine.");
     }
   }
 
@@ -120,21 +107,23 @@ export default function DataPortalPage() {
       );
       setLineageResult(res);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không tìm thấy lineage cho POI ID này.");
+      setError(err instanceof ApiError ? err.message : "Không tìm thấy Lineage cho POI ID này.");
     }
   }
 
   if (!authLoading && (!user || !isAdminRole(user.role))) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-        <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
-        <h1 className="mt-3 text-xl font-bold text-amber-950">Yêu cầu quyền ADMIN / DATA_ADMIN</h1>
-        <p className="mt-1 text-sm text-amber-800">
-          Vui lòng đăng nhập bằng tài khoản quản trị để truy cập Lakehouse Data Portal.
+      <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
+        <span className="material-symbols-outlined text-4xl text-tertiary">admin_panel_settings</span>
+        <h1 className="mt-3 font-headline-sm text-on-tertiary-fixed">
+          Yêu cầu quyền ADMIN / DATA_ADMIN
+        </h1>
+        <p className="mt-1 text-body-md text-on-tertiary-fixed-variant">
+          Đăng nhập bằng tài khoản quản trị (`admin@tripmind.vn`) để truy cập Data Portal.
         </p>
         <Link
           href="/login"
-          className="mt-4 inline-block rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white"
+          className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-body-sm font-semibold text-on-primary"
         >
           Đăng nhập
         </Link>
@@ -142,204 +131,365 @@ export default function DataPortalPage() {
     );
   }
 
+  const totalPois = provinces.reduce((sum, p) => sum + p.total_pois, 0);
+  const coveredProvinces = provinces.filter((p) => p.total_pois > 0).length;
+  const avgStale =
+    provinces.length > 0
+      ? (provinces.reduce((sum, p) => sum + p.pct_stale, 0) / provinces.length).toFixed(1)
+      : "0.0";
+
   const filteredProvinces = provinces.filter(
     (p) =>
-      !filterText.trim() ||
-      p.province_name.toLowerCase().includes(filterText.toLowerCase()) ||
-      p.province_code.includes(filterText.trim())
+      !provinceSearch.trim() ||
+      p.province_name.toLowerCase().includes(provinceSearch.toLowerCase()) ||
+      p.province_code.toLowerCase().includes(provinceSearch.toLowerCase())
   );
 
-  const coveredCount = provinces.filter((p) => p.total_pois > 0).length;
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-ink">
-            Data Coverage, Lineage & Quarantine Portal
-          </h1>
-          <p className="text-sm text-slate-600">
-            Scorecard 34 tỉnh/thành, lịch sử Airflow PipelineRun, Data Lineage & duyệt lỗi Great Expectations.
-          </p>
-        </div>
-        <div className="font-mono-code rounded-xl border border-brand-border bg-white px-4 py-2 text-xs font-semibold text-brand-deep">
-          {coveredCount} / {provinces.length} tỉnh đã có POI Gold
-        </div>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-      {statusMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          {statusMsg}
-        </div>
-      )}
-
-      {/* 34-Province Coverage Scorecard */}
-      <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <Database className="h-4 w-4 text-brand-primary" />
-            Scorecard Độ phủ 34 Tỉnh/Thành
-          </h2>
-          <input
-            type="text"
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Lọc theo tên hoặc mã tỉnh..."
-            className="rounded-lg border border-brand-border px-3 py-1.5 text-xs"
-          />
-        </div>
-
-        <div className="mt-3 max-h-80 overflow-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 border-b border-brand-border bg-white text-slate-500">
-              <tr>
-                <th className="py-2">Mã</th>
-                <th className="py-2">Tỉnh / Thành phố</th>
-                <th className="py-2">POIs</th>
-                <th className="py-2">% Giờ mở cửa</th>
-                <th className="py-2">% Giá vé</th>
-                <th className="py-2">% Stale</th>
-                <th className="py-2">Avg DQ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProvinces.map((p) => (
-                <tr key={p.province_code} className="border-b border-brand-border/60">
-                  <td className="font-mono-code py-2 font-semibold">{p.province_code}</td>
-                  <td className="py-2 font-medium text-brand-ink">{p.province_name}</td>
-                  <td className="font-mono-code py-2 font-bold text-brand-primary">{p.total_pois}</td>
-                  <td className="font-mono-code py-2">{p.pct_has_hours}%</td>
-                  <td className="font-mono-code py-2">{p.pct_has_price}%</td>
-                  <td className="font-mono-code py-2">{p.pct_stale}%</td>
-                  <td className="font-mono-code py-2 font-semibold text-emerald-700">
-                    {p.avg_dq_score}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Lineage Lookup */}
-      <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-          <GitBranch className="h-4 w-4 text-brand-primary" />
-          Truy vết Data Lineage (Bronze → Silver → Gold)
-        </h2>
-        <form onSubmit={handleLookupLineage} className="mt-3 flex flex-wrap gap-2">
-          <input
-            type="text"
-            required
-            value={lineageId}
-            onChange={(e) => setLineageId(e.target.value)}
-            placeholder="Nhập UUID destination_id..."
-            className="font-mono-code min-w-[280px] flex-1 rounded-lg border border-brand-border px-3 py-2 text-xs"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white"
-          >
-            Truy vết Lineage
-          </button>
-        </form>
-        {lineageResult && (
-          <div className="mt-4 space-y-2 rounded-xl border border-brand-border bg-brand-subtle p-4 text-xs">
-            <div className="font-bold text-brand-ink">{lineageResult.canonical_name}</div>
-            {lineageResult.lineage_records.map((lr) => (
-              <div key={lr.lineage_id} className="font-mono-code rounded bg-white p-2 text-slate-700">
-                Bronze: {lr.bronze_object_uri} → Silver: {lr.silver_record_id} → Gold:{" "}
-                {lr.gold_snapshot_id}
-              </div>
-            ))}
+    <>
+      <div className="flex max-w-[1440px] w-full mx-auto min-h-[calc(100vh-4rem)]">
+        {/* Left Sidebar (220px — exact Stitch) */}
+        <aside className="w-[220px] shrink-0 hidden lg:flex flex-col bg-surface-container-lowest border-r border-outline-variant px-3 justify-between py-4">
+          <div className="space-y-1">
+            <div className="px-3 pb-2">
+              <span className="font-mono-sm text-outline uppercase tracking-wider">
+                Data Operations
+              </span>
+            </div>
+            <a
+              href="#coverage"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-primary-fixed text-on-primary-fixed-variant font-body-md font-semibold"
+            >
+              <span>Độ phủ 34 tỉnh</span>
+            </a>
+            <a
+              href="#pipelines"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+            >
+              <span>Pipeline &amp; DQ Runs</span>
+            </a>
+            <a
+              href="#quarantine"
+              className="flex items-center justify-between px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+            >
+              <span>Hàng đợi Quarantine</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-error-container text-on-error-container font-mono-sm font-semibold">
+                {quarantine.length}
+              </span>
+            </a>
+            <a
+              href="#lineage"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+            >
+              <span>Data Lineage</span>
+            </a>
           </div>
-        )}
-      </section>
 
-      {/* Pipeline Runs & Quarantine */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <Activity className="h-4 w-4 text-brand-primary" />
-            Lịch sử PipelineRun ({runs.length})
-          </h2>
-          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-            {runs.length === 0 ? (
-              <p className="text-xs text-slate-500">Chưa có bản ghi PipelineRun.</p>
-            ) : (
-              runs.map((r) => (
-                <div
-                  key={r.id}
-                  className="rounded-lg border border-brand-border bg-brand-subtle p-3 text-xs"
-                >
-                  <div className="flex items-center justify-between font-bold">
-                    <span>
-                      {r.dag_id} ({r.layer})
-                    </span>
-                    <span className="font-mono-code text-emerald-700">{r.status}</span>
-                  </div>
-                  <div className="font-mono-code mt-1 text-slate-500">
-                    in={r.records_in} • out={r.records_out} • quarantined={r.records_quarantined}
+          <div className="mx-1 p-3 rounded-xl bg-surface-container-low border border-outline-variant space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-mono-sm text-on-surface-variant">PostGIS Cluster</span>
+              <span className="inline-flex items-center gap-1 font-mono-sm text-primary font-semibold">
+                <span className="w-2 h-2 rounded-full bg-primary-container" />
+                ONLINE
+              </span>
+            </div>
+            <div className="font-mono-sm text-outline">34 Tỉnh SCD2</div>
+          </div>
+        </aside>
+
+        {/* Main Operational Content */}
+        <div className="flex-1 min-w-0 p-4 md:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-headline-md text-on-surface">
+                Giám sát Độ phủ, Lineage &amp; Quarantine
+              </h1>
+              <p className="font-body-md text-on-surface-variant mt-0.5">
+                Bảng điều khiển chất lượng dữ liệu (DQ Gate) &amp; phân bổ POI theo chuẩn Nghị quyết
+                202/2025.
+              </p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-error bg-error-container p-3 text-body-sm text-on-error-container">
+              {error}
+            </div>
+          )}
+          {toast && (
+            <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed p-3 text-body-sm font-medium text-on-primary-fixed-variant">
+              {toast}
+            </div>
+          )}
+
+          {/* 1. Top Health KPI Row */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <span className="font-body-sm text-on-surface-variant">Tổng POI Gold hợp lệ</span>
+              <div className="font-mono-lg text-on-surface mt-2">{totalPois} POIs</div>
+              <div className="font-mono-sm text-primary mt-1">PostGIS Serving Ready</div>
+            </div>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <span className="font-body-sm text-on-surface-variant">Độ phủ hành chính</span>
+              <div className="font-mono-lg text-on-surface mt-2">
+                {coveredProvinces} / {provinces.length} tỉnh
+              </div>
+              <div className="font-mono-sm text-on-surface-variant mt-1">Chuẩn NQ 202/2025</div>
+            </div>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <span className="font-body-sm text-on-surface-variant">Tỷ lệ dữ liệu STALE</span>
+              <div className="font-mono-lg text-tertiary mt-2">{avgStale}%</div>
+              <div className="font-mono-sm text-on-surface-variant mt-1">Theo SLA 30 ngày</div>
+            </div>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <span className="font-body-sm text-on-surface-variant">Quarantine chờ duyệt</span>
+              <div className="font-mono-lg text-error mt-2">{quarantine.length} records</div>
+              <div className="font-mono-sm text-on-error-container mt-1">Great Expectations Gate</div>
+            </div>
+          </section>
+
+          {/* 2. 34-Province Coverage Scorecard */}
+          <section
+            id="coverage"
+            className="bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col overflow-hidden"
+          >
+            <div className="border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
+              <div>
+                <h2 className="font-headline-sm text-on-surface">
+                  Bảng điểm Độ phủ 34 Tỉnh/Thành
+                </h2>
+                <p className="font-mono-sm text-on-surface-variant mt-0.5">
+                  mart: fct_provincial_coverage
+                </p>
+              </div>
+              <input
+                type="text"
+                value={provinceSearch}
+                onChange={(e) => setProvinceSearch(e.target.value)}
+                placeholder="Tìm tỉnh/thành..."
+                className="w-full sm:w-64 h-9 px-3 rounded-lg bg-surface-container-low border border-outline-variant font-body-sm"
+              />
+            </div>
+
+            <div className="overflow-x-auto max-h-96">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 bg-surface-container-low border-b border-outline-variant">
+                  <tr>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant">Mã tỉnh</th>
+                    <th className="py-3 px-4 font-body-sm font-semibold text-on-surface-variant">
+                      Tên tỉnh mới
+                    </th>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                      Tổng POI
+                    </th>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                      % Giờ mở cửa
+                    </th>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                      % Giá vé
+                    </th>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                      % STALE
+                    </th>
+                    <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                      Avg DQ Score
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {filteredProvinces.map((p) => (
+                    <tr key={p.province_code} className="hover:bg-surface-container-low">
+                      <td className="px-4 font-mono-md text-on-surface-variant py-2.5">
+                        {p.province_code}
+                      </td>
+                      <td className="px-4 font-body-md font-semibold text-on-surface py-2.5">
+                        {p.province_name}
+                      </td>
+                      <td className="px-4 font-mono-md text-on-surface text-right py-2.5">
+                        {p.total_pois}
+                      </td>
+                      <td className="px-4 font-mono-md text-right py-2.5">{p.pct_has_hours}%</td>
+                      <td className="px-4 font-mono-md text-right py-2.5">{p.pct_has_price}%</td>
+                      <td className="px-4 font-mono-md text-primary text-right py-2.5">
+                        {p.pct_stale}%
+                      </td>
+                      <td className="px-4 text-right py-2.5">
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm font-semibold">
+                          {p.avg_dq_score}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 3. Bottom 50/50 Split: PipelineRun + Visual Lineage & Quarantine */}
+          <section className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div
+              id="pipelines"
+              className="bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col overflow-hidden"
+            >
+              <div className="p-5 border-b border-outline-variant">
+                <h2 className="font-headline-sm text-on-surface">
+                  Lịch sử PipelineRun &amp; Great Expectations DQ Gate
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-outline-variant bg-surface-container-low">
+                      <th className="py-3 px-4 font-mono-sm text-on-surface-variant">DAG ID</th>
+                      <th className="py-3 px-4 font-mono-sm text-on-surface-variant">Trạng thái</th>
+                      <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                        In / Out
+                      </th>
+                      <th className="py-3 px-4 font-mono-sm text-on-surface-variant text-right">
+                        Quarantined
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant">
+                    {runs.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-6 text-center text-on-surface-variant">
+                          Chưa có PipelineRun nào.
+                        </td>
+                      </tr>
+                    ) : (
+                      runs.map((r) => (
+                        <tr key={r.id} className="hover:bg-surface-container-low">
+                          <td className="py-3 px-4 font-mono-sm text-on-surface">{r.dag_id}</td>
+                          <td className="py-3 px-4">
+                            <span className="inline-flex px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm font-semibold">
+                              {r.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-mono-sm text-right">
+                            {r.records_in} / {r.records_out}
+                          </td>
+                          <td className="py-3 px-4 font-mono-sm text-right text-error font-semibold">
+                            {r.records_quarantined}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="space-y-4" id="quarantine">
+              <div
+                id="lineage"
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4"
+              >
+                <h2 className="font-headline-sm text-on-surface">Visual Data Lineage Flow</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center">
+                  {[
+                    { title: "Bronze", sub: "MinIO Iceberg" },
+                    { title: "Silver", sub: "DuckDB Dedup" },
+                    { title: "Gold", sub: "dbt Star Schema" },
+                  ].map((s) => (
+                    <div
+                      key={s.title}
+                      className="p-3 rounded-lg bg-surface-container-low border border-outline-variant text-center"
+                    >
+                      <div className="font-mono-sm text-primary font-semibold">{s.title}</div>
+                      <div className="font-mono-sm text-on-surface-variant mt-0.5">{s.sub}</div>
+                    </div>
+                  ))}
+                  <div className="p-3 rounded-lg bg-primary-fixed border border-primary-container text-center">
+                    <div className="font-mono-sm text-on-primary-fixed-variant font-semibold">
+                      Serving
+                    </div>
+                    <div className="font-mono-sm text-on-primary-fixed-variant mt-0.5">PostGIS</div>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-        </section>
 
-        <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <AlertOctagon className="h-4 w-4 text-brand-accent" />
-            Hàng đợi Quarantine ({quarantine.length})
-          </h2>
-          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-            {quarantine.length === 0 ? (
-              <p className="text-xs text-slate-500">Không có bản ghi lỗi trong Quarantine.</p>
-            ) : (
-              quarantine.map((item, idx) => {
-                const qid = item.quarantine_id || item.id;
-                return (
-                  <div
-                    key={qid || idx}
-                    className="rounded-lg border border-brand-border bg-brand-subtle p-3 text-xs"
+                <form onSubmit={handleLookupLineage} className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={lineageId}
+                    onChange={(e) => setLineageId(e.target.value)}
+                    placeholder="Tra cứu UUID destination_id..."
+                    className="flex-1 h-9 px-3 rounded-lg border border-outline-variant bg-surface font-mono-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 h-9 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
                   >
-                    <div className="font-bold text-brand-ink">
-                      {item.raw_name || "Unnamed POI"} ({item.source_name || "Unknown"})
-                    </div>
-                    <div className="mt-0.5 text-red-700">
-                      {item.dq_rule_failed || item.failure_reason || "DQ Gate violation"}
-                    </div>
-                    {qid && (
-                      <div className="mt-2 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleResolveQuarantine(qid, "APPROVED_REPLAY")}
-                          className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2.5 py-1 font-semibold text-emerald-800"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve Replay
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleResolveQuarantine(qid, "DISCARDED")}
-                          className="rounded bg-slate-200 px-2.5 py-1 font-semibold text-slate-700"
-                        >
-                          Discard
-                        </button>
+                    Truy vết
+                  </button>
+                </form>
+
+                {lineageResult && (
+                  <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant font-mono-sm space-y-1">
+                    <div className="font-bold text-on-surface">{lineageResult.canonical_name}</div>
+                    {lineageResult.lineage_records.map((lr) => (
+                      <div key={lr.lineage_id} className="text-on-surface-variant break-all">
+                        {lr.bronze_object_uri} → {lr.silver_record_id} → {lr.gold_snapshot_id}
                       </div>
-                    )}
+                    ))}
                   </div>
-                );
-              })
-            )}
-          </div>
-        </section>
+                )}
+              </div>
+
+              {/* Quarantine Inspector */}
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+                <h3 className="font-headline-sm text-on-surface">
+                  Quarantine Record Inspector ({quarantine.length})
+                </h3>
+                {quarantine.length === 0 ? (
+                  <p className="text-body-sm text-on-surface-variant">
+                    Hàng đợi Quarantine hiện đang trống.
+                  </p>
+                ) : (
+                  quarantine.slice(0, 5).map((item, idx) => {
+                    const qid = item.quarantine_id || item.id;
+                    return (
+                      <div
+                        key={qid || idx}
+                        className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-body-md font-semibold text-on-surface">
+                            {item.raw_name || "Unnamed POI"} ({item.source_name || "Source"})
+                          </span>
+                          <span className="font-mono-sm text-error">
+                            {item.dq_rule_failed || item.failure_reason || "DQ Gate"}
+                          </span>
+                        </div>
+                        {qid && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleResolveQuarantine(qid, "APPROVED_REPLAY")}
+                              className="px-3 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold"
+                            >
+                              Duyệt &amp; Replay
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleResolveQuarantine(qid, "DISCARDED")}
+                              className="px-3 py-1.5 rounded-lg border border-outline-variant bg-white text-body-sm font-semibold"
+                            >
+                              Bỏ qua
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-    </div>
+      <Footer />
+    </>
   );
 }

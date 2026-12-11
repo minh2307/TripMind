@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Clock, MapPin, ShieldAlert, ShieldCheck } from "lucide-react";
-import { ApiError, apiFetch, RouteSegment, TripStop } from "@/lib/api";
+import { ApiError, apiFetch, RouteSegment, saveOfflineTrip, TripStop } from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
 
 interface SharedTripPayload {
@@ -18,7 +18,6 @@ interface SharedTripPayload {
     total_distance_km?: number;
     total_duration_minutes?: number;
   };
-  // Live Guide fields fallback
   version?: number;
   active_stops_json?: {
     destination_id: string;
@@ -40,6 +39,7 @@ export default function SharedTripPage() {
   const [data, setData] = useState<SharedTripPayload | null>(null);
   const [gone, setGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offlineSaved, setOfflineSaved] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -74,10 +74,10 @@ export default function SharedTripPage() {
 
   if (gone) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-        <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
-        <h1 className="mt-3 text-xl font-bold text-amber-950">Liên kết đã hết hạn (410 Gone)</h1>
-        <p className="mt-1 text-sm text-amber-800">
+      <div className="max-w-md mx-auto my-12 rounded-2xl border border-tertiary bg-tertiary-fixed/50 p-8 text-center">
+        <span className="material-symbols-outlined text-4xl text-tertiary">link_off</span>
+        <h1 className="mt-3 font-headline-sm text-on-surface">Liên kết đã hết hạn (410 Gone)</h1>
+        <p className="mt-1 text-body-md text-on-surface-variant">
           Liên kết chia sẻ này đã hết hạn sử dụng hoặc bị chủ chuyến đi thu hồi.
         </p>
       </div>
@@ -86,105 +86,163 @@ export default function SharedTripPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-brand-border bg-white p-8 text-center">
-        <ShieldAlert className="mx-auto h-8 w-8 text-slate-400" />
-        <h1 className="mt-3 text-lg font-bold text-brand-ink">Không tìm thấy lịch trình</h1>
-        <p className="mt-1 text-sm text-slate-600">{error}</p>
+      <div className="max-w-md mx-auto my-12 rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
+        <span className="material-symbols-outlined text-4xl text-outline">error_outline</span>
+        <h1 className="mt-3 font-headline-sm text-on-surface">Không tìm thấy lịch trình</h1>
+        <p className="mt-1 text-body-md text-on-surface-variant">{error}</p>
       </div>
     );
   }
 
   if (!data) {
-    return <p className="py-10 text-center text-sm text-slate-500">Đang tải lịch trình...</p>;
+    return <p className="py-12 text-center text-body-md text-on-surface-variant">Đang tải...</p>;
   }
 
   const stops = data.itinerary?.stops || [];
   const liveStops = data.active_stops_json || [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="rounded-2xl border border-brand-border bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-brand-deep">
-            <ShieldCheck className="h-3.5 w-3.5 text-brand-primary" />
-            Chế độ chỉ xem (Read-Only)
+    <div className="w-full max-w-[440px] mx-auto bg-surface min-h-[calc(100vh-4rem)] flex flex-col border-x border-outline-variant">
+      {/* Live Status Bar */}
+      <div className="bg-surface-container-lowest border-b border-outline-variant px-4 h-12 flex items-center justify-between">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
           </span>
-          {data.version && (
-            <span className="font-mono-code rounded bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-              Live v{data.version}
-            </span>
-          )}
+          <span className="font-mono-sm text-on-secondary-fixed-variant">
+            {data.version ? `Live v${data.version}` : "Read-Only ShareLink"}
+          </span>
         </div>
-        <h1 className="mt-3 text-2xl font-bold text-brand-ink">{data.title}</h1>
-        {data.start_date && (
-          <p className="font-mono-code mt-1 text-xs text-slate-500">
-            {data.start_date} → {data.end_date} • {data.transport_mode}
-          </p>
-        )}
+        <Link href="/explore" className="font-body-sm text-primary hover:underline">
+          Khám phá
+        </Link>
+      </div>
 
+      {/* Main Mobile Content */}
+      <div className="flex-1 px-4 pt-5 pb-24 space-y-4">
+        <section className="space-y-2.5">
+          <h1 className="font-headline-lg-mobile text-on-surface">{data.title}</h1>
+          {data.start_date && (
+            <p className="font-mono-sm text-on-surface-variant">
+              {data.start_date} → {data.end_date} • {data.transport_mode}
+            </p>
+          )}
+        </section>
+
+        {/* Pinned Logistics */}
         {data.pickup_pin_label && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <div className="flex items-center gap-1.5 font-bold">
-              <MapPin className="h-4 w-4 text-brand-accent" />
-              Ghim cổng đón: {data.pickup_pin_label}
+          <div className="bg-surface-container-lowest border border-primary-fixed rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-primary font-body-sm font-semibold">
+              <span className="material-symbols-outlined text-[16px]">location_on</span>
+              <span>
+                Điểm đón xe: {data.pickup_pin_label}{" "}
+                {data.meeting_time_text ? `• ${data.meeting_time_text}` : ""}
+              </span>
             </div>
-            {data.meeting_time_text && (
-              <div className="mt-1 flex items-center gap-1.5 text-xs">
-                <Clock className="h-3.5 w-3.5" />
-                Giờ tập trung: {data.meeting_time_text}
-              </div>
+            {data.pickup_pin_lat && data.pickup_pin_lng && (
+              <p className="font-mono-md text-on-surface-variant pl-5">
+                {data.pickup_pin_lat.toFixed(4)}° N, {data.pickup_pin_lng.toFixed(4)}° E
+              </p>
             )}
           </div>
         )}
+
+        {stops.length > 0 && (
+          <PoiMap
+            points={stops.map((s, idx) => ({
+              id: s.destination_id,
+              label: s.canonical_name,
+              latitude: s.latitude,
+              longitude: s.longitude,
+              order: idx + 1,
+            }))}
+            showRouteLine={stops.length >= 2}
+            heightClass="h-[220px]"
+          />
+        )}
+
+        {/* Vertical Timeline */}
+        <section className="pt-1">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-headline-sm text-on-surface">Lịch trình chi tiết</h2>
+            <span className="font-mono-sm text-on-surface-variant">
+              {stops.length || liveStops.length} điểm dừng
+            </span>
+          </div>
+
+          <div className="relative pl-5 space-y-3">
+            <div className="absolute left-[7px] top-3 bottom-3 w-px bg-outline-variant" />
+            {stops.length > 0
+              ? stops.map((s, idx) => (
+                  <div key={`${s.destination_id}-${idx}`} className="relative">
+                    <div className="absolute -left-5 top-4 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-surface-container-lowest" />
+                    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-md text-primary font-semibold">
+                          {s.planned_time || "09:00"} • Stop {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-secondary-fixed/50 border border-primary-fixed font-mono-sm text-on-secondary-fixed-variant">
+                          DQ {s.data_quality_score}/100
+                        </span>
+                      </div>
+                      <h3 className="font-headline-sm text-on-surface">{s.canonical_name}</h3>
+                      <p className="font-mono-sm text-on-surface-variant">
+                        {s.category} • Tỉnh {s.province_code}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              : liveStops.map((s, idx) => (
+                  <div key={`${s.destination_id}-${idx}`} className="relative">
+                    <div className="absolute -left-5 top-4 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-surface-container-lowest" />
+                    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-1.5">
+                      <span className="font-mono-md text-primary font-semibold">
+                        {s.time_slot || "Live"} • Stop {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className="font-headline-sm text-on-surface">{s.canonical_name}</h3>
+                      {s.note && <p className="text-body-sm text-on-surface-variant">{s.note}</p>}
+                    </div>
+                  </div>
+                ))}
+          </div>
+        </section>
       </div>
 
-      {stops.length > 0 && (
-        <PoiMap
-          points={stops.map((s, idx) => ({
-            id: s.destination_id,
-            label: s.canonical_name,
-            latitude: s.latitude,
-            longitude: s.longitude,
-            order: idx + 1,
-          }))}
-          showRouteLine={stops.length >= 2}
-          heightClass="h-[300px]"
-        />
-      )}
+      {/* Sticky Bottom Utility Bar (64px) */}
+      <footer className="sticky bottom-0 z-40 h-16 bg-surface-container-lowest border-t border-outline-variant px-4 flex items-center justify-between gap-3">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={offlineSaved}
+            onClick={() => {
+              const next = !offlineSaved;
+              setOfflineSaved(next);
+              if (next) saveOfflineTrip(`shared_${shareToken}`, data);
+            }}
+            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              offlineSaved ? "bg-primary-container" : "bg-outline-variant"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest transition-transform ${
+                offlineSaved ? "translate-x-4" : "translate-x-0.5"
+              }`}
+            />
+          </button>
+          <span className="font-body-sm text-on-surface">
+            {offlineSaved ? "Đã lưu Offline" : "Lưu xem Offline"}
+          </span>
+        </label>
 
-      <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
-        <h2 className="text-base font-bold text-brand-ink">Danh sách điểm dừng</h2>
-        <div className="mt-3 space-y-2.5">
-          {stops.length > 0
-            ? stops.map((s, idx) => (
-                <div
-                  key={`${s.destination_id}-${idx}`}
-                  className="rounded-xl border border-brand-border bg-brand-subtle p-3"
-                >
-                  <div className="font-bold text-brand-ink">
-                    #{idx + 1} {s.canonical_name}
-                  </div>
-                  <div className="font-mono-code mt-0.5 text-xs text-slate-500">
-                    {s.category} • Tỉnh {s.province_code}
-                    {s.planned_time ? ` • ${s.planned_time}` : ""}
-                  </div>
-                </div>
-              ))
-            : liveStops.map((s, idx) => (
-                <div
-                  key={`${s.destination_id}-${idx}`}
-                  className="rounded-xl border border-brand-border bg-brand-subtle p-3"
-                >
-                  <div className="font-bold text-brand-ink">
-                    #{idx + 1} {s.canonical_name}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {s.time_slot || ""} {s.note ? `• ${s.note}` : ""}
-                  </div>
-                </div>
-              ))}
-        </div>
-      </div>
+        <Link
+          href="/trips"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-tertiary-container text-on-tertiary font-body-md font-semibold hover:bg-tertiary transition-colors shrink-0"
+        >
+          Tạo tuyến tương tự
+        </Link>
+      </footer>
     </div>
   );
 }

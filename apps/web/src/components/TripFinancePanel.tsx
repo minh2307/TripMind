@@ -22,13 +22,6 @@ interface BudgetSummary {
   overall_utilization_pct: number;
   overall_alert_status: string;
   categories: CategoryBudget[];
-  items: {
-    id: string;
-    category: string;
-    title: string;
-    amount_vnd: number;
-    note?: string | null;
-  }[];
 }
 
 interface GroupMember {
@@ -199,20 +192,20 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-xl border border-error bg-error-container p-3 text-body-sm text-on-error-container">
           {error}
         </div>
       )}
 
       {/* M6 Budgets */}
-      <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <Wallet className="h-4 w-4 text-brand-primary" />
+          <h2 className="flex items-center gap-2 text-headline-sm text-on-surface">
+            <Wallet className="h-4 w-4 text-primary" />
             Ngân sách chuyến đi M6 (VND • Cảnh báo 80% / 100%)
           </h2>
           {budgets && (
-            <span className="font-mono-code text-xs font-semibold text-slate-600">
+            <span className="font-mono-md text-on-surface-variant">
               Tổng chi: {formatVnd(budgets.total_spent_vnd)} / {formatVnd(budgets.total_limit_vnd)} (
               {budgets.overall_utilization_pct}%)
             </span>
@@ -224,25 +217,25 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             const info = budgets?.categories?.find((c) => c.category === cat);
             const alertColor =
               info?.alert_status === "EXCEEDED_100"
-                ? "border-red-300 bg-red-50"
+                ? "border-error bg-error-container/50"
                 : info?.alert_status === "WARNING_80"
-                ? "border-amber-300 bg-amber-50"
-                : "border-brand-border bg-brand-subtle";
+                ? "border-tertiary-fixed-dim bg-tertiary-fixed"
+                : "border-outline-variant bg-surface";
             return (
               <div key={cat} className={`rounded-xl border p-3 ${alertColor}`}>
-                <div className="flex items-center justify-between text-xs font-bold">
+                <div className="flex items-center justify-between text-body-sm font-bold">
                   <span>{cat}</span>
-                  <span className="font-mono-code">{info?.alert_status || "OK"}</span>
+                  <span className="font-mono-sm">{info?.alert_status || "OK"}</span>
                 </div>
                 <input
                   type="number"
                   min={0}
                   value={limits[cat] || "0"}
                   onChange={(e) => setLimits((prev) => ({ ...prev, [cat]: e.target.value }))}
-                  className="font-mono-code mt-2 w-full rounded border border-brand-border bg-white px-2 py-1 text-xs"
+                  className="font-mono-sm mt-2 w-full rounded-lg border border-outline-variant bg-white px-2.5 py-1.5"
                 />
                 {info && (
-                  <p className="mt-1 text-[11px] text-slate-600">
+                  <p className="mt-1 text-[11px] text-on-surface-variant">
                     Đã chi: {formatVnd(info.spent_vnd)} ({info.utilization_pct}%)
                   </p>
                 )}
@@ -251,17 +244,20 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
           })}
           <button
             type="submit"
-            className="rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600"
+            className="rounded-xl bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:bg-on-primary-fixed-variant"
           >
             Lưu hạn mức M6
           </button>
         </form>
 
-        <form onSubmit={handleAddBudgetItem} className="mt-4 flex flex-wrap gap-2 border-t border-brand-border pt-4">
+        <form
+          onSubmit={handleAddBudgetItem}
+          className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant pt-4"
+        >
           <select
             value={itemCat}
             onChange={(e) => setItemCat(e.target.value)}
-            className="rounded-lg border border-brand-border px-3 py-2 text-sm"
+            className="rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -275,7 +271,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             value={itemTitle}
             onChange={(e) => setItemTitle(e.target.value)}
             placeholder="Tên khoản chi (vd: Bữa tối hải sản)..."
-            className="min-w-[200px] flex-1 rounded-lg border border-brand-border px-3 py-2 text-sm"
+            className="min-w-[200px] flex-1 rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
           />
           <input
             type="number"
@@ -284,11 +280,11 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             value={itemAmount}
             onChange={(e) => setItemAmount(e.target.value)}
             placeholder="Số tiền VND"
-            className="font-mono-code w-36 rounded-lg border border-brand-border px-3 py-2 text-sm"
+            className="font-mono-sm w-36 rounded-lg border border-outline-variant bg-white px-3 py-2"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-lg bg-brand-accent px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+            className="inline-flex items-center gap-1 rounded-lg bg-tertiary-container px-4 py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
           >
             <Plus className="h-4 w-4" />
             Ghi chi tiêu
@@ -297,26 +293,28 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
       </section>
 
       {/* M8 Zero-Sum Group Settlement */}
-      <section className="rounded-xl border border-brand-border bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <Users className="h-4 w-4 text-brand-primary" />
-            Chia tiền nhóm & Bù trừ Zero-Sum M8 (Non-OTA)
+          <h2 className="flex items-center gap-2 text-headline-sm text-on-surface">
+            <Users className="h-4 w-4 text-primary" />
+            Chia tiền nhóm &amp; Bù trừ Zero-Sum M8 (Non-OTA)
           </h2>
           {settlements && (
-            <span className="font-mono-code rounded bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+            <span className="font-mono-sm rounded-full bg-primary-fixed px-3 py-1 font-semibold text-on-primary-fixed-variant">
               Zero-Sum Check: {settlements.zero_sum_balance_vnd} ₫
             </span>
           )}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-body-sm text-on-surface-variant">
           {settlements?.non_ota_notice ||
             "TripMind chỉ tính toán bù trừ tối ưu <= N-1 giao dịch, không giữ hay chuyển tiền hộ."}
         </p>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="space-y-3 rounded-xl border border-brand-border bg-brand-subtle p-4">
-            <h3 className="text-sm font-bold">Thành viên ({members.length})</h3>
+          <div className="space-y-3 rounded-xl border border-outline-variant bg-surface p-4">
+            <h3 className="text-body-md font-bold text-on-surface">
+              Thành viên ({members.length})
+            </h3>
             <form onSubmit={handleAddMember} className="flex gap-2">
               <input
                 type="text"
@@ -324,11 +322,11 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                 value={newMemberName}
                 onChange={(e) => setNewMemberName(e.target.value)}
                 placeholder="Tên thành viên..."
-                className="flex-1 rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm"
+                className="flex-1 rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary"
               >
                 Thêm
               </button>
@@ -337,12 +335,12 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
               {(settlements?.member_balances || []).map((mb) => (
                 <div
                   key={mb.member_id}
-                  className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-outline-variant/60 bg-white px-3 py-2 text-body-sm"
                 >
-                  <span className="font-medium">{mb.display_name}</span>
+                  <span className="font-medium text-on-surface">{mb.display_name}</span>
                   <span
-                    className={`font-mono-code font-bold ${
-                      mb.net_balance_vnd >= 0 ? "text-emerald-700" : "text-red-600"
+                    className={`font-mono-sm font-bold ${
+                      mb.net_balance_vnd >= 0 ? "text-primary" : "text-error"
                     }`}
                   >
                     {mb.net_balance_vnd >= 0 ? "+" : ""}
@@ -353,13 +351,15 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             </div>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-brand-border bg-brand-subtle p-4">
-            <h3 className="text-sm font-bold">Thêm khoản chi chung (Chia đều)</h3>
+          <div className="space-y-3 rounded-xl border border-outline-variant bg-surface p-4">
+            <h3 className="text-body-md font-bold text-on-surface">
+              Thêm khoản chi chung (Chia đều)
+            </h3>
             <form onSubmit={handleAddGroupExpense} className="space-y-2">
               <select
                 value={payerId}
                 onChange={(e) => setPayerId(e.target.value)}
-                className="w-full rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
               >
                 <option value="">-- Chọn người trả tiền --</option>
                 {members.map((m) => (
@@ -375,7 +375,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                   value={expenseTitle}
                   onChange={(e) => setExpenseTitle(e.target.value)}
                   placeholder="Nội dung chi..."
-                  className="flex-1 rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm"
+                  className="flex-1 rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
                 />
                 <input
                   type="number"
@@ -384,40 +384,42 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                   value={expenseAmount}
                   onChange={(e) => setExpenseAmount(e.target.value)}
                   placeholder="VND"
-                  className="font-mono-code w-28 rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-sm"
+                  className="font-mono-sm w-28 rounded-lg border border-outline-variant bg-white px-2.5 py-1.5"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-brand-accent py-1.5 text-xs font-semibold text-white hover:bg-orange-700"
+                className="w-full rounded-lg bg-tertiary-container py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
               >
-                Chia đều & Tính bù trừ
+                Chia đều &amp; Tính bù trừ
               </button>
             </form>
 
             <div className="space-y-1.5 pt-2">
-              <h4 className="text-xs font-bold text-slate-600">Gợi ý chuyển khoản tối ưu:</h4>
+              <h4 className="text-body-sm font-bold text-on-surface-variant">
+                Gợi ý chuyển khoản tối ưu:
+              </h4>
               {(settlements?.settlements || []).length === 0 ? (
-                <p className="text-xs text-slate-500">Không phát sinh công nợ.</p>
+                <p className="text-body-sm text-on-surface-variant">Không phát sinh công nợ.</p>
               ) : (
                 settlements?.settlements.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between rounded-lg border border-brand-border bg-white px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
                   >
                     <span>
                       <b>{s.debtor_name}</b> → <b>{s.creditor_name}</b>:{" "}
-                      <span className="font-mono-code font-bold text-brand-deep">
+                      <span className="font-mono-sm font-bold text-primary">
                         {formatVnd(s.amount_vnd)}
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleSettlement(s.id, s.is_settled)}
-                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                         s.is_settled
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-slate-100 text-slate-700"
+                          ? "bg-primary-fixed text-on-primary-fixed-variant"
+                          : "bg-surface-container text-on-surface-variant"
                       }`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />

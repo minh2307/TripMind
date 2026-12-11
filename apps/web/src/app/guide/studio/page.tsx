@@ -2,21 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import {
-  BadgeCheck,
-  Coins,
-  PlusCircle,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-} from "lucide-react";
-import {
-  AdminUnitItem,
-  ApiError,
-  apiFetch,
-  DestinationItem,
-  formatVnd,
-} from "@/lib/api";
+import { AdminUnitItem, ApiError, apiFetch, DestinationItem, formatVnd } from "@/lib/api";
 import { isGuideRole, useAuth } from "@/lib/auth";
 
 interface CommissionSummary {
@@ -54,27 +40,29 @@ export default function GuideStudioPage() {
   const [templates, setTemplates] = useState<GuideTemplate[]>([]);
   const [provinces, setProvinces] = useState<AdminUnitItem[]>([]);
   const [pois, setPois] = useState<DestinationItem[]>([]);
+  const [activeNav, setActiveNav] = useState<"overview" | "templates" | "live" | "micro">(
+    "overview"
+  );
 
-  // Publish template form
+  // Publish template
+  const [showCreateTpl, setShowCreateTpl] = useState(false);
   const [provinceCode, setProvinceCode] = useState("48");
   const [tplTitle, setTplTitle] = useState("");
   const [tplDesc, setTplDesc] = useState("");
   const [selectedPoiId, setSelectedPoiId] = useState("");
-  const [tplStatus, setTplStatus] = useState<string | null>(null);
 
-  // Live Itinerary Plan B push
+  // Live Itinerary Plan B
   const [liveItinId, setLiveItinId] = useState("");
   const [planBPoiId, setPlanBPoiId] = useState("");
-  const [pickupLabel, setPickupLabel] = useState("Cổng chính — Điểm tập trung");
-  const [meetingTime, setMeetingTime] = useState("08:30 sáng");
-  const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [pickupLabel, setPickupLabel] = useState("Cổng A - Chùa Cầu • 15.8770, 108.3260");
+  const [meetingTime, setMeetingTime] = useState("15:30");
 
-  // Micro-tour Non-OTA inquiry test
+  // Micro-tour Inquiry
   const [inqProvince, setInqProvince] = useState("48");
   const [inqDate, setInqDate] = useState("2026-12-25");
-  const [inqMsg, setInqMsg] = useState("Cần HDV bản địa dẫn 4 người tham quan nửa ngày.");
-  const [inqStatus, setInqStatus] = useState<string | null>(null);
+  const [inqMsg, setInqMsg] = useState("Cần HDV bản địa dẫn 4 khách tham quan Phố cổ 3 giờ.");
 
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadStudio = useCallback(async () => {
@@ -112,8 +100,8 @@ export default function GuideStudioPage() {
 
   async function handlePublishTemplate(e: FormEvent) {
     e.preventDefault();
-    setTplStatus(null);
     setError(null);
+    setToast(null);
     if (!selectedPoiId) return;
     try {
       await apiFetch("/api/v1/guide/templates", {
@@ -135,7 +123,8 @@ export default function GuideStudioPage() {
       });
       setTplTitle("");
       setTplDesc("");
-      setTplStatus("Đã xuất bản Lịch trình Thổ địa thành công.");
+      setShowCreateTpl(false);
+      setToast("Đã xuất bản Lịch trình Thổ địa thành công.");
       await loadStudio();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi xuất bản lịch trình.");
@@ -144,8 +133,8 @@ export default function GuideStudioPage() {
 
   async function handlePushLivePlanB(e: FormEvent) {
     e.preventDefault();
-    setLiveStatus(null);
     setError(null);
+    setToast(null);
     try {
       const res = await apiFetch<{ version: number }>(
         `/api/v1/guide/live-itineraries/${liveItinId}/plan-b`,
@@ -154,15 +143,15 @@ export default function GuideStudioPage() {
           body: JSON.stringify({
             stop_index: 0,
             plan_b_destination_id: planBPoiId,
-            reason: "Cập nhật Plan B từ Guide Studio",
-            pickup_pin_lat: 16.0611,
-            pickup_pin_lng: 108.2278,
+            reason: "Cập nhật Plan B một chạm từ Guide Studio",
+            pickup_pin_lat: 15.877,
+            pickup_pin_lng: 108.326,
             pickup_pin_label: pickupLabel,
             meeting_time_text: meetingTime,
           }),
         }
       );
-      setLiveStatus(`Đã đồng bộ Live Itinerary lên v${res.version}.`);
+      setToast(`Đã đồng bộ Live Itinerary lên v${res.version} tới toàn đoàn.`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi đồng bộ Live Itinerary.");
     }
@@ -170,8 +159,8 @@ export default function GuideStudioPage() {
 
   async function handleMicroTourInquiry(e: FormEvent) {
     e.preventDefault();
-    setInqStatus(null);
     setError(null);
+    setToast(null);
     if (!user?.id) return;
     try {
       const res = await apiFetch<{ non_ota_notice: string }>(
@@ -187,7 +176,7 @@ export default function GuideStudioPage() {
           }),
         }
       );
-      setInqStatus(res.non_ota_notice);
+      setToast(res.non_ota_notice);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi gửi yêu cầu Micro-tour.");
     }
@@ -195,115 +184,368 @@ export default function GuideStudioPage() {
 
   if (!authLoading && (!user || !isGuideRole(user.role))) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-        <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
-        <h1 className="mt-3 text-xl font-bold text-amber-950">Yêu cầu quyền TOUR_GUIDE</h1>
-        <p className="mt-1 text-sm text-amber-800">
-          Vui lòng đăng nhập bằng tài khoản Hướng dẫn viên (`TOUR_GUIDE`) để mở Guide Studio.
+      <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
+        <span className="material-symbols-outlined text-4xl text-tertiary">verified_user</span>
+        <h1 className="mt-3 font-headline-sm text-on-tertiary-fixed">
+          Yêu cầu quyền TOUR_GUIDE
+        </h1>
+        <p className="mt-1 text-body-md text-on-tertiary-fixed-variant">
+          Đăng nhập bằng tài khoản Hướng dẫn viên (`guide@tripmind.vn`) để truy cập Guide Studio.
         </p>
         <Link
           href="/login"
-          className="mt-4 inline-block rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white"
+          className="mt-4 inline-block rounded-lg bg-tertiary-container px-5 py-2.5 text-body-sm font-semibold text-on-tertiary"
         >
-          Đăng nhập
+          Đăng nhập ngay
         </Link>
       </div>
     );
   }
 
+  const totalClones = templates.reduce((acc, t) => acc + (t.clone_count || 0), 0);
+  const minPayoutPct = summary
+    ? Math.min(
+        100,
+        Math.round((summary.total_guide_share_vnd / Math.max(1, summary.min_payout_vnd)) * 100)
+      )
+    : 0;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-ink">
-            Tour Guide Studio & Hoa hồng Affiliate
-          </h1>
-          <p className="text-sm text-slate-600">
-            Xuất bản Lịch trình Thổ địa, điều phối Live Plan B và đối soát hoa hồng OQ-024 (35% / 45%).
+    <div className="flex max-w-[1440px] w-full mx-auto min-h-[calc(100vh-4rem)]">
+      {/* Left Sidebar (240px — exact Stitch) */}
+      <aside className="w-60 shrink-0 hidden lg:flex flex-col bg-surface-container-lowest border-r border-outline-variant p-4 justify-between">
+        <div className="space-y-1">
+          <p className="px-3 py-2 font-mono-sm text-mono-sm text-outline uppercase tracking-wider">
+            Studio Điều phối
+          </p>
+          {[
+            { id: "overview", icon: "payments", label: "Tổng quan hoa hồng" },
+            { id: "templates", icon: "map", label: "Lịch trình thổ địa" },
+            { id: "live", icon: "sensors", label: "Lịch trình sống (Live)" },
+            { id: "micro", icon: "inbox", label: "Yêu cầu Micro-tour" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveNav(item.id as typeof activeNav)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-body-md text-body-md transition-colors ${
+                activeNav === item.id
+                  ? "bg-primary-fixed text-on-primary-fixed font-semibold"
+                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant">
+          <div className="flex items-center gap-2 text-primary font-body-sm font-semibold mb-1">
+            <span className="material-symbols-outlined text-[16px]">shield</span>
+            <span>Non-OTA Affiliate</span>
+          </div>
+          <p className="font-body-sm text-on-surface-variant">
+            Hệ thống đối soát tự động T+45. Không thu phí sàn trên Micro-tour.
           </p>
         </div>
+      </aside>
 
-        {summary && (
-          <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-brand-deep">
-            <BadgeCheck className="h-4 w-4 text-brand-primary" />
-            <span>
-              {summary.is_verified_local_guide ? "Thổ địa xác thực (45%)" : "HDV Thường (35%)"}
-            </span>
+      {/* Main Dashboard Content */}
+      <div className="flex-1 p-4 md:p-6 overflow-x-hidden space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-headline-md text-headline-md text-on-surface">
+              Tổng quan hoa hồng &amp; Điều phối Live
+            </h1>
+            <p className="font-body-md text-body-md text-on-surface-variant mt-0.5">
+              Theo dõi hiệu suất Last-Click 7 ngày, trạng thái đoàn đang chạy và yêu cầu chặng ngắn.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {summary && (
+              <span className="px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm font-semibold">
+                {summary.is_verified_local_guide
+                  ? "Thổ địa xác thực • 45%"
+                  : "HDV Thường • 35%"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowCreateTpl((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-tertiary-container text-on-tertiary font-body-sm font-semibold hover:bg-tertiary transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span>Tạo Lịch trình thổ địa</span>
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-error bg-error-container p-3 text-body-sm text-on-error-container">
+            {error}
           </div>
         )}
-      </div>
+        {toast && (
+          <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed p-3 text-body-sm font-medium text-on-primary-fixed-variant">
+            {toast}
+          </div>
+        )}
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+        {/* Create Template Drawer */}
+        {showCreateTpl && (
+          <form
+            onSubmit={handlePublishTemplate}
+            className="bg-surface-container-lowest border border-primary-container rounded-xl p-5 space-y-3"
+          >
+            <h2 className="font-headline-sm text-on-surface">
+              Xuất bản Lịch trình Thổ địa (100% Gold POI)
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                value={tplTitle}
+                onChange={(e) => setTplTitle(e.target.value)}
+                placeholder="Tên lịch trình (VD: Hội An Phố cổ 1 ngày)"
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+              />
+              <select
+                value={provinceCode}
+                onChange={(e) => setProvinceCode(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+              >
+                {provinces.map((p) => (
+                  <option key={p.id} value={p.unit_code}>
+                    {p.unit_code} — {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedPoiId}
+                onChange={(e) => setSelectedPoiId(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+              >
+                {pois.map((p) => (
+                  <option key={p.destination_id} value={p.destination_id}>
+                    {p.canonical_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={tplDesc}
+                onChange={(e) => setTplDesc(e.target.value)}
+                placeholder="Mô tả kinh nghiệm bản địa..."
+                className="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+              />
+              <button
+                type="submit"
+                className="px-5 h-10 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold hover:bg-tertiary"
+              >
+                Xuất bản
+              </button>
+            </div>
+          </form>
+        )}
 
-      {/* Commission KPI Cards */}
-      {summary && (
-        <section className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-brand-border bg-white p-4">
-              <p className="text-xs text-slate-500">Tổng hoa hồng HDV ({summary.share_rate_pct}%)</p>
-              <p className="font-mono-code mt-1 text-2xl font-bold text-brand-deep">
-                {formatVnd(summary.total_guide_share_vnd)}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">{summary.settlement_cycle}</p>
+        {/* 1. Top KPI Row (4 Metric Cards) */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-body-sm text-on-surface-variant">Hoa hồng dự kiến (T+45)</span>
+              <span className="material-symbols-outlined text-primary text-[18px]">
+                account_balance_wallet
+              </span>
             </div>
-            <div className="rounded-xl border border-brand-border bg-white p-4">
-              <p className="text-xs text-slate-500">Click hợp lệ (7d Last-Click)</p>
-              <p className="font-mono-code mt-1 text-2xl font-bold text-emerald-700">
-                {summary.total_valid_clicks}
-              </p>
+            <div className="font-mono-lg text-on-surface tabular-nums">
+              {summary ? formatVnd(summary.total_guide_share_vnd) : "0 ₫"}
             </div>
-            <div className="rounded-xl border border-brand-border bg-white p-4">
-              <p className="text-xs text-slate-500">Self-Click bị chặn (100%)</p>
-              <p className="font-mono-code mt-1 text-2xl font-bold text-red-600">
-                {summary.total_blocked_self_clicks}
-              </p>
-            </div>
-            <div className="rounded-xl border border-brand-border bg-white p-4">
-              <p className="text-xs text-slate-500">Ngưỡng rút tối thiểu</p>
-              <p className="font-mono-code mt-1 text-lg font-bold text-brand-ink">
-                {formatVnd(summary.min_payout_vnd)}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-brand-primary">
-                {summary.payout_eligible ? "Đủ điều kiện rút" : "Chưa đạt ngưỡng"}
-              </p>
+            <div className="mt-3">
+              <div className="flex items-center justify-between font-mono-sm text-on-surface-variant mb-1.5">
+                <span>Ngưỡng rút 200.000 ₫</span>
+                <span className="text-primary font-semibold">{minPayoutPct}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                <div
+                  className="h-full bg-primary-container rounded-full"
+                  style={{ width: `${minPayoutPct}%` }}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-brand-border bg-white p-4">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-brand-ink">
-              <Coins className="h-4 w-4 text-brand-accent" />
-              Phân bổ theo 4 nhóm dịch vụ Affiliate
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-body-sm text-on-surface-variant">Tỷ lệ chia sẻ hiện tại</span>
+              <span className="material-symbols-outlined text-primary text-[18px]">percent</span>
+            </div>
+            <div className="font-mono-lg text-on-surface tabular-nums">
+              {summary?.share_rate_pct ?? 35}% Net Commission
+            </div>
+            <div className="mt-3">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-mono-sm">
+                {summary?.is_verified_local_guide ? "Thổ địa xác thực" : "HDV Thường"}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-body-sm text-on-surface-variant">
+                Click hợp lệ (7 ngày Last-Click)
+              </span>
+              <span className="material-symbols-outlined text-primary text-[18px]">ads_click</span>
+            </div>
+            <div className="font-mono-lg text-on-surface tabular-nums">
+              {summary?.total_valid_clicks ?? 0} clicks
+            </div>
+            <div className="mt-3">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-mono-sm">
+                <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                {summary?.total_blocked_self_clicks ?? 0} self-click đã loại trừ
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-body-sm text-on-surface-variant">
+                Lịch trình &amp; Lượt Clone
+              </span>
+              <span className="material-symbols-outlined text-primary text-[18px]">
+                content_copy
+              </span>
+            </div>
+            <div className="font-mono-lg text-on-surface tabular-nums">{totalClones} lượt</div>
+            <div className="mt-3 font-body-sm text-on-surface-variant">
+              Trên {templates.length} lịch trình đã xuất bản
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Live Itinerary Control Room Card */}
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-outline-variant">
+            <div className="flex items-center gap-3">
+              <span className="w-2.5 h-2.5 rounded-full bg-tertiary-container animate-pulse shrink-0" />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-headline-sm text-on-surface">Điều phối Lịch trình sống</h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-mono-sm">
+                    Live Plan B Sync
+                  </span>
+                </div>
+                <p className="font-body-md text-on-surface-variant mt-0.5">
+                  Đổi điểm dừng Plan B một chạm, ghim tọa độ cổng đón &amp; đồng bộ tức thì tới link
+                  chia sẻ của khách.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handlePushLivePlanB} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5">
+            <div className="lg:col-span-7 space-y-3">
+              <label className="block font-body-sm font-semibold text-on-surface">
+                ID Live Itinerary (từ bản clone của khách)
+              </label>
+              <input
+                type="text"
+                required
+                value={liveItinId}
+                onChange={(e) => setLiveItinId(e.target.value)}
+                placeholder="UUID Live Itinerary..."
+                className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface font-mono-sm"
+              />
+              <label className="block font-body-sm font-semibold text-on-surface">
+                Điểm thay thế Plan B (Gold DB)
+              </label>
+              <select
+                value={planBPoiId}
+                onChange={(e) => setPlanBPoiId(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+              >
+                {pois.map((p) => (
+                  <option key={p.destination_id} value={p.destination_id}>
+                    {p.canonical_name} (Tỉnh {p.province_code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-5 space-y-3 bg-surface-container-low border border-outline-variant rounded-xl p-4">
+              <h3 className="font-body-md font-semibold text-on-surface">Điều phối nhanh</h3>
+              <input
+                type="text"
+                value={pickupLabel}
+                onChange={(e) => setPickupLabel(e.target.value)}
+                placeholder="Ghim tọa độ cổng đón..."
+                className="w-full h-10 px-3 rounded-lg bg-white border border-outline-variant font-mono-sm"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={meetingTime}
+                  onChange={(e) => setMeetingTime(e.target.value)}
+                  placeholder="15:30"
+                  className="w-28 h-10 px-3 rounded-lg bg-white border border-outline-variant font-mono-sm"
+                />
+                <button
+                  type="submit"
+                  className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
+                >
+                  Đổi Plan B &amp; Đồng bộ ngay
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        {/* 3. Bottom 2-Column Split: 4-Group Affiliate Table + Micro-tour Non-OTA */}
+        <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h2 className="font-headline-sm text-on-surface">
+              Phân bổ doanh thu Affiliate 4 nhóm (Non-OTA)
             </h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-brand-border text-slate-500">
-                  <tr>
-                    <th className="py-2">Nhóm</th>
-                    <th className="py-2">Click hợp lệ</th>
-                    <th className="py-2">Self-Click chặn</th>
-                    <th className="py-2">Net Commission</th>
-                    <th className="py-2">Phần HDV</th>
+            <p className="font-body-sm text-on-surface-variant mt-0.5 mb-4">
+              Đối soát Last-Click 7 ngày • {summary?.settlement_cycle || "T+45"}
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-outline-variant font-body-sm text-on-surface-variant">
+                    <th className="py-3 pr-4 font-medium">Nhóm dịch vụ</th>
+                    <th className="py-3 px-3 text-right font-medium">Clicks hợp lệ</th>
+                    <th className="py-3 px-3 text-right font-medium">Self-click chặn</th>
+                    <th className="py-3 px-3 text-right font-medium">Net Commission</th>
+                    <th className="py-3 pl-3 text-right font-medium">Phần HDV</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {summary.by_service_group.length === 0 ? (
+                <tbody className="divide-y divide-outline-variant font-body-md">
+                  {(summary?.by_service_group || []).length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-4 text-center text-slate-500">
+                      <td colSpan={5} className="py-6 text-center text-on-surface-variant">
                         Chưa phát sinh click affiliate.
                       </td>
                     </tr>
                   ) : (
-                    summary.by_service_group.map((g) => (
-                      <tr key={g.service_group} className="border-b border-brand-border/60">
-                        <td className="font-mono-code py-2 font-bold">{g.service_group}</td>
-                        <td className="font-mono-code py-2">{g.valid_clicks}</td>
-                        <td className="font-mono-code py-2 text-red-600">{g.blocked_self_clicks}</td>
-                        <td className="font-mono-code py-2">{formatVnd(g.net_commission_vnd)}</td>
-                        <td className="font-mono-code py-2 font-bold text-emerald-700">
+                    summary?.by_service_group.map((g) => (
+                      <tr key={g.service_group} className="h-12">
+                        <td className="py-3 pr-4 font-mono-md font-semibold text-on-surface">
+                          {g.service_group}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono-md tabular-nums">
+                          {g.valid_clicks}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono-md text-error tabular-nums">
+                          {g.blocked_self_clicks}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono-md tabular-nums">
+                          {formatVnd(g.net_commission_vnd)}
+                        </td>
+                        <td className="py-3 pl-3 text-right font-mono-md text-primary font-semibold tabular-nums">
                           {formatVnd(g.guide_share_vnd)}
                         </td>
                       </tr>
@@ -313,181 +555,62 @@ export default function GuideStudioPage() {
               </table>
             </div>
           </div>
-        </section>
-      )}
 
-      {/* Publish Template + Live Plan B */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <form
-          onSubmit={handlePublishTemplate}
-          className="space-y-3 rounded-xl border border-brand-border bg-white p-5 shadow-sm"
-        >
-          <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-            <PlusCircle className="h-4 w-4 text-brand-primary" />
-            Xuất bản Lịch trình Thổ địa (100% Gold POI)
-          </h2>
-          <input
-            type="text"
-            required
-            value={tplTitle}
-            onChange={(e) => setTplTitle(e.target.value)}
-            placeholder="Tên lịch trình (VD: Food Tour & Cầu Rồng Đà Nẵng)"
-            className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <select
-              value={provinceCode}
-              onChange={(e) => setProvinceCode(e.target.value)}
-              className="rounded-lg border border-brand-border px-3 py-2 text-sm"
-            >
-              {provinces.map((p) => (
-                <option key={p.id} value={p.unit_code}>
-                  {p.unit_code} — {p.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={selectedPoiId}
-              onChange={(e) => setSelectedPoiId(e.target.value)}
-              className="rounded-lg border border-brand-border px-3 py-2 text-sm"
-            >
-              {pois.map((poi) => (
-                <option key={poi.destination_id} value={poi.destination_id}>
-                  {poi.canonical_name} ({poi.province_code})
-                </option>
-              ))}
-            </select>
-          </div>
-          <textarea
-            value={tplDesc}
-            onChange={(e) => setTplDesc(e.target.value)}
-            rows={2}
-            placeholder="Mô tả kinh nghiệm bản địa..."
-            className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
-          />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-emerald-700">{tplStatus}</span>
-            <button
-              type="submit"
-              className="rounded-lg bg-brand-accent px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-            >
-              Xuất bản
-            </button>
-          </div>
-        </form>
-
-        <div className="space-y-4">
-          <form
-            onSubmit={handlePushLivePlanB}
-            className="space-y-3 rounded-xl border border-brand-border bg-white p-5 shadow-sm"
-          >
-            <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">
-              <RefreshCw className="h-4 w-4 text-brand-primary" />
-              Điều phối Live Itinerary Plan B & Ghim cổng đón
-            </h2>
-            <input
-              type="text"
-              required
-              value={liveItinId}
-              onChange={(e) => setLiveItinId(e.target.value)}
-              placeholder="UUID Live Itinerary (từ bản clone của khách)"
-              className="font-mono-code w-full rounded-lg border border-brand-border px-3 py-2 text-xs"
-            />
-            <select
-              value={planBPoiId}
-              onChange={(e) => setPlanBPoiId(e.target.value)}
-              className="w-full rounded-lg border border-brand-border px-3 py-2 text-sm"
-            >
-              {pois.map((poi) => (
-                <option key={poi.destination_id} value={poi.destination_id}>
-                  Plan B: {poi.canonical_name}
-                </option>
-              ))}
-            </select>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                value={pickupLabel}
-                onChange={(e) => setPickupLabel(e.target.value)}
-                placeholder="Ghim cổng đón"
-                className="rounded-lg border border-brand-border px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={meetingTime}
-                onChange={(e) => setMeetingTime(e.target.value)}
-                placeholder="Giờ tập trung"
-                className="rounded-lg border border-brand-border px-3 py-2 text-xs"
-              />
+          <div className="xl:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+            <div>
+              <h2 className="font-headline-sm text-on-surface">Yêu cầu thuê HDV chặng ngắn</h2>
+              <p className="font-body-sm text-on-surface-variant mt-0.5">
+                Micro-tour • Non-OTA (Không qua cổng thanh toán)
+              </p>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-emerald-700">{liveStatus}</span>
-              <button
-                type="submit"
-                className="rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white"
-              >
-                Đẩy cập nhật Live
-              </button>
-            </div>
-          </form>
-
-          <form
-            onSubmit={handleMicroTourInquiry}
-            className="space-y-2 rounded-xl border border-brand-border bg-white p-4 shadow-sm"
-          >
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-brand-ink">
-              <Send className="h-4 w-4 text-brand-accent" />
-              Micro-tour Inquiry (Non-OTA)
-            </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                value={inqProvince}
-                onChange={(e) => setInqProvince(e.target.value)}
-                className="rounded-lg border border-brand-border px-3 py-1.5 text-xs"
-              />
-              <input
-                type="date"
-                value={inqDate}
-                onChange={(e) => setInqDate(e.target.value)}
-                className="rounded-lg border border-brand-border px-3 py-1.5 text-xs"
-              />
-            </div>
-            <input
-              type="text"
-              value={inqMsg}
-              onChange={(e) => setInqMsg(e.target.value)}
-              className="w-full rounded-lg border border-brand-border px-3 py-1.5 text-xs"
-            />
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-emerald-700">{inqStatus}</span>
-              <button
-                type="submit"
-                className="rounded-lg border border-brand-border bg-brand-subtle px-3 py-1.5 text-xs font-semibold"
-              >
-                Gửi liên hệ mẫu
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      {/* Published Templates */}
-      <section className="rounded-xl border border-brand-border bg-white p-5">
-        <h2 className="text-base font-bold text-brand-ink">
-          Lịch trình Thổ địa đã xuất bản ({templates.length})
-        </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((t) => (
-            <div key={t.id} className="rounded-lg border border-brand-border bg-brand-subtle p-3 text-xs">
-              <div className="font-bold text-brand-ink">{t.title}</div>
-              <div className="mt-1 text-slate-500">
-                Tỉnh {t.province_code} • {t.clone_count} lượt clone
+            <form onSubmit={handleMicroTourInquiry} className="space-y-2.5 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={inqProvince}
+                  onChange={(e) => setInqProvince(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-outline-variant bg-white font-mono-sm"
+                />
+                <input
+                  type="date"
+                  value={inqDate}
+                  onChange={(e) => setInqDate(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-outline-variant bg-white font-mono-sm"
+                />
               </div>
+              <textarea
+                rows={2}
+                value={inqMsg}
+                onChange={(e) => setInqMsg(e.target.value)}
+                className="w-full p-2.5 rounded-lg border border-outline-variant bg-white text-body-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
+              >
+                Gửi yêu cầu Micro-tour (Non-OTA)
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              <h3 className="text-body-sm font-semibold text-on-surface">
+                Lịch trình đã xuất bản ({templates.length})
+              </h3>
+              {templates.slice(0, 4).map((t) => (
+                <div
+                  key={t.id}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-surface border border-outline-variant text-body-sm"
+                >
+                  <span className="font-medium text-on-surface truncate">{t.title}</span>
+                  <span className="font-mono-sm text-primary shrink-0">
+                    {t.clone_count} clones
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
