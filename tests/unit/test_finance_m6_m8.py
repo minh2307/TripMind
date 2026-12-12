@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -16,9 +17,7 @@ if str(ROOT) not in sys.path:
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
-from app.core.config import get_settings
 from app.core.errors import ProblemException
-from app.core.security import create_access_token
 from app.main import create_app
 from app.modules.finance.service import (
     compute_alert_status,
@@ -27,6 +26,7 @@ from app.modules.finance.service import (
     summarize_budget,
     validate_custom_splits,
 )
+from auth_helpers import issue_test_token
 
 
 def test_m6_alert_thresholds_and_summary() -> None:
@@ -111,10 +111,46 @@ def test_m8_zero_sum_settlement_tc_app_003_four_members_five_expenses() -> None:
     assert settled == {m: 0 for m in members}
 
 
+def test_m8_paid_transfer_offsets_new_expense() -> None:
+    members = ["an", "binh"]
+    expenses = [
+        {"payer_member_id": "an", "amount_vnd": 100, "splits": {"an": 50, "binh": 50}},
+        {"payer_member_id": "an", "amount_vnd": 40, "splits": {"an": 20, "binh": 20}},
+    ]
+    paid = [{"debtor_member_id": "binh", "creditor_member_id": "an", "amount_vnd": 50}]
+
+    balances, transfers = compute_zero_sum_settlements(members, expenses, settled_transfers=paid)
+
+    assert balances == {"an": 20, "binh": -20}
+    assert transfers == [{"debtor_member_id": "binh", "creditor_member_id": "an", "amount_vnd": 20}]
+
+
+@pytest.mark.parametrize("share", [50.5, "50", True])
+def test_m8_custom_share_requires_integer_vnd(share: object) -> None:
+    with pytest.raises(ProblemException) as exc_info:
+        validate_custom_splits(50, {"an": share})
+    assert exc_info.value.error_code == "INVALID_SPLIT_AMOUNT"
+
+
 def test_finance_api_rejects_float_vnd_and_enforces_trip_owner() -> None:
     class _FakeFinanceDB:
         def __init__(self, owner_id: str) -> None:
             self.owner_id = owner_id
+
+        def connection(self):
+            return nullcontext(self)
+
+        def cursor(self):
+            return nullcontext(self)
+
+        def execute(self, query, params):
+            self.row = self.fetch_one(query, params)
+
+        def fetchone(self):
+            return self.row
+
+        def fetchall(self):
+            return []
 
         def fetch_one(self, sql: str, params: tuple = ()):
             if "FROM demo_trips" in sql:
@@ -128,33 +164,29 @@ def test_finance_api_rejects_float_vnd_and_enforces_trip_owner() -> None:
                 }
             return None
 
-        def fetch_all(self, _sql: str, _params: tuple = ()):
-            return []
-
     owner_id = str(uuid.uuid4())
     other_id = str(uuid.uuid4())
     trip_id = str(uuid.uuid4())
 
     app = create_app()
     app.state.db = _FakeFinanceDB(owner_id)
+    owner_token = issue_test_token(app, owner_id, "DEMO_USER")
+    other_token = issue_test_token(app, other_id, "DEMO_USER")
     client = TestClient(app)
 
-    owner_token = create_access_token(user_id=owner_id, role="DEMO_USER", settings=get_settings())
-    other_token = create_access_token(user_id=other_id, role="DEMO_USER", settings=get_settings())
-
-    # Float VND must be rejected by Pydantic strict integer check
+    budgets_url = f"/api/v1/finance/trips/{trip_id}/budgets"
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
     bad_resp = client.put(
-        f"/api/v1/finance/trips/{trip_id}/budgets",
-        headers={"Authorization": f"Bearer {owner_token}"},
+        budgets_url,
+        headers=owner_headers,
         json={"budgets": [{"category": "FOOD", "limit_vnd": 1500000.5}]},
     )
     assert bad_resp.status_code == 400
     assert bad_resp.json()["error_code"] == "VALIDATION_ERROR"
 
-    # Non-owner non-admin receives 403 Forbidden
-    forbidden_resp = client.get(
-        f"/api/v1/finance/trips/{trip_id}/budgets",
-        headers={"Authorization": f"Bearer {other_token}"},
-    )
+    forbidden_resp = client.get(budgets_url, headers={"Authorization": f"Bearer {other_token}"})
     assert forbidden_resp.status_code == 403
     assert forbidden_resp.json()["error_code"] == "TRIP_ACCESS_DENIED"
+
+    allowed_resp = client.get(budgets_url, headers=owner_headers)
+    assert allowed_resp.status_code == 200

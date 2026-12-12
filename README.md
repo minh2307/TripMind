@@ -204,6 +204,51 @@ native formatting. Run focused tests with
 `python -m pytest -q tests/unit/test_pipeline_logging.py`; live checks are in
 `tests/integration/test_pipeline_logging_e2e.py`.
 
+## API sessions and safety checks (SRS 2.2.1)
+
+Login and signup register a Redis session before returning a usable JWT. Every
+Bearer resolver checks the active session and the user's current status/role.
+Existing tokens issued without a registered session require a new login.
+`POST /api/v1/auth/logout` revokes the current session; the web client retains its
+token for retry when revocation fails. Redis security-check failures return 503.
+
+Rate limits use 60-second windows. Configure `LOGIN_RATE_LIMIT_RPM` (10),
+`SIGNUP_RATE_LIMIT_RPM` (5), `FEEDBACK_RATE_LIMIT_RPM` (30),
+`PUBLIC_RATE_LIMIT_RPM` (120), and `BEARER_RATE_LIMIT_RPM` (180). Peer keys are
+HMAC hashes, and Bearer limits apply per user across sessions. Configure trusted
+proxies at Uvicorn; the application does not trust arbitrary forwarded headers.
+The API Docker command disables access logs to avoid logging IPs/share tokens.
+Production requires explicit non-development credentials from runtime environment
+variables or secret files; validation errors suppress their values.
+
+Before starting the updated API against an existing database, apply migrations
+with `make PYTHON=.venv/bin/python migrate`. Revision `0002_live_share_lifetime`
+adds expiry (seven days from creation/migration) and revocation to live links.
+The owner, creator or admin can revoke one with
+`DELETE /api/v1/guide/live-itineraries/{id}/share`. UUID reads require access;
+public token reads return 410 when expired or revoked. Baseline SQL is unchanged.
+
+Feedback is sanitized through nested arrays and again at Kafka-to-Bronze ingest.
+Rejected DLQ payloads contain a SHA-256 fingerprint instead of private raw data.
+Replaying one requires authorized access to the original Kafka/source bytes and
+matching that fingerprint; the fingerprint itself cannot reconstruct the data.
+
+Frontend checks run from `apps/web` (Node 24.22.2 matches CI):
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Browser tests start a production server on port 3100 with API fixtures. They cover
+map-name text safety, exact budget alert thresholds/progress, and logout retry.
+Live finance and migration/concurrency checks require explicitly configured
+disposable PostgreSQL/Redis; default `make verify test` remains offline.
+
 ## Scope and project rules
 
 Read `AGENTS.md` and the scoped rules under `sql/` before changing code or DDL.

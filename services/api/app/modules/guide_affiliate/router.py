@@ -616,7 +616,9 @@ def switch_live_plan_b(
 
 
 @router.get("/guide/live-itineraries/{itineraryId}")
-def get_live_itinerary(itineraryId: uuid.UUID, request: Request) -> dict[str, Any]:
+def get_live_itinerary(
+    itineraryId: uuid.UUID, request: Request, user: AuthContext = Depends(get_current_user)
+) -> dict[str, Any]:
     """Fetch current Live Itinerary state (real-time version, Plan B stops & pickup pin)."""
     row = request.app.state.db.fetch_one(
         """
@@ -636,7 +638,20 @@ def get_live_itinerary(itineraryId: uuid.UUID, request: Request) -> dict[str, An
             error_code="LIVE_ITINERARY_NOT_FOUND",
             detail=f"Live itinerary {itineraryId} was not found.",
         )
+    if user.user_id not in {row["owner_user_id"], row["creator_guide_id"]} and user.role not in {"ADMIN", "DATA_ADMIN"}:
+        raise ProblemException(403, "Forbidden", "LIVE_ITINERARY_ACCESS_DENIED", "Live itinerary access is required.")
     return row
+
+
+@router.delete("/guide/live-itineraries/{itineraryId}/share", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_live_share(itineraryId: uuid.UUID, request: Request, user: AuthContext = Depends(get_current_user)) -> Response:
+    """Revoke a live token while retaining its hash so old links return Gone."""
+    get_live_itinerary(itineraryId, request, user)
+    request.app.state.db.execute(
+        "UPDATE itinerary_clones_and_live SET share_revoked_at = COALESCE(share_revoked_at, NOW()) WHERE id = %s::uuid",
+        (str(itineraryId),),
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/guide/live-shared/{shareToken}")
@@ -647,7 +662,8 @@ def get_live_shared_itinerary(shareToken: str, request: Request) -> dict[str, An
         """
         SELECT id::text AS id, creator_guide_id::text AS creator_guide_id,
                title, version, is_live, active_stops_json, plan_b_history_json,
-               pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at
+               pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at,
+               share_revoked_at, (share_expires_at <= NOW()) AS is_expired
         FROM itinerary_clones_and_live
         WHERE share_token_hash = %s
         """,
@@ -660,7 +676,9 @@ def get_live_shared_itinerary(shareToken: str, request: Request) -> dict[str, An
             error_code="LIVE_SHARE_NOT_FOUND",
             detail="Live shared itinerary link was not found.",
         )
-    return {**row, "read_only": True}
+    if row.get("share_revoked_at") is not None or row.get("is_expired"):
+        raise ProblemException(410, "Gone", "LIVE_SHARE_EXPIRED_OR_REVOKED", "Live shared itinerary link is expired or revoked.")
+    return {key: value for key, value in {**row, "read_only": True}.items() if key not in {"owner_user_id", "share_revoked_at", "is_expired"}}
 
 
 @router.post("/guide/micro-tour-inquiries", status_code=status.HTTP_201_CREATED)

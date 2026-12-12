@@ -29,6 +29,7 @@ ENV TRIPMIND_DBT_EXECUTABLE=/opt/airflow/dbt-venv/bin/dbt
 ENV DUCKDB_EXTENSION_DIRECTORY=/opt/airflow/duckdb_extensions
 
 COPY --chown=airflow:root pipelines /opt/tripmind/pipelines
+COPY --chown=airflow:root services/api/app/core/pii.py /opt/tripmind/services/api/app/core/pii.py
 COPY --chown=airflow:root scripts/install_duckdb_extensions.py /opt/tripmind/scripts/install_duckdb_extensions.py
 RUN python /opt/tripmind/scripts/install_duckdb_extensions.py
 

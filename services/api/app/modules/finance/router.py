@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from typing import Annotated, Any
 
@@ -75,30 +77,37 @@ class UpdateSettlementRequest(BaseModel):
     is_settled: bool
 
 
-def _require_trip_access(db: Any, trip_id: uuid.UUID, user: AuthContext) -> dict[str, Any]:
-    trip = db.fetch_one(
-        """
-        SELECT id::text AS id, owner_user_id::text AS owner_user_id, title, start_date, end_date, transport_mode
-        FROM demo_trips
-        WHERE id = %s::uuid
-        """,
-        (str(trip_id),),
-    )
-    if not trip:
-        raise ProblemException(
-            status=404,
-            title="Trip Not Found",
-            error_code="TRIP_NOT_FOUND",
-            detail=f"Trip {trip_id} was not found.",
+@contextmanager
+def _trip_finance_transaction(
+    db: Any, trip_id: uuid.UUID, user: AuthContext
+) -> Iterator[tuple[Any, dict[str, Any]]]:
+    with db.connection() as conn, conn.cursor() as cur:
+        # Lock the parent row even when budgets and settlements do not exist yet.
+        cur.execute(
+            """
+            SELECT owner_user_id::text AS owner_user_id, title
+            FROM demo_trips
+            WHERE id = %s::uuid
+            FOR NO KEY UPDATE
+            """,
+            (str(trip_id),),
         )
-    if trip["owner_user_id"] != user.user_id and user.role not in {"ADMIN", "DATA_ADMIN"}:
-        raise ProblemException(
-            status=403,
-            title="Forbidden",
-            error_code="TRIP_ACCESS_DENIED",
-            detail="Only the trip owner or an admin can access trip finance records.",
-        )
-    return trip
+        trip = cur.fetchone()
+        if not trip:
+            raise ProblemException(
+                status=404,
+                title="Trip Not Found",
+                error_code="TRIP_NOT_FOUND",
+                detail=f"Trip {trip_id} was not found.",
+            )
+        if trip["owner_user_id"] != user.user_id and user.role not in {"ADMIN", "DATA_ADMIN"}:
+            raise ProblemException(
+                status=403,
+                title="Forbidden",
+                error_code="TRIP_ACCESS_DENIED",
+                detail="Only the trip owner or an admin can access trip finance records.",
+            )
+        yield cur, trip
 
 
 def _recompute_category_budget_in_tx(cur: Any, trip_id: str, category: str) -> None:
@@ -144,7 +153,9 @@ def _recompute_category_budget_in_tx(cur: Any, trip_id: str, category: str) -> N
         )
 
 
-def _recompute_settlements_in_tx(cur: Any, trip_id: str) -> tuple[dict[str, int], list[dict[str, Any]]]:
+def _load_settlement_state(
+    cur: Any, trip_id: str
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
     cur.execute(
         """
         SELECT id::text AS id, display_name
@@ -154,20 +165,17 @@ def _recompute_settlements_in_tx(cur: Any, trip_id: str) -> tuple[dict[str, int]
         """,
         (trip_id,),
     )
-    members = list(cur.fetchall())
-    member_ids = [m["id"] for m in members]
-
+    members = cur.fetchall()
     cur.execute(
         """
-        SELECT id::text AS id, payer_member_id::text AS payer_member_id, amount_vnd
+        SELECT id::text AS id, payer_member_id::text AS payer_member_id, title, amount_vnd, split_mode, created_at
         FROM trip_group_expenses
         WHERE trip_id = %s::uuid
         ORDER BY created_at ASC, id ASC
         """,
         (trip_id,),
     )
-    expense_rows = list(cur.fetchall())
-
+    expenses = cur.fetchall()
     cur.execute(
         """
         SELECT s.expense_id::text AS expense_id, s.member_id::text AS member_id, s.amount_vnd
@@ -177,26 +185,63 @@ def _recompute_settlements_in_tx(cur: Any, trip_id: str) -> tuple[dict[str, int]
         """,
         (trip_id,),
     )
-    split_rows = list(cur.fetchall())
+    split_rows = cur.fetchall()
+    cur.execute(
+        """
+        SELECT st.id::text AS id,
+               st.debtor_member_id::text AS debtor_member_id,
+               dm.display_name AS debtor_name,
+               st.creditor_member_id::text AS creditor_member_id,
+               cm.display_name AS creditor_name,
+               st.amount_vnd,
+               st.is_settled,
+               st.settled_at
+        FROM trip_settlements st
+        JOIN trip_group_members dm ON dm.id = st.debtor_member_id
+        JOIN trip_group_members cm ON cm.id = st.creditor_member_id
+        WHERE st.trip_id = %s::uuid
+        ORDER BY st.amount_vnd DESC, st.id ASC
+        """,
+        (trip_id,),
+    )
+    persisted_settlements = cur.fetchall()
 
     splits_by_expense: dict[str, dict[str, int]] = {}
     for row in split_rows:
-        splits_by_expense.setdefault(row["expense_id"], {})[row["member_id"]] = int(row["amount_vnd"])
+        splits_by_expense.setdefault(row["expense_id"], {})[row["member_id"]] = row["amount_vnd"]
 
-    expenses_payload = [
-        {
-            "payer_member_id": exp["payer_member_id"],
-            "amount_vnd": int(exp["amount_vnd"]),
-            "splits": splits_by_expense.get(exp["id"], {}),
-        }
-        for exp in expense_rows
-    ]
+    balances, open_transfers = compute_zero_sum_settlements(
+        [member["id"] for member in members],
+        [{**expense, "splits": splits_by_expense.get(expense["id"], {})} for expense in expenses],
+        settled_transfers=[row for row in persisted_settlements if row["is_settled"]],
+    )
+    return members, expenses, persisted_settlements, balances, open_transfers
 
-    balances, transfers = compute_zero_sum_settlements(member_ids, expenses_payload)
 
-    cur.execute("DELETE FROM trip_settlements WHERE trip_id = %s::uuid", (trip_id,))
-    inserted_transfers: list[dict[str, Any]] = []
-    for tr in transfers:
+def _transfer_key(transfer: dict[str, Any]) -> tuple[str, str, int]:
+    return transfer["debtor_member_id"], transfer["creditor_member_id"], transfer["amount_vnd"]
+
+
+def _recompute_settlements_in_tx(
+    cur: Any, trip_id: str, *, reopened: dict[str, Any] | None = None
+) -> tuple[dict[str, int], list[dict[str, Any]]]:
+    _, _, persisted, balances, transfers = _load_settlement_state(cur, trip_id)
+    existing_open = {_transfer_key(row): row for row in persisted if not row["is_settled"]}
+    open_settlements: list[dict[str, Any]] = []
+    # Preserve unchanged transfers and the target of an explicit reopen for the same pair.
+    for transfer in transfers:
+        key = _transfer_key(transfer)
+        existing = existing_open.get(key)
+        if reopened is not None and key[:2] == _transfer_key(reopened)[:2]:
+            existing = reopened
+            if transfer["amount_vnd"] != reopened["amount_vnd"]:
+                cur.execute(
+                    "UPDATE trip_settlements SET amount_vnd = %s WHERE id = %s::uuid",
+                    (transfer["amount_vnd"], reopened["id"]),
+                )
+        if existing:
+            open_settlements.append({**transfer, "id": existing["id"], "is_settled": False, "settled_at": None})
+            continue
         cur.execute(
             """
             INSERT INTO trip_settlements (trip_id, debtor_member_id, creditor_member_id, amount_vnd, is_settled)
@@ -204,11 +249,18 @@ def _recompute_settlements_in_tx(cur: Any, trip_id: str) -> tuple[dict[str, int]
             RETURNING id::text AS id, debtor_member_id::text AS debtor_member_id,
                       creditor_member_id::text AS creditor_member_id, amount_vnd, is_settled, settled_at
             """,
-            (trip_id, tr["debtor_member_id"], tr["creditor_member_id"], tr["amount_vnd"]),
+            (trip_id, *key),
         )
-        inserted_transfers.append(cur.fetchone())
+        open_settlements.append(cur.fetchone())
 
-    return balances, inserted_transfers
+    cur.execute(
+        """
+        DELETE FROM trip_settlements
+        WHERE trip_id = %s::uuid AND NOT is_settled AND NOT (id = ANY(%s::uuid[]))
+        """,
+        (trip_id, [row["id"] for row in open_settlements]),
+    )
+    return balances, open_settlements
 
 
 @router.post("/trips", status_code=status.HTTP_201_CREATED)
@@ -248,7 +300,6 @@ def upsert_trip_budgets(
 ) -> dict[str, Any]:
     """Set or update VND limits across the 4 M6 categories (ACCOMMODATION, FOOD, ACTIVITY, TRANSPORT)."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
 
     seen_cats: set[str] = set()
     for item in body.budgets:
@@ -262,36 +313,34 @@ def upsert_trip_budgets(
         seen_cats.add(item.category)
 
     trip_str = str(tripId)
-    with db.connection() as conn:
-        with conn.cursor() as cur:
-            for item in body.budgets:
-                cur.execute(
-                    """
-                    SELECT COALESCE(SUM(amount_vnd), 0)::bigint AS spent_vnd
-                    FROM budget_items
-                    WHERE trip_id = %s::uuid AND category = %s
-                    """,
-                    (trip_str, item.category),
-                )
-                spent_row = cur.fetchone()
-                spent_vnd = int(spent_row["spent_vnd"]) if spent_row else 0
-                alert_status = compute_alert_status(item.limit_vnd, spent_vnd)
+    with _trip_finance_transaction(db, tripId, user) as (cur, trip):
+        for item in body.budgets:
+            cur.execute(
+                """
+                SELECT COALESCE(SUM(amount_vnd), 0)::bigint AS spent_vnd
+                FROM budget_items
+                WHERE trip_id = %s::uuid AND category = %s
+                """,
+                (trip_str, item.category),
+            )
+            spent_row = cur.fetchone()
+            spent_vnd = int(spent_row["spent_vnd"]) if spent_row else 0
+            alert_status = compute_alert_status(item.limit_vnd, spent_vnd)
 
-                cur.execute(
-                    """
-                    INSERT INTO trip_budgets (trip_id, category, limit_vnd, spent_vnd, alert_status)
-                    VALUES (%s::uuid, %s, %s, %s, %s)
-                    ON CONFLICT (trip_id, category) DO UPDATE SET
-                        limit_vnd = EXCLUDED.limit_vnd,
-                        spent_vnd = EXCLUDED.spent_vnd,
-                        alert_status = EXCLUDED.alert_status,
-                        updated_at = NOW()
-                    """,
-                    (trip_str, item.category, item.limit_vnd, spent_vnd, alert_status),
-                )
-            conn.commit()
+            cur.execute(
+                """
+                INSERT INTO trip_budgets (trip_id, category, limit_vnd, spent_vnd, alert_status)
+                VALUES (%s::uuid, %s, %s, %s, %s)
+                ON CONFLICT (trip_id, category) DO UPDATE SET
+                    limit_vnd = EXCLUDED.limit_vnd,
+                    spent_vnd = EXCLUDED.spent_vnd,
+                    alert_status = EXCLUDED.alert_status,
+                    updated_at = NOW()
+                """,
+                (trip_str, item.category, item.limit_vnd, spent_vnd, alert_status),
+            )
 
-    return get_trip_budgets(tripId=tripId, request=request, user=user)
+        return _get_trip_budgets_in_tx(cur, trip_str, trip["title"])
 
 
 @router.get("/trips/{tripId}/budgets")
@@ -302,18 +351,21 @@ def get_trip_budgets(
 ) -> dict[str, Any]:
     """Retrieve M6 VND budget summary, 80%/100% alerts, and itemized expenses."""
     db = request.app.state.db
-    trip = _require_trip_access(db, tripId, user)
-    trip_str = str(tripId)
+    with _trip_finance_transaction(db, tripId, user) as (cur, trip):
+        return _get_trip_budgets_in_tx(cur, str(tripId), trip["title"])
 
-    budget_rows = db.fetch_all(
+
+def _get_trip_budgets_in_tx(cur: Any, trip_id: str, trip_title: str) -> dict[str, Any]:
+    cur.execute(
         """
         SELECT category, limit_vnd, spent_vnd, alert_status
         FROM trip_budgets
         WHERE trip_id = %s::uuid
         """,
-        (trip_str,),
+        (trip_id,),
     )
-    item_rows = db.fetch_all(
+    budget_rows = cur.fetchall()
+    cur.execute(
         """
         SELECT bi.id::text AS id, bi.category, bi.title, bi.amount_vnd,
                bi.destination_id::text AS destination_id,
@@ -325,8 +377,9 @@ def get_trip_budgets(
         WHERE bi.trip_id = %s::uuid
         ORDER BY bi.spent_at DESC, bi.created_at DESC
         """,
-        (trip_str,),
+        (trip_id,),
     )
+    item_rows = cur.fetchall()
 
     limits_by_cat = {cat: 0 for cat in BUDGET_CATEGORIES}
     spent_by_cat = {cat: 0 for cat in BUDGET_CATEGORIES}
@@ -341,8 +394,8 @@ def get_trip_budgets(
 
     summary = summarize_budget(limits_by_cat, spent_by_cat)
     return {
-        "trip_id": trip_str,
-        "trip_title": trip["title"],
+        "trip_id": trip_id,
+        "trip_title": trip_title,
         **summary,
         "items": item_rows,
     }
@@ -357,60 +410,57 @@ def add_budget_item(
 ) -> dict[str, Any]:
     """Record a trip expense item (VND) and atomically recompute category alert_status."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
     trip_str = str(tripId)
 
-    ref_dest = None
-    if body.destination_id:
-        ref_dest = db.fetch_one(
-            """
-            SELECT id::text AS id, canonical_name, estimated_ticket_price_vnd
-            FROM destinations
-            WHERE id = %s::uuid
-            """,
-            (str(body.destination_id),),
-        )
-        if not ref_dest:
-            raise ProblemException(
-                status=404,
-                title="Destination Not Found",
-                error_code="DESTINATION_NOT_FOUND",
-                detail=f"Gold destination {body.destination_id} was not found.",
-            )
-
     item_id = str(uuid.uuid4())
-    with db.connection() as conn:
-        with conn.cursor() as cur:
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        ref_dest = None
+        if body.destination_id:
             cur.execute(
                 """
-                INSERT INTO budget_items (id, trip_id, user_id, category, title, amount_vnd, destination_id, note)
-                VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s::uuid, %s)
-                RETURNING id::text AS id, trip_id::text AS trip_id, category, title, amount_vnd,
-                          destination_id::text AS destination_id, note, spent_at, created_at
+                SELECT id::text AS id, canonical_name, estimated_ticket_price_vnd
+                FROM destinations
+                WHERE id = %s::uuid
                 """,
-                (
-                    item_id,
-                    trip_str,
-                    user.user_id,
-                    body.category,
-                    body.title,
-                    body.amount_vnd,
-                    str(body.destination_id) if body.destination_id else None,
-                    body.note,
-                ),
+                (str(body.destination_id),),
             )
-            created_item = cur.fetchone()
-            _recompute_category_budget_in_tx(cur, trip_str, body.category)
-            cur.execute(
-                """
-                SELECT category, limit_vnd, spent_vnd, alert_status
-                FROM trip_budgets
-                WHERE trip_id = %s::uuid AND category = %s
-                """,
-                (trip_str, body.category),
-            )
-            budget_state = cur.fetchone()
-            conn.commit()
+            ref_dest = cur.fetchone()
+            if not ref_dest:
+                raise ProblemException(
+                    status=404,
+                    title="Destination Not Found",
+                    error_code="DESTINATION_NOT_FOUND",
+                    detail=f"Gold destination {body.destination_id} was not found.",
+                )
+        cur.execute(
+            """
+            INSERT INTO budget_items (id, trip_id, user_id, category, title, amount_vnd, destination_id, note)
+            VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s::uuid, %s)
+            RETURNING id::text AS id, trip_id::text AS trip_id, category, title, amount_vnd,
+                      destination_id::text AS destination_id, note, spent_at, created_at
+            """,
+            (
+                item_id,
+                trip_str,
+                user.user_id,
+                body.category,
+                body.title,
+                body.amount_vnd,
+                str(body.destination_id) if body.destination_id else None,
+                body.note,
+            ),
+        )
+        created_item = cur.fetchone()
+        _recompute_category_budget_in_tx(cur, trip_str, body.category)
+        cur.execute(
+            """
+            SELECT category, limit_vnd, spent_vnd, alert_status
+            FROM trip_budgets
+            WHERE trip_id = %s::uuid AND category = %s
+            """,
+            (trip_str, body.category),
+        )
+        budget_state = cur.fetchone()
 
     return {
         "item": created_item,
@@ -428,29 +478,26 @@ def delete_budget_item(
 ) -> Response:
     """Delete an expense item and atomically recompute category budget status."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
     trip_str = str(tripId)
 
-    with db.connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                DELETE FROM budget_items
-                WHERE id = %s::uuid AND trip_id = %s::uuid
-                RETURNING category
-                """,
-                (str(itemId), trip_str),
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        cur.execute(
+            """
+            DELETE FROM budget_items
+            WHERE id = %s::uuid AND trip_id = %s::uuid
+            RETURNING category
+            """,
+            (str(itemId), trip_str),
+        )
+        deleted = cur.fetchone()
+        if not deleted:
+            raise ProblemException(
+                status=404,
+                title="Budget Item Not Found",
+                error_code="BUDGET_ITEM_NOT_FOUND",
+                detail=f"Budget item {itemId} was not found in trip {tripId}.",
             )
-            deleted = cur.fetchone()
-            if not deleted:
-                raise ProblemException(
-                    status=404,
-                    title="Budget Item Not Found",
-                    error_code="BUDGET_ITEM_NOT_FOUND",
-                    detail=f"Budget item {itemId} was not found in trip {tripId}.",
-                )
-            _recompute_category_budget_in_tx(cur, trip_str, deleted["category"])
-            conn.commit()
+        _recompute_category_budget_in_tx(cur, trip_str, deleted["category"])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -496,18 +543,19 @@ def add_group_member(
 ) -> dict[str, Any]:
     """Add a participant to a trip group for M8 shared expense splitting."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
 
     member_id = str(uuid.uuid4())
-    row = db.execute_returning(
-        """
-        INSERT INTO trip_group_members (id, trip_id, user_id, display_name)
-        VALUES (%s::uuid, %s::uuid, %s::uuid, %s)
-        RETURNING id::text AS id, trip_id::text AS trip_id, user_id::text AS user_id,
-                  display_name, is_active, created_at
-        """,
-        (member_id, str(tripId), str(body.user_id) if body.user_id else None, body.display_name),
-    )
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        cur.execute(
+            """
+            INSERT INTO trip_group_members (id, trip_id, user_id, display_name)
+            VALUES (%s::uuid, %s::uuid, %s::uuid, %s)
+            RETURNING id::text AS id, trip_id::text AS trip_id, user_id::text AS user_id,
+                      display_name, is_active, created_at
+            """,
+            (member_id, str(tripId), str(body.user_id) if body.user_id else None, body.display_name),
+        )
+        row = cur.fetchone()
     return row or {"id": member_id}
 
 
@@ -519,18 +567,19 @@ def list_group_members(
 ) -> dict[str, Any]:
     """List active M8 group members for a trip."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
 
-    rows = db.fetch_all(
-        """
-        SELECT id::text AS id, trip_id::text AS trip_id, user_id::text AS user_id,
-               display_name, is_active, created_at
-        FROM trip_group_members
-        WHERE trip_id = %s::uuid AND is_active = TRUE
-        ORDER BY created_at ASC, id ASC
-        """,
-        (str(tripId),),
-    )
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        cur.execute(
+            """
+            SELECT id::text AS id, trip_id::text AS trip_id, user_id::text AS user_id,
+                   display_name, is_active, created_at
+            FROM trip_group_members
+            WHERE trip_id = %s::uuid AND is_active = TRUE
+            ORDER BY created_at ASC, id ASC
+            """,
+            (str(tripId),),
+        )
+        rows = cur.fetchall()
     return {"items": rows}
 
 
@@ -543,97 +592,94 @@ def create_group_expense(
 ) -> dict[str, Any]:
     """Record an M8 group expense (EQUAL or CUSTOM VND split) and recompute Zero-Sum settlements."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
     trip_str = str(tripId)
 
-    members = db.fetch_all(
-        """
-        SELECT id::text AS id, display_name
-        FROM trip_group_members
-        WHERE trip_id = %s::uuid AND is_active = TRUE
-        ORDER BY created_at ASC, id ASC
-        """,
-        (trip_str,),
-    )
-    active_member_ids = [m["id"] for m in members]
-    active_set = set(active_member_ids)
-    payer_str = str(body.payer_member_id)
-
-    if payer_str not in active_set:
-        raise ProblemException(
-            status=400,
-            title="Invalid Payer Member",
-            error_code="INVALID_PAYER_MEMBER",
-            detail="payer_member_id must belong to an active member of this trip.",
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        cur.execute(
+            """
+            SELECT id::text AS id, display_name
+            FROM trip_group_members
+            WHERE trip_id = %s::uuid AND is_active = TRUE
+            ORDER BY created_at ASC, id ASC
+            """,
+            (trip_str,),
         )
+        active_member_ids = [m["id"] for m in cur.fetchall()]
+        active_set = set(active_member_ids)
+        payer_str = str(body.payer_member_id)
 
-    if body.split_mode == "EQUAL":
-        if body.participant_member_ids:
-            participants = [str(mid) for mid in body.participant_member_ids]
-            invalid = [mid for mid in participants if mid not in active_set]
-            if invalid:
-                raise ProblemException(
-                    status=400,
-                    title="Invalid Participant Member",
-                    error_code="INVALID_PARTICIPANT_MEMBER",
-                    detail=f"Participants not in trip group: {invalid}",
-                )
-        else:
-            participants = active_member_ids
-        splits_map = split_equal_vnd(body.amount_vnd, participants, payer_str)
-    else:
-        if not body.custom_splits:
+        if payer_str not in active_set:
             raise ProblemException(
                 status=400,
-                title="Missing Custom Splits",
-                error_code="MISSING_EXPENSE_SPLITS",
-                detail="custom_splits is required when split_mode is CUSTOM.",
+                title="Invalid Payer Member",
+                error_code="INVALID_PAYER_MEMBER",
+                detail="payer_member_id must belong to an active member of this trip.",
             )
-        raw_splits: dict[str, int] = {}
-        for entry in body.custom_splits:
-            mid = str(entry.member_id)
-            if mid not in active_set:
-                raise ProblemException(
-                    status=400,
-                    title="Invalid Participant Member",
-                    error_code="INVALID_PARTICIPANT_MEMBER",
-                    detail=f"Split member {mid} is not an active member of this trip.",
-                )
-            if mid in raw_splits:
-                raise ProblemException(
-                    status=400,
-                    title="Duplicate Split Member",
-                    error_code="DUPLICATE_SPLIT_MEMBER",
-                    detail=f"Member {mid} appears multiple times in custom_splits.",
-                )
-            raw_splits[mid] = entry.amount_vnd
-        splits_map = validate_custom_splits(body.amount_vnd, raw_splits)
 
-    expense_id = str(uuid.uuid4())
-    with db.connection() as conn:
-        with conn.cursor() as cur:
+        if body.split_mode == "EQUAL":
+            if body.participant_member_ids:
+                participants = [str(mid) for mid in body.participant_member_ids]
+                invalid = [mid for mid in participants if mid not in active_set]
+                if invalid:
+                    raise ProblemException(
+                        status=400,
+                        title="Invalid Participant Member",
+                        error_code="INVALID_PARTICIPANT_MEMBER",
+                        detail=f"Participants not in trip group: {invalid}",
+                    )
+            else:
+                participants = active_member_ids
+            splits_map = split_equal_vnd(body.amount_vnd, participants, payer_str)
+        else:
+            if not body.custom_splits:
+                raise ProblemException(
+                    status=400,
+                    title="Missing Custom Splits",
+                    error_code="MISSING_EXPENSE_SPLITS",
+                    detail="custom_splits is required when split_mode is CUSTOM.",
+                )
+            raw_splits: dict[str, int] = {}
+            for entry in body.custom_splits:
+                mid = str(entry.member_id)
+                if mid not in active_set:
+                    raise ProblemException(
+                        status=400,
+                        title="Invalid Participant Member",
+                        error_code="INVALID_PARTICIPANT_MEMBER",
+                        detail=f"Split member {mid} is not an active member of this trip.",
+                    )
+                if mid in raw_splits:
+                    raise ProblemException(
+                        status=400,
+                        title="Duplicate Split Member",
+                        error_code="DUPLICATE_SPLIT_MEMBER",
+                        detail=f"Member {mid} appears multiple times in custom_splits.",
+                    )
+                raw_splits[mid] = entry.amount_vnd
+            splits_map = validate_custom_splits(body.amount_vnd, raw_splits)
+
+        expense_id = str(uuid.uuid4())
+        cur.execute(
+            """
+            INSERT INTO trip_group_expenses (id, trip_id, payer_member_id, title, amount_vnd, split_mode, created_by)
+            VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s::uuid)
+            RETURNING id::text AS id, trip_id::text AS trip_id, payer_member_id::text AS payer_member_id,
+                      title, amount_vnd, split_mode, created_at
+            """,
+            (expense_id, trip_str, payer_str, body.title, body.amount_vnd, body.split_mode, user.user_id),
+        )
+        created_expense = cur.fetchone()
+
+        for mid, share_vnd in splits_map.items():
             cur.execute(
                 """
-                INSERT INTO trip_group_expenses (id, trip_id, payer_member_id, title, amount_vnd, split_mode, created_by)
-                VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s::uuid)
-                RETURNING id::text AS id, trip_id::text AS trip_id, payer_member_id::text AS payer_member_id,
-                          title, amount_vnd, split_mode, created_at
+                INSERT INTO trip_expense_splits (expense_id, member_id, amount_vnd)
+                VALUES (%s::uuid, %s::uuid, %s)
                 """,
-                (expense_id, trip_str, payer_str, body.title, body.amount_vnd, body.split_mode, user.user_id),
+                (expense_id, mid, share_vnd),
             )
-            created_expense = cur.fetchone()
 
-            for mid, share_vnd in splits_map.items():
-                cur.execute(
-                    """
-                    INSERT INTO trip_expense_splits (expense_id, member_id, amount_vnd)
-                    VALUES (%s::uuid, %s::uuid, %s)
-                    """,
-                    (expense_id, mid, share_vnd),
-                )
-
-            balances, settlements = _recompute_settlements_in_tx(cur, trip_str)
-            conn.commit()
+        balances, settlements = _recompute_settlements_in_tx(cur, trip_str)
 
     return {
         "expense": created_expense,
@@ -649,74 +695,12 @@ def get_trip_settlements(
     request: Request,
     user: AuthContext = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Return M8 member net balances (sum == 0 VND) and minimal settlement transfers (<= N - 1)."""
+    """Return net balances, paid history, and at most N−1 open transfers."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
     trip_str = str(tripId)
 
-    members = db.fetch_all(
-        """
-        SELECT id::text AS id, display_name
-        FROM trip_group_members
-        WHERE trip_id = %s::uuid AND is_active = TRUE
-        ORDER BY created_at ASC, id ASC
-        """,
-        (trip_str,),
-    )
-    expenses = db.fetch_all(
-        """
-        SELECT id::text AS id, payer_member_id::text AS payer_member_id, title, amount_vnd, split_mode, created_at
-        FROM trip_group_expenses
-        WHERE trip_id = %s::uuid
-        ORDER BY created_at ASC, id ASC
-        """,
-        (trip_str,),
-    )
-    split_rows = db.fetch_all(
-        """
-        SELECT s.expense_id::text AS expense_id, s.member_id::text AS member_id, s.amount_vnd
-        FROM trip_expense_splits s
-        JOIN trip_group_expenses e ON e.id = s.expense_id
-        WHERE e.trip_id = %s::uuid
-        """,
-        (trip_str,),
-    )
-    persisted_settlements = db.fetch_all(
-        """
-        SELECT st.id::text AS id,
-               st.debtor_member_id::text AS debtor_member_id,
-               dm.display_name AS debtor_name,
-               st.creditor_member_id::text AS creditor_member_id,
-               cm.display_name AS creditor_name,
-               st.amount_vnd,
-               st.is_settled,
-               st.settled_at
-        FROM trip_settlements st
-        JOIN trip_group_members dm ON dm.id = st.debtor_member_id
-        JOIN trip_group_members cm ON cm.id = st.creditor_member_id
-        WHERE st.trip_id = %s::uuid
-        ORDER BY st.amount_vnd DESC, st.id ASC
-        """,
-        (trip_str,),
-    )
-
-    splits_by_exp: dict[str, dict[str, int]] = {}
-    for row in split_rows:
-        splits_by_exp.setdefault(row["expense_id"], {})[row["member_id"]] = int(row["amount_vnd"])
-
-    member_ids = [m["id"] for m in members]
-    member_names = {m["id"]: m["display_name"] for m in members}
-    balances, _ = compute_zero_sum_settlements(
-        member_ids,
-        [
-            {
-                "payer_member_id": e["payer_member_id"],
-                "amount_vnd": int(e["amount_vnd"]),
-                "splits": splits_by_exp.get(e["id"], {}),
-            }
-            for e in expenses
-        ],
-    )
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        members, expenses, persisted_settlements, balances, _ = _load_settlement_state(cur, trip_str)
 
     return {
         "trip_id": trip_str,
@@ -724,14 +708,15 @@ def get_trip_settlements(
         "non_ota_notice": "Tripmind records debt settlement status only and never collects or transfers money.",
         "member_count": len(members),
         "transfer_count": len(persisted_settlements),
+        "open_transfer_count": sum(not row["is_settled"] for row in persisted_settlements),
         "zero_sum_balance_vnd": sum(balances.values()),
         "member_balances": [
             {
-                "member_id": mid,
-                "display_name": member_names[mid],
-                "net_balance_vnd": balances[mid],
+                "member_id": member["id"],
+                "display_name": member["display_name"],
+                "net_balance_vnd": balances[member["id"]],
             }
-            for mid in member_ids
+            for member in members
         ],
         "settlements": persisted_settlements,
         "expenses": expenses,
@@ -746,28 +731,36 @@ def update_settlement_status(
     request: Request,
     user: AuthContext = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Mark a settlement transfer as settled/unsettled (Non-OTA status tracking only)."""
+    """Update settlement status and report supersession if reopening removes the transfer."""
     db = request.app.state.db
-    _require_trip_access(db, tripId, user)
+    trip_str = str(tripId)
 
-    row = db.execute_returning(
-        """
-        UPDATE trip_settlements
-        SET is_settled = %s,
-            settled_at = CASE WHEN %s THEN NOW() ELSE NULL END
-        WHERE id = %s::uuid AND trip_id = %s::uuid
-        RETURNING id::text AS id, trip_id::text AS trip_id,
-                  debtor_member_id::text AS debtor_member_id,
-                  creditor_member_id::text AS creditor_member_id,
-                  amount_vnd, is_settled, settled_at
-        """,
-        (body.is_settled, body.is_settled, str(settlementId), str(tripId)),
-    )
-    if not row:
-        raise ProblemException(
-            status=404,
-            title="Settlement Not Found",
-            error_code="SETTLEMENT_NOT_FOUND",
-            detail=f"Settlement {settlementId} was not found in trip {tripId}.",
+    with _trip_finance_transaction(db, tripId, user) as (cur, _):
+        cur.execute(
+            """
+            UPDATE trip_settlements
+            SET is_settled = %s,
+                settled_at = CASE WHEN %s THEN COALESCE(settled_at, NOW()) ELSE NULL END
+            WHERE id = %s::uuid AND trip_id = %s::uuid
+            RETURNING id::text AS id, trip_id::text AS trip_id,
+                      debtor_member_id::text AS debtor_member_id,
+                      creditor_member_id::text AS creditor_member_id,
+                      amount_vnd, is_settled, settled_at
+            """,
+            (body.is_settled, body.is_settled, str(settlementId), trip_str),
         )
+        row = cur.fetchone()
+        if not row:
+            raise ProblemException(
+                status=404,
+                title="Settlement Not Found",
+                error_code="SETTLEMENT_NOT_FOUND",
+                detail=f"Settlement {settlementId} was not found in trip {tripId}.",
+            )
+        if not body.is_settled:
+            _, open_transfers = _recompute_settlements_in_tx(cur, trip_str, reopened=row)
+            for transfer in open_transfers:
+                if transfer["id"] == row["id"]:
+                    return {**transfer, "trip_id": trip_str}
+            return {"trip_id": trip_str, "superseded_settlement_id": row["id"]}
     return row

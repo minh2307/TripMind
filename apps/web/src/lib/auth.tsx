@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, getStoredToken } from "@/lib/api";
 
 export interface AuthUser {
   id: string;
@@ -30,7 +30,7 @@ interface AuthContextValue {
     display_name: string;
     role: "TRAVELER" | "TOUR_GUIDE";
   }) => Promise<AuthUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
 }
 
@@ -56,12 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refreshMe = useCallback(async (overrideToken?: string | null) => {
-    const activeToken =
-      overrideToken !== undefined
-        ? overrideToken
-        : typeof window !== "undefined"
-        ? window.localStorage.getItem("tripmind_token")
-        : null;
+    const activeToken = overrideToken === undefined ? getStoredToken() : overrideToken;
 
     if (!activeToken) {
       setToken(null);
@@ -72,14 +67,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const me = await apiFetch<AuthUser>("/api/v1/auth/me", { token: activeToken });
+      if (getStoredToken() !== activeToken) return;
       setToken(activeToken);
       setUser(me);
-    } catch {
-      if (typeof window !== "undefined") {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && getStoredToken() === activeToken) {
         window.localStorage.removeItem("tripmind_token");
+        setToken(null);
+        setUser(null);
       }
-      setToken(null);
-      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -125,12 +121,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const logout = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("tripmind_token");
+  const logout = useCallback(async () => {
+    const activeToken = getStoredToken();
+    if (activeToken) {
+      try {
+        await apiFetch<void>("/api/v1/auth/logout", { method: "POST", token: activeToken });
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      }
     }
-    setToken(null);
-    setUser(null);
+    if (getStoredToken() === activeToken) {
+      window.localStorage.removeItem("tripmind_token");
+      setToken(null);
+      setUser(null);
+    }
   }, []);
 
   return (

@@ -16,8 +16,7 @@ if str(ROOT) not in sys.path:
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
-from app.core.config import get_settings
-from app.core.security import create_access_token
+from auth_helpers import FakeSecurityRedis, issue_test_token
 from app.main import create_app
 from app.modules.rag.service import build_grounded_rag_answer, embed_text_384
 
@@ -92,12 +91,13 @@ def test_rag_api_pii_redaction_spend_cap_and_quarantine_resolve_rbac() -> None:
             return 1
 
     app = create_app()
+    app.state.redis = FakeSecurityRedis()
     fake_db = _FakeDB(spend_usd=0.0)
     app.state.db = fake_db
     client = TestClient(app)
 
-    user_token = create_access_token(user_id=str(uuid.uuid4()), role="TRAVELER", settings=get_settings())
-    admin_token = create_access_token(user_id=str(uuid.uuid4()), role="DATA_ADMIN", settings=get_settings())
+    user_token = issue_test_token(app, str(uuid.uuid4()), "TRAVELER")
+    admin_token = issue_test_token(app, str(uuid.uuid4()), "DATA_ADMIN")
 
     # PII must be redacted from question_redacted
     resp = client.post(
@@ -112,7 +112,7 @@ def test_rag_api_pii_redaction_spend_cap_and_quarantine_resolve_rbac() -> None:
     assert body["grounded"] is True
 
     # Spend cap exceeded returns 429
-    app.state.db = _FakeDB(spend_usd=100.0)
+    fake_db.spend_usd = 100.0
     cap_resp = client.post(
         "/api/v1/ai/knowledge-query",
         headers={"Authorization": f"Bearer {user_token}"},

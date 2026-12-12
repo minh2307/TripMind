@@ -17,8 +17,7 @@ if str(ROOT) not in sys.path:
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
-from app.core.config import get_settings
-from app.core.security import create_access_token
+from auth_helpers import FakeSecurityRedis, issue_test_token
 from app.main import create_app
 from app.modules.guide_affiliate.service import (
     build_affiliate_redirect_url,
@@ -136,12 +135,13 @@ def test_affiliate_redirect_emits_schema_valid_kafka_event_and_blocks_self_click
             return True
 
     app = create_app()
+    app.state.redis = FakeSecurityRedis()
     app.state.db = _FakeDB()
     fake_kafka = _FakeKafka()
     app.state.kafka = fake_kafka
     client = TestClient(app)
 
-    guide_token = create_access_token(user_id=guide_id, role="TOUR_GUIDE", settings=get_settings())
+    guide_token = issue_test_token(app, guide_id, "TOUR_GUIDE")
     resp = client.get(
         f"/api/v1/affiliate/redirect?partner_id={partner_id}&creator_guide_id={guide_id}",
         headers={"Authorization": f"Bearer {guide_token}"},
