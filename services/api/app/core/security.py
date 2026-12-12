@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
+import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from json import JSONDecodeError
 from typing import Any
 
 import bcrypt
 import jwt
 from fastapi import Depends, Header, Request
+from redis.exceptions import RedisError
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
@@ -25,6 +30,7 @@ class AuthContext:
     role: str | None = None
     client_id: str | None = None
     tier: str | None = None
+    session_id: str | None = None
 
 
 def hash_password(password: str) -> str:
@@ -56,7 +62,7 @@ def create_access_token(
     settings: Settings,
     expires_minutes: int | None = None,
 ) -> str:
-    """Create signed JWT access token without embedding PII such as email."""
+    """Sign access claims. A token only works after its session is registered."""
     now = datetime.now(timezone.utc)
     exp = now + timedelta(minutes=expires_minutes or settings.jwt_expire_minutes)
     payload = {
@@ -64,6 +70,7 @@ def create_access_token(
         "role": role,
         "iat": int(now.timestamp()),
         "exp": int(exp.timestamp()),
+        "jti": str(uuid.uuid4()),
         "type": "access",
     }
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
@@ -72,35 +79,108 @@ def create_access_token(
 def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
     """Decode and validate a JWT access token."""
     try:
-        return jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
-    except jwt.PyJWTError as exc:
+        claims = jwt.decode(
+            token,
+            settings.jwt_secret_key,
+            algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "role", "jti", "type", "iat", "exp"]},
+        )
+        uuid.UUID(claims["sub"])
+        uuid.UUID(claims["jti"])
+        if claims["type"] == "access" and isinstance(claims["role"], str) and claims["role"]:
+            return claims
+    except (jwt.PyJWTError, TypeError, ValueError, AttributeError):
+        pass
+    raise ProblemException(
+        status=401,
+        title="Unauthorized",
+        error_code="INVALID_TOKEN",
+        detail="Invalid or expired bearer token.",
+    )
+
+
+@contextmanager
+def _security_redis(redis_store: Any):
+    try:
+        if redis_store is None:
+            raise RedisError
+        yield redis_store
+    except (RedisError, JSONDecodeError):
         raise ProblemException(
-            status=401,
-            title="Unauthorized",
-            error_code="INVALID_TOKEN",
-            detail=f"Invalid or expired bearer token: {exc}",
-        ) from exc
+            status=503,
+            title="Service Unavailable",
+            error_code="SECURITY_STORE_UNAVAILABLE",
+            detail="Session and rate limit checks are temporarily unavailable.",
+        ) from None
+
+
+def issue_access_token(user_id: str, role: str, settings: Settings, redis_store: Any) -> str:
+    """Create and persist a session before returning a usable access token."""
+    token = create_access_token(user_id, role, settings)
+    claims = decode_access_token(token, settings)
+    with _security_redis(redis_store) as store:
+        store.set_json(
+            f"auth:session:{claims['jti']}",
+            {"user_id": user_id, "role": role},
+            ttl_seconds=claims["exp"] - claims["iat"],
+        )
+    return token
+
+
+def revoke_session(redis_store: Any, session_id: str) -> None:
+    """Invalidate the session immediately for subsequent requests."""
+    with _security_redis(redis_store) as store:
+        store.delete(f"auth:session:{session_id}")
+
+
+def _bearer_token(authorization: str | None) -> str | None:
+    scheme, _, token = (authorization or "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else None
+
+
+def _resolve_bearer(request: Request, token: str, settings: Settings) -> AuthContext:
+    if user := getattr(request.state, "bearer_user", None):
+        return user
+
+    claims = decode_access_token(token, settings)
+    user_id, role, session_id = claims["sub"], claims["role"], claims["jti"]
+    redis_store = getattr(request.app.state, "redis", None)
+    with _security_redis(redis_store) as store:
+        session = store.get_json(f"auth:session:{session_id}")
+    if session == {"user_id": user_id, "role": role}:
+        row = request.app.state.db.fetch_one(
+            "SELECT system_role, status FROM users WHERE id = %s::uuid",
+            (user_id,),
+        )
+        if row and row["status"] == "ACTIVE" and row["system_role"] == role:
+            user = AuthContext(actor_type="USER", user_id=user_id, role=row["system_role"], session_id=session_id)
+            request.state.bearer_user = user
+            return user
+        revoke_session(redis_store, session_id)
+
+    raise ProblemException(
+        status=401,
+        title="Unauthorized",
+        error_code="INACTIVE_SESSION",
+        detail="The session is no longer active. Sign in again.",
+    )
 
 
 def get_current_user(
+    request: Request,
     authorization: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
 ) -> AuthContext:
     """Require valid Bearer JWT token."""
-    if not authorization or not authorization.startswith("Bearer "):
+    token = _bearer_token(authorization)
+    if token is None:
         raise ProblemException(
             status=401,
             title="Unauthorized",
             error_code="MISSING_BEARER_TOKEN",
             detail="Authorization Bearer token is required.",
         )
-    token = authorization.split(" ", 1)[1].strip()
-    claims = decode_access_token(token, settings)
-    return AuthContext(
-        actor_type="USER",
-        user_id=str(claims["sub"]),
-        role=str(claims.get("role", "DEMO_USER")),
-    )
+    return _resolve_bearer(request, token, settings)
 
 
 def require_admin(user: AuthContext = Depends(get_current_user)) -> AuthContext:
@@ -128,34 +208,68 @@ def require_tour_guide(user: AuthContext = Depends(get_current_user)) -> AuthCon
 
 
 def get_optional_user(
+    request: Request,
     authorization: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
 ) -> AuthContext | None:
     """Resolve Bearer JWT if provided, otherwise return None for anonymous callers."""
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization.split(" ", 1)[1].strip()
-    claims = decode_access_token(token, settings)
-    return AuthContext(
-        actor_type="USER",
-        user_id=str(claims["sub"]),
-        role=str(claims.get("role", "TRAVELER")),
-    )
+    token = _bearer_token(authorization)
+    return None if token is None else _resolve_bearer(request, token, settings)
 
 
-def _check_rate_limit(redis_store: Any, key_hash: str, limit_rpm: int) -> None:
-    """Enforce per-minute B2B sliding-window rate limit in Redis."""
-    if redis_store is None:
-        return
-    rl_key = f"b2b:ratelimit:{key_hash}"
-    current_count = redis_store.sliding_window_incr(rl_key, window_seconds=60)
-    if current_count > limit_rpm:
+def _check_rate_limit(count: int, limit_rpm: int) -> None:
+    if count > limit_rpm:
         raise ProblemException(
             status=429,
             title="Too Many Requests",
             error_code="RATE_LIMIT_EXCEEDED",
-            detail=f"API key rate limit ({limit_rpm} req/min) exceeded.",
+            detail=f"Rate limit ({limit_rpm} requests per minute) exceeded.",
         )
+
+
+def enforce_api_rate_limit(request: Request, settings: Settings) -> None:
+    """Apply IP or authenticated actor budgets before processing an API request."""
+    path = request.url.path
+    if request.method == "OPTIONS" or not path.startswith("/api/v1/"):
+        return
+
+    peer = request.client.host if request.client else ""
+    peer_hash = hmac.new(settings.jwt_secret_key.encode(), peer.encode(), hashlib.sha256).hexdigest()
+    redis_store = getattr(request.app.state, "redis", None)
+
+    def limit(policy: str, actor: str, requests_per_minute: int) -> None:
+        with _security_redis(redis_store) as store:
+            count = store.incr_with_ttl(f"auth:ratelimit:{policy}:{actor}", ttl_seconds=60)
+        _check_rate_limit(count, requests_per_minute)
+
+    if request.method == "POST":
+        if path == "/api/v1/auth/login":
+            limit("login", peer_hash, settings.login_rate_limit_rpm)
+            return
+        if path == "/api/v1/auth/register":
+            limit("signup", peer_hash, settings.signup_rate_limit_rpm)
+            return
+        if path.startswith("/api/v1/destinations/") and path.endswith("/feedback"):
+            limit("feedback", peer_hash, settings.feedback_rate_limit_rpm)
+
+    authorization = request.headers.get("Authorization")
+    if (token := _bearer_token(authorization)) is not None:
+        try:
+            user = _resolve_bearer(request, token, settings)
+        except ProblemException as exc:
+            if exc.status == 401:
+                limit("public", peer_hash, settings.public_rate_limit_rpm)
+            raise
+        limit("bearer", str(user.user_id), settings.bearer_rate_limit_rpm)
+    elif x_api_key := request.headers.get("X-API-Key"):
+        try:
+            resolve_caller_context(request, authorization, x_api_key, settings)
+        except ProblemException as exc:
+            if exc.status == 401:
+                limit("public", peer_hash, settings.public_rate_limit_rpm)
+            raise
+    else:
+        limit("public", peer_hash, settings.public_rate_limit_rpm)
 
 
 def resolve_caller_context(
@@ -165,40 +279,32 @@ def resolve_caller_context(
     settings: Settings = Depends(get_settings),
 ) -> AuthContext:
     """Allow Public, Bearer JWT, or active X-API-Key (with Redis rate limiting)."""
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ", 1)[1].strip()
-        claims = decode_access_token(token, settings)
-        return AuthContext(
-            actor_type="USER",
-            user_id=str(claims["sub"]),
-            role=str(claims.get("role", "DEMO_USER")),
-        )
+    if (token := _bearer_token(authorization)) is not None:
+        return _resolve_bearer(request, token, settings)
 
     if x_api_key:
-        key_hash = hash_api_key(x_api_key.strip())
-        redis_store = getattr(request.app.state, "redis", None)
-        db = getattr(request.app.state, "db", None)
+        if ctx := getattr(request.state, "b2b_caller", None):
+            return ctx
+        return _resolve_api_key(request, x_api_key)
 
-        client = redis_store.get_json(f"b2b:apikey:{key_hash}") if redis_store else None
-        if client is None and db is not None:
-            client = db.fetch_one(
+    return AuthContext(actor_type="PUBLIC")
+
+
+def _resolve_api_key(request: Request, api_key: str) -> AuthContext:
+    key_hash = hash_api_key(api_key.strip())
+    cache_key = f"b2b:apikey:{key_hash}"
+    with _security_redis(getattr(request.app.state, "redis", None)) as store:
+        client = store.get_json(cache_key)
+        if client is None:
+            client = request.app.state.db.fetch_one(
                 """
-                SELECT id::text AS id, client_name, tier, rate_limit_rpm, is_active, revoked_at
-                FROM api_clients
-                WHERE key_hash = %s
+                SELECT id::text AS id, tier, rate_limit_rpm, is_active, revoked_at
+                FROM api_clients WHERE key_hash = %s
                 """,
                 (key_hash,),
             )
-            if client and client.get("is_active") and client.get("revoked_at") is None and redis_store:
-                redis_store.set_json(
-                    f"b2b:apikey:{key_hash}",
-                    {
-                        "id": client["id"],
-                        "tier": client["tier"],
-                        "rate_limit_rpm": int(client["rate_limit_rpm"]),
-                    },
-                    ttl_seconds=300,
-                )
+            if client and client.get("is_active") and client.get("revoked_at") is None:
+                store.set_json(cache_key, client, ttl_seconds=300)
 
         if not client or client.get("revoked_at") is not None or client.get("is_active") is False:
             raise ProblemException(
@@ -207,15 +313,11 @@ def resolve_caller_context(
                 error_code="INVALID_OR_REVOKED_API_KEY",
                 detail="Provided X-API-Key is invalid or has been revoked.",
             )
-
-        _check_rate_limit(redis_store, key_hash, int(client["rate_limit_rpm"]))
-        return AuthContext(
-            actor_type="B2B_CLIENT",
-            client_id=str(client["id"]),
-            tier=str(client["tier"]),
-        )
-
-    return AuthContext(actor_type="PUBLIC")
+        count = store.sliding_window_incr(f"b2b:ratelimit:{key_hash}", window_seconds=60)
+    _check_rate_limit(count, int(client["rate_limit_rpm"]))
+    ctx = AuthContext(actor_type="B2B_CLIENT", client_id=str(client["id"]), tier=str(client["tier"]))
+    request.state.b2b_caller = ctx
+    return ctx
 
 
 def require_authenticated_or_b2b(

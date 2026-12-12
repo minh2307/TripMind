@@ -89,13 +89,13 @@ export function PoiMap({
       el.textContent = p.order ? String(p.order) : "•";
       el.onclick = () => onSelect?.(p.id);
 
+      const label = document.createElement("div");
+      label.className = "text-[12px] font-semibold text-brand-ink";
+      label.textContent = p.label;
+
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat([p.longitude, p.latitude])
-        .setPopup(
-          new maplibregl.Popup({ offset: 16 }).setHTML(
-            `<div style="font-size:12px;font-weight:600;color:#0F172A">${p.label}</div>`
-          )
-        )
+        .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(label))
         .addTo(map);
       markersRef.current.push(marker);
     });

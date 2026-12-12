@@ -16,8 +16,8 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 from app.core.pii import normalize_vi_text, redact_pii_text, strip_pii_keys
-from app.core.security import create_access_token, hash_api_key
-from app.core.config import get_settings
+from app.core.security import hash_api_key
+from auth_helpers import FakeSecurityRedis, issue_test_token
 from app.main import create_app
 from pipelines.tripmind_de.contracts import BreakingSchemaError, validate_bronze_schema_compatibility
 from pipelines.tripmind_de.text_utils import haversine_meters, name_similarity
@@ -31,6 +31,8 @@ class _FakeDB:
         return True
 
     def fetch_one(self, sql: str, params: tuple = ()):
+        if "FROM demo_trips" in sql:
+            return {"owner_user_id": self.owner}
         if "COUNT(*)::int AS cnt FROM demo_itinerary_drafts" in sql:
             return {"cnt": 2}
         if "SUM(estimated_cost_usd)" in sql:
@@ -132,8 +134,9 @@ def test_spatial_distance_and_breaking_schema() -> None:
 
 def test_api_health_feedback_pii_redaction_and_guards() -> None:
     app = create_app()
+    app.state.redis = FakeSecurityRedis()
     app.state.db = _FakeDB()
-    app.state.redis = _FakeRedis()
+    app.state.redis = FakeSecurityRedis()
     fake_kafka = _FakeKafka()
     app.state.kafka = fake_kafka
     app.state.iceberg = _FakeIceberg()
@@ -167,7 +170,9 @@ def test_api_health_feedback_pii_redaction_and_guards() -> None:
     assert share_resp.json()["error_code"] == "SHARE_LINK_EXPIRED_OR_REVOKED"
 
     # Demo AI draft cap (>2) returns 409 Conflict
-    token = create_access_token(user_id=str(uuid.uuid4()), role="DEMO_USER", settings=get_settings())
+    user_id = str(uuid.uuid4())
+    app.state.db.owner = user_id
+    token = issue_test_token(app, user_id, "DEMO_USER")
     plan_resp = client.post(
         "/api/v1/demo/agent/plan",
         headers={"Authorization": f"Bearer {token}"},

@@ -66,7 +66,7 @@ def split_equal_vnd(
     payer_id: str,
 ) -> dict[str, int]:
     """Split integer VND equally, assigning remainder units deterministically starting with payer (RSK-015)."""
-    if amount_vnd <= 0:
+    if type(amount_vnd) is not int or amount_vnd <= 0:
         raise ProblemException(
             status=400,
             title="Invalid Expense Amount",
@@ -103,7 +103,7 @@ def validate_custom_splits(
     splits: dict[str, int],
 ) -> dict[str, int]:
     """Validate custom VND splits sum to exactly 100% of expense amount_vnd."""
-    if amount_vnd <= 0:
+    if type(amount_vnd) is not int or amount_vnd <= 0:
         raise ProblemException(
             status=400,
             title="Invalid Expense Amount",
@@ -118,32 +118,40 @@ def validate_custom_splits(
             detail="Custom split mode requires at least one member split.",
         )
 
-    cleaned: dict[str, int] = {}
     for mid, share in splits.items():
-        if int(share) < 0:
+        if type(share) is not int:
+            raise ProblemException(
+                status=400,
+                title="Invalid Split Amount",
+                error_code="INVALID_SPLIT_AMOUNT",
+                detail=f"Split amount for member {mid} must be an integer.",
+            )
+        if share < 0:
             raise ProblemException(
                 status=400,
                 title="Negative Split Amount",
                 error_code="NEGATIVE_SPLIT_AMOUNT",
                 detail=f"Split amount for member {mid} cannot be negative.",
             )
-        cleaned[mid] = int(share)
 
-    if sum(cleaned.values()) != amount_vnd:
+    total = sum(splits.values())
+    if total != amount_vnd:
         raise ProblemException(
             status=400,
             title="Zero-Sum Split Mismatch",
             error_code="ZERO_SUM_SPLIT_MISMATCH",
-            detail=f"Custom splits sum ({sum(cleaned.values())} VND) must equal expense amount ({amount_vnd} VND).",
+            detail=f"Custom splits sum ({total} VND) must equal expense amount ({amount_vnd} VND).",
         )
-    return cleaned
+    return splits.copy()
 
 
 def compute_zero_sum_settlements(
     member_ids: list[str],
     expenses: list[dict[str, Any]],
+    *,
+    settled_transfers: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, int], list[dict[str, Any]]]:
-    """Compute exact Zero-Sum net balances (sum == 0) and minimal transfers (<= N - 1)."""
+    """Compute remaining zero-sum balances and at most N−1 open transfers."""
     balances: dict[str, int] = {mid: 0 for mid in member_ids}
 
     for exp in expenses:
@@ -160,6 +168,13 @@ def compute_zero_sum_settlements(
         balances[payer_id] = balances.get(payer_id, 0) + amount_vnd
         for mid, share in splits.items():
             balances[str(mid)] = balances.get(str(mid), 0) - int(share)
+
+    for transfer in settled_transfers or []:
+        debtor_id = transfer["debtor_member_id"]
+        creditor_id = transfer["creditor_member_id"]
+        amount_vnd = transfer["amount_vnd"]
+        balances[debtor_id] = balances.get(debtor_id, 0) + amount_vnd
+        balances[creditor_id] = balances.get(creditor_id, 0) - amount_vnd
 
     if sum(balances.values()) != 0:
         raise ProblemException(

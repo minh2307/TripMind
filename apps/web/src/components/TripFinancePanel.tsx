@@ -6,13 +6,21 @@ import { ApiError, apiFetch, formatVnd } from "@/lib/api";
 
 const CATEGORIES = ["ACCOMMODATION", "FOOD", "ACTIVITY", "TRANSPORT"] as const;
 
+const BUDGET_ALERT_STYLES = {
+  OK: { card: "border-outline-variant bg-surface", fill: "bg-primary" },
+  WARNING_80_PERCENT: { card: "border-yellow-300 bg-yellow-50", fill: "bg-yellow-500" },
+  BUDGET_EXCEEDED: { card: "border-error bg-error-container/50", fill: "bg-error" },
+} as const;
+
+type BudgetAlertStatus = keyof typeof BUDGET_ALERT_STYLES;
+
 interface CategoryBudget {
   category: string;
   limit_vnd: number;
   spent_vnd: number;
   remaining_vnd: number;
   utilization_pct: number;
-  alert_status: "OK" | "WARNING_80" | "EXCEEDED_100";
+  alert_status: BudgetAlertStatus;
 }
 
 interface BudgetSummary {
@@ -20,7 +28,7 @@ interface BudgetSummary {
   total_spent_vnd: number;
   total_remaining_vnd: number;
   overall_utilization_pct: number;
-  overall_alert_status: string;
+  overall_alert_status: BudgetAlertStatus;
   categories: CategoryBudget[];
 }
 
@@ -215,17 +223,14 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
         <form onSubmit={handleSaveLimits} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {
             const info = budgets?.categories?.find((c) => c.category === cat);
-            const alertColor =
-              info?.alert_status === "EXCEEDED_100"
-                ? "border-error bg-error-container/50"
-                : info?.alert_status === "WARNING_80"
-                ? "border-tertiary-fixed-dim bg-tertiary-fixed"
-                : "border-outline-variant bg-surface";
+            const status = info?.alert_status ?? "OK";
+            const alertStyle = BUDGET_ALERT_STYLES[status] ?? BUDGET_ALERT_STYLES.OK;
+            const filledPercent = Math.min(info?.utilization_pct ?? 0, 100);
             return (
-              <div key={cat} className={`rounded-xl border p-3 ${alertColor}`}>
-                <div className="flex items-center justify-between text-body-sm font-bold">
+              <div key={cat} className={`rounded-xl border p-3 ${alertStyle.card}`}>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 text-body-sm font-bold">
                   <span>{cat}</span>
-                  <span className="font-mono-sm">{info?.alert_status || "OK"}</span>
+                  <span className="font-mono-sm">{status}</span>
                 </div>
                 <input
                   type="number"
@@ -235,9 +240,20 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                   className="font-mono-sm mt-2 w-full rounded-lg border border-outline-variant bg-white px-2.5 py-1.5"
                 />
                 {info && (
-                  <p className="mt-1 text-[11px] text-on-surface-variant">
-                    Đã chi: {formatVnd(info.spent_vnd)} ({info.utilization_pct}%)
-                  </p>
+                  <>
+                    <p className="mt-1 text-[11px] text-on-surface-variant">
+                      Đã chi: {formatVnd(info.spent_vnd)} ({info.utilization_pct}%)
+                    </p>
+                    <div
+                      role="progressbar"
+                      aria-label={`Ngân sách ${cat}`}
+                      aria-valuenow={filledPercent}
+                      aria-valuetext={`${info.utilization_pct}%`}
+                      className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-highest"
+                    >
+                      <div className={`h-full ${alertStyle.fill}`} style={{ width: `${filledPercent}%` }} />
+                    </div>
+                  </>
                 )}
               </div>
             );

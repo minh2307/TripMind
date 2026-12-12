@@ -3,12 +3,28 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { isAdminRole, isGuideRole, useAuth } from "@/lib/auth";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+      router.push("/");
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   const navItems = [
     { href: "/", label: "Trang chủ", show: true },
@@ -82,10 +98,9 @@ export function Navbar() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  router.push("/");
-                }}
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="Đăng xuất"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-body-md font-medium border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-150"
               >
                 <LogOut className="h-4 w-4" />
@@ -110,6 +125,12 @@ export function Navbar() {
           )}
         </div>
       </div>
+
+      {logoutFailed && user && (
+        <p role="alert" className="max-w-7xl mx-auto px-4 md:px-8 pb-2 text-sm text-error">
+          Chưa thể đăng xuất. Vui lòng thử lại.
+        </p>
+      )}
 
       {/* Mobile Nav */}
       <div className="flex md:hidden items-center gap-2 overflow-x-auto border-t border-outline-variant bg-surface-container-low px-4 py-2">

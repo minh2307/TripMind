@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ from kafka import KafkaConsumer, KafkaProducer
 from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
 from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
+from services.api.app.core.pii import redact_pii_text, strip_pii_keys
 
 
 def _load_validators(settings: PipelineSettings) -> dict[str, jsonschema.Draft202012Validator]:
@@ -44,19 +46,23 @@ def process_kafka_messages(
     def handle_batch(topic: str, raw_list: list[bytes | str], target: list[dict[str, Any]]) -> None:
         validator = validators[topic]
         for raw in raw_list:
-            raw_str = raw.decode("utf-8", errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
-            last_error = ""
+            raw_bytes = raw if isinstance(raw, (bytes, bytearray)) else str(raw).encode("utf-8", errors="surrogatepass")
+            last_error = "Schema validation failed"
             parsed: dict[str, Any] | None = None
             for _attempt in range(3):
                 try:
-                    candidate = json.loads(raw_str)
+                    candidate = json.loads(raw_bytes.decode("utf-8"))
                     if not isinstance(candidate, dict):
                         raise ValueError("Payload must be a JSON object")
                     validator.validate(candidate)
                     parsed = candidate
                     break
-                except Exception as exc:
-                    last_error = str(exc)
+                except UnicodeDecodeError:
+                    last_error = "Invalid UTF-8 payload"
+                except (ValueError, RecursionError):
+                    last_error = "Invalid JSON object"
+                except jsonschema.ValidationError:
+                    last_error = "Schema validation failed"
 
             if parsed is None:
                 dlq_event = {
@@ -64,8 +70,9 @@ def process_kafka_messages(
                     "original_topic": topic,
                     "failed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     "retry_count": 3,
-                    "error_reason": last_error[:500] or "Schema validation failed",
-                    "raw_payload": raw_str,
+                    "error_reason": last_error,
+                    # The schema requires a string. Store only a fingerprint of the original bytes.
+                    "raw_payload": f"sha256:{hashlib.sha256(raw_bytes).hexdigest()}",
                 }
                 validators["dlq_events"].validate(dlq_event)
                 dlq_events.append(dlq_event)
@@ -73,6 +80,7 @@ def process_kafka_messages(
 
             evt_time = datetime.fromisoformat(parsed["event_time"].replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
             if topic == "poi_feedback_events":
+                suggested_fields = parsed.get("suggested_fields")
                 target.append(
                     {
                         "event_id": parsed["event_id"],
@@ -80,10 +88,10 @@ def process_kafka_messages(
                         "schema_version": parsed["schema_version"],
                         "destination_id": parsed["destination_id"],
                         "issue_type": parsed["issue_type"],
-                        "suggested_fields": json.dumps(parsed.get("suggested_fields"))
-                        if parsed.get("suggested_fields") is not None
+                        "suggested_fields": json.dumps(strip_pii_keys(suggested_fields))
+                        if suggested_fields is not None
                         else None,
-                        "note_redacted": parsed.get("note_redacted"),
+                        "note_redacted": redact_pii_text(parsed.get("note_redacted")),
                         "ingested_at": now_ts,
                     }
                 )
@@ -93,7 +101,7 @@ def process_kafka_messages(
                         "event_id": parsed["event_id"],
                         "event_time": evt_time,
                         "schema_version": parsed["schema_version"],
-                        "query_normalized": parsed.get("query_normalized"),
+                        "query_normalized": redact_pii_text(parsed.get("query_normalized")),
                         "admin_unit_id": parsed.get("admin_unit_id"),
                         "category": parsed.get("category"),
                         "result_count": int(parsed["result_count"]),

@@ -7,9 +7,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
-from app.core.errors import register_exception_handlers
+from app.core.errors import ProblemException, build_problem_response, register_exception_handlers
+from app.core.security import enforce_api_rate_limit
 from app.db.iceberg_reader import IcebergReader
 from app.db.kafka_bus import KafkaEventBus
 from app.db.postgres import PostgresStore
@@ -62,6 +64,19 @@ def create_app() -> FastAPI:
     )
 
     allow_origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+
+
+    @app.middleware("http")
+    async def attach_trace_id(request: Request, call_next):
+        request.state.trace_id = request.headers.get("X-Trace-Id") or str(uuid.uuid4())
+        try:
+            await run_in_threadpool(enforce_api_rate_limit, request, settings)
+            response = await call_next(request)
+        except ProblemException as exc:
+            response = build_problem_response(request, exc.status, exc.title, exc.error_code, exc.detail, exc.type_uri)
+        response.headers["X-Trace-Id"] = request.state.trace_id
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allow_origins,
@@ -70,13 +85,6 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Trace-Id"],
     )
-
-    @app.middleware("http")
-    async def attach_trace_id(request: Request, call_next):
-        request.state.trace_id = request.headers.get("X-Trace-Id") or str(uuid.uuid4())
-        response = await call_next(request)
-        response.headers["X-Trace-Id"] = request.state.trace_id
-        return response
 
     register_exception_handlers(app)
     app.include_router(health_router)

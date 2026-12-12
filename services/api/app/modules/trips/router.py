@@ -165,38 +165,31 @@ def _replace_stops_tx(db: Any, trip_id: str, normalized_stops: list[dict[str, An
 
 
 def _upsert_latest_draft_snapshot(db: Any, trip_id: str, snapshot: dict[str, Any], create_if_missing: bool) -> str | None:
-    latest = db.fetch_one(
-        """
-        SELECT id::text AS id
-        FROM demo_itinerary_drafts
-        WHERE trip_id = %s::uuid
-        ORDER BY created_at DESC
-        LIMIT 1
-        """,
-        (trip_id,),
-    )
     payload = json.dumps(snapshot, default=str)
-    if latest:
-        db.execute(
-            """
-            UPDATE demo_itinerary_drafts
-            SET itinerary_json = %s::jsonb
-            WHERE id = %s::uuid
-            """,
-            (payload, latest["id"]),
-        )
-        return latest["id"]
-    if create_if_missing:
-        row = db.execute_returning(
-            """
-            INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json)
-            VALUES (%s::uuid, 'PROPOSED', %s::jsonb)
-            RETURNING id::text AS id
-            """,
-            (trip_id, payload),
-        )
-        return row["id"] if row else None
-    return None
+    # Share creation and Planner must use the same trip lock before inspecting drafts.
+    with db.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM demo_trips WHERE id = %s::uuid FOR UPDATE", (trip_id,))
+            if cur.fetchone() is None:
+                raise ProblemException(404, "Not Found", "TRIP_NOT_FOUND", "Trip was not found.")
+            cur.execute(
+                "SELECT id::text AS id FROM demo_itinerary_drafts WHERE trip_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
+                (trip_id,),
+            )
+            latest = cur.fetchone()
+            if latest:
+                cur.execute("UPDATE demo_itinerary_drafts SET itinerary_json = %s::jsonb WHERE id = %s::uuid", (payload, latest["id"]))
+                draft_id = latest["id"]
+            elif create_if_missing:
+                cur.execute(
+                    "INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json) VALUES (%s::uuid, 'PROPOSED', %s::jsonb) RETURNING id::text AS id",
+                    (trip_id, payload),
+                )
+                draft_id = cur.fetchone()["id"]
+            else:
+                draft_id = None
+            conn.commit()
+            return draft_id
 
 
 def _build_tools(request: Request, settings: Settings) -> GroundedTravelTools:
