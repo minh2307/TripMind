@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, apiFetch, RouteSegment, saveOfflineTrip, TripStop } from "@/lib/api";
+import {
+  ApiError,
+  apiFetch,
+  DailyWeatherResponse,
+  loadOfflineTrip,
+  RouteSegment,
+  saveOfflineTrip,
+  TripStop,
+} from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
+import { DailyWeatherStrip } from "@/components/WeatherStrip";
 
 interface SharedTripPayload {
   title: string;
@@ -23,6 +32,10 @@ interface SharedTripPayload {
     destination_id: string;
     canonical_name: string;
     category?: string;
+    latitude?: number;
+    longitude?: number;
+    province_code?: string;
+    data_quality_score?: number;
     time_slot?: string;
     note?: string;
   }[];
@@ -37,18 +50,21 @@ export default function SharedTripPage() {
   const shareToken = params.shareToken;
 
   const [data, setData] = useState<SharedTripPayload | null>(null);
+  const [weather, setWeather] = useState<DailyWeatherResponse | null>(null);
   const [gone, setGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offlineSaved, setOfflineSaved] = useState(false);
 
   useEffect(() => {
     async function load() {
+      let loaded = false;
       try {
         const res = await apiFetch<SharedTripPayload>(
           `/api/v1/demo/shared-trips/${shareToken}`,
           { token: null }
         );
         setData(res);
+        loaded = true;
       } catch (err) {
         if (err instanceof ApiError && err.status === 410) {
           setGone(true);
@@ -60,13 +76,28 @@ export default function SharedTripPage() {
             { token: null }
           );
           setData(live);
+          loaded = true;
         } catch (liveErr) {
           if (liveErr instanceof ApiError && liveErr.status === 410) {
             setGone(true);
-          } else {
-            setError("Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.");
+            return;
           }
+          const offline = loadOfflineTrip<SharedTripPayload & { weather?: DailyWeatherResponse | null }>(
+            `shared_${shareToken}`
+          );
+          if (offline) {
+            setData(offline.data);
+            if (offline.data.weather) setWeather(offline.data.weather);
+            setOfflineSaved(true);
+            return;
+          }
+          setError("Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.");
         }
+      }
+      if (loaded) {
+        apiFetch<DailyWeatherResponse>(`/api/v1/shared/${shareToken}/weather`, { token: null })
+          .then((w) => setWeather(w))
+          .catch(() => {});
       }
     }
     void load();
@@ -100,6 +131,24 @@ export default function SharedTripPage() {
 
   const stops = data.itinerary?.stops || [];
   const liveStops = data.active_stops_json || [];
+  const mapPoints =
+    stops.length > 0
+      ? stops.map((s, idx) => ({
+          id: s.destination_id,
+          label: s.canonical_name,
+          latitude: s.latitude,
+          longitude: s.longitude,
+          order: idx + 1,
+        }))
+      : liveStops
+          .filter((s) => typeof s.latitude === "number" && typeof s.longitude === "number")
+          .map((s, idx) => ({
+            id: s.destination_id,
+            label: s.canonical_name,
+            latitude: s.latitude as number,
+            longitude: s.longitude as number,
+            order: idx + 1,
+          }));
 
   return (
     <div className="w-full max-w-[440px] mx-auto bg-surface min-h-[calc(100vh-4rem)] flex flex-col border-x border-outline-variant">
@@ -130,6 +179,8 @@ export default function SharedTripPage() {
           )}
         </section>
 
+        <DailyWeatherStrip weather={weather} compact />
+
         {/* Pinned Logistics */}
         {data.pickup_pin_label && (
           <div className="bg-surface-container-lowest border border-primary-fixed rounded-xl p-4 space-y-1.5">
@@ -148,16 +199,10 @@ export default function SharedTripPage() {
           </div>
         )}
 
-        {stops.length > 0 && (
+        {mapPoints.length > 0 && (
           <PoiMap
-            points={stops.map((s, idx) => ({
-              id: s.destination_id,
-              label: s.canonical_name,
-              latitude: s.latitude,
-              longitude: s.longitude,
-              order: idx + 1,
-            }))}
-            showRouteLine={stops.length >= 2}
+            points={mapPoints}
+            showRouteLine={mapPoints.length >= 2}
             heightClass="h-[220px]"
           />
         )}
@@ -219,7 +264,7 @@ export default function SharedTripPage() {
             onClick={() => {
               const next = !offlineSaved;
               setOfflineSaved(next);
-              if (next) saveOfflineTrip(`shared_${shareToken}`, data);
+              if (next) saveOfflineTrip(`shared_${shareToken}`, { ...data, weather });
             }}
             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
               offlineSaved ? "bg-primary-container" : "bg-outline-variant"

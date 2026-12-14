@@ -10,6 +10,15 @@ from difflib import SequenceMatcher
 from typing import Any
 
 
+def destination_name(raw_name: Any, payload: dict[str, Any]) -> str:
+    """Use a documented name, retaining reviewed names before source tag fallbacks."""
+    tags = payload.get("tags") or {}
+    for value in (raw_name, payload.get("name"), tags.get("name"), tags.get("name:vi"), tags.get("name:en")):
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
 def normalize_vi_text(text: str | None) -> str:
     """Normalize Vietnamese text to UTF-8 NFC, then lowercase unaccented ASCII."""
     if not text:

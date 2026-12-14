@@ -17,8 +17,7 @@ if str(ROOT) not in sys.path:
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
-from app.core.config import get_settings
-from app.core.security import create_access_token
+from auth_helpers import FakeSecurityRedis, issue_test_token
 from app.main import create_app
 from app.modules.guide_affiliate.service import (
     build_affiliate_redirect_url,
@@ -136,12 +135,13 @@ def test_affiliate_redirect_emits_schema_valid_kafka_event_and_blocks_self_click
             return True
 
     app = create_app()
+    app.state.redis = FakeSecurityRedis()
     app.state.db = _FakeDB()
     fake_kafka = _FakeKafka()
     app.state.kafka = fake_kafka
     client = TestClient(app)
 
-    guide_token = create_access_token(user_id=guide_id, role="TOUR_GUIDE", settings=get_settings())
+    guide_token = issue_test_token(app, guide_id, "TOUR_GUIDE")
     resp = client.get(
         f"/api/v1/affiliate/redirect?partner_id={partner_id}&creator_guide_id={guide_id}",
         headers={"Authorization": f"Bearer {guide_token}"},
@@ -156,3 +156,156 @@ def test_affiliate_redirect_emits_schema_valid_kafka_event_and_blocks_self_click
     validator.validate(payload)
     assert payload["is_self_click"] is True
     assert payload["estimated_commission_vnd"] == 0
+
+
+def test_clone_guide_template_creates_personal_trip_and_hydrates_live_share() -> None:
+    tpl_id = str(uuid.uuid4())
+    guide_id = str(uuid.uuid4())
+    traveler_id = str(uuid.uuid4())
+    dest_id = str(uuid.uuid4())
+
+    class _CloneCursor:
+        def __init__(self, statements: list[tuple[str, tuple]], fetch_holder: dict[str, object]) -> None:
+            self._statements = statements
+            self._fetch_holder = fetch_holder
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, sql: str, params: tuple = ()) -> None:
+            self._statements.append((sql, params))
+            if "INSERT INTO itinerary_clones_and_live" in sql:
+                self._fetch_holder["clone_row"] = {
+                    "id": params[0],
+                    "template_id": params[1],
+                    "creator_guide_id": params[2],
+                    "owner_user_id": params[3],
+                    "title": params[4],
+                    "version": 1,
+                    "is_live": True,
+                    "active_stops_json": [
+                        {
+                            "destination_id": dest_id,
+                            "canonical_name": "Bảo tàng Chăm",
+                            "category": "CULTURE",
+                            "day_number": 1,
+                            "time_slot": "08:30",
+                        }
+                    ],
+                    "created_at": "2026-12-14T09:00:00Z",
+                }
+
+        def fetchone(self):
+            return self._fetch_holder.get("clone_row")
+
+    class _CloneConn:
+        def __init__(self, statements: list[tuple[str, tuple]]) -> None:
+            self._statements = statements
+            self._fetch_holder: dict[str, object] = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def cursor(self):
+            return _CloneCursor(self._statements, self._fetch_holder)
+
+        def commit(self) -> None:
+            pass
+
+    class _FakeDB:
+        def __init__(self) -> None:
+            self.statements: list[tuple[str, tuple]] = []
+
+        def fetch_one(self, sql: str, _params: tuple = ()):
+            if "FROM guide_itinerary_templates" in sql:
+                return {
+                    "id": tpl_id,
+                    "creator_guide_id": guide_id,
+                    "title": "Lịch trình Thổ địa Đà Nẵng",
+                    "stops_json": [
+                        {
+                            "destination_id": dest_id,
+                            "canonical_name": "Bảo tàng Chăm",
+                            "category": "CULTURE",
+                            "day_number": 1,
+                            "time_slot": "08:30",
+                            "note": "Gặp tại cổng chính",
+                        }
+                    ],
+                    "is_published": True,
+                }
+            if "FROM itinerary_clones_and_live" in sql:
+                return {
+                    "id": str(uuid.uuid4()),
+                    "creator_guide_id": guide_id,
+                    "title": "Lịch trình Thổ địa Đà Nẵng",
+                    "version": 1,
+                    "is_live": True,
+                    "active_stops_json": [
+                        {
+                            "destination_id": dest_id,
+                            "canonical_name": "Bảo tàng Chăm",
+                            "category": "CULTURE",
+                            "day_number": 1,
+                            "time_slot": "08:30",
+                        }
+                    ],
+                    "plan_b_history_json": [],
+                    "pickup_pin_lat": None,
+                    "pickup_pin_lng": None,
+                    "pickup_pin_label": None,
+                    "meeting_time_text": None,
+                    "updated_at": "2026-12-14T09:00:00Z",
+                    "share_revoked_at": None,
+                    "is_expired": False,
+                }
+            return None
+
+        def fetch_all(self, sql: str, _params: tuple = ()):
+            if "FROM destinations" in sql:
+                return [
+                    {
+                        "id": dest_id,
+                        "canonical_name": "Bảo tàng Chăm",
+                        "category": "CULTURE",
+                        "latitude": 16.0609,
+                        "longitude": 108.2233,
+                        "province_code": "48",
+                        "data_quality_score": 96,
+                    }
+                ]
+            return []
+
+        def connection(self):
+            return _CloneConn(self.statements)
+
+    app = create_app()
+    app.state.redis = FakeSecurityRedis()
+    fake_db = _FakeDB()
+    app.state.db = fake_db
+    client = TestClient(app)
+
+    traveler_token = issue_test_token(app, traveler_id, "TRAVELER")
+    resp = client.post(
+        f"/api/v1/guide/templates/{tpl_id}/clone",
+        headers={"Authorization": f"Bearer {traveler_token}"},
+        json={},
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body.get("trip_id")
+    assert body.get("share_url") == f"/shared/{body['share_token']}"
+    assert any("INSERT INTO demo_trips" in sql for sql, _ in fake_db.statements)
+    assert any("INSERT INTO trip_stops" in sql for sql, _ in fake_db.statements)
+
+    live_resp = client.get(f"/api/v1/guide/live-shared/{body['share_token']}")
+    assert live_resp.status_code == 200
+    live_stop = live_resp.json()["active_stops_json"][0]
+    assert live_stop["latitude"] == 16.0609
+    assert live_stop["longitude"] == 108.2233

@@ -20,6 +20,7 @@ from pipelines.tripmind_de.admin_units_sync import sync_admin_units
 from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
 from pipelines.tripmind_de.contracts import load_source_contracts
 from pipelines.tripmind_de.gold_serving_sync import sync_gold_to_postgis
+from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
 from pipelines.tripmind_de.lakehouse import ensure_lakehouse_tables
 from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import get_pipeline_settings
@@ -140,6 +141,21 @@ def seed_affiliate_partners(conn: psycopg.Connection) -> int:
     return len(partners)
 
 
+def ingest_approved_seed_records(conn, settings, records) -> dict:
+    contracts = load_source_contracts(settings)
+    batches: dict[str, list[dict]] = {}
+    skipped = 0
+    for record in records:
+        source = record["source_name"]
+        policy = contracts.get(source, {}).get("source", {})
+        if policy.get("tos_approved") is not True or policy.get("ingestion_mode") == "manual_qa_only":
+            skipped += 1
+            continue
+        batches.setdefault(source, []).append(record)
+    results = [ingest_bronze_batch(conn, settings, source, rows, replay=True) for source, rows in batches.items()]
+    return {"batches": results, "skipped_unapproved": skipped}
+
+
 def main(seed_pois: bool = True) -> None:
     settings = get_pipeline_settings()
 
@@ -171,6 +187,8 @@ def main(seed_pois: bool = True) -> None:
             cur.execute(guide_ddl_sql)
             cur.execute(rag_ddl_sql)
             cur.execute(trips_ddl_sql)
+            for filename in ("08_quarantine_review.sql", "09_gold_release.sql", "10_pipeline_attempts.sql"):
+                cur.execute((settings.repo_root / "sql" / "postgis" / filename).read_text())
             conn.commit()
 
         n_sources = seed_data_sources(conn, settings)
@@ -182,13 +200,13 @@ def main(seed_pois: bool = True) -> None:
         if seed_pois:
             seed_path = settings.repo_root / "pipelines" / "data" / "seed_bronze_pois.json"
             records = json.loads(seed_path.read_text(encoding="utf-8"))
-            by_source: dict[str, list[dict]] = {}
-            for rec in records:
-                by_source.setdefault(rec["source_name"], []).append(rec)
-            for src_name, recs in by_source.items():
-                ingest_bronze_batch(conn, settings, src_name, recs, replay=True)
+            seed_result = ingest_approved_seed_records(conn, settings, records)
+            print(f"Seed records skipped for unapproved sources: {seed_result['skipped_unapproved']}")
             silver_res = run_silver_transform_and_dq(conn, settings)
-            gold_res = sync_gold_to_postgis(conn, settings)
+            release = run_dbt_gold_marts(conn, settings, source_snapshots=silver_res["source_snapshots"],
+                                         silver_snapshots=silver_res["silver_snapshots"],
+                                         dq_evidence=silver_res["dq_evidence"],schema_evidence=silver_res["schema_evidence"])
+            gold_res = sync_gold_to_postgis(conn, settings, release_id=release["release_id"])
             rag_res = sync_rag_embeddings(conn)
             print(f"Seed E2E pipeline complete: silver={silver_res}, gold={gold_res}, rag={rag_res}")
 

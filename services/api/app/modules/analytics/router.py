@@ -8,6 +8,11 @@ import uuid
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from app.core.errors import ProblemException
+from app.core.pii import strip_pii_keys
+from pipelines.tripmind_de.quarantine_replay import corrected_bronze_row
+from pipelines.tripmind_de.contracts import BreakingSchemaError
+
 from app.core.security import AuthContext, require_admin, require_authenticated_or_b2b
 
 router = APIRouter(prefix="/api/v1", tags=["Observability & Analytics"])
@@ -16,6 +21,7 @@ router = APIRouter(prefix="/api/v1", tags=["Observability & Analytics"])
 class QuarantineResolveRequest(BaseModel):
     resolution: str = Field(pattern="^(APPROVED_REPLAY|DISCARDED)$")
     note: str | None = Field(default=None, max_length=500)
+    corrected_payload: dict[str, object] | None = None
 
 
 @router.get("/analytics/coverage")
@@ -55,7 +61,7 @@ def get_provincial_coverage(
             ) AS pct_stale,
             COALESCE(ROUND(AVG(d.data_quality_score)::numeric, 2)::float, 0.0) AS avg_dq_score
         FROM administrative_units au
-        LEFT JOIN destinations d ON d.province_code = au.unit_code
+        LEFT JOIN destinations d ON d.province_code = au.unit_code AND d.serving_active = TRUE
         WHERE au.level_type = 'PROVINCE_CITY'
           AND au.is_current = TRUE
         GROUP BY au.unit_code, au.name, au.sub_type
@@ -86,8 +92,11 @@ def list_quarantine_records(
 ) -> dict[str, object]:
     """List quarantined records from Iceberg quarantine.poi_quarantine."""
     iceberg = getattr(request.app.state, "iceberg", None)
-    items = iceberg.list_quarantine_records(limit=limit) if iceberg else []
-    return {"items": items, "total": len(items)}
+    items = iceberg.list_quarantine_records(limit=None) if iceberg else []
+    reviews = request.app.state.db.fetch_all("SELECT quarantine_id::text AS quarantine_id, resolution FROM quarantine_reviews")
+    decisions = {r["quarantine_id"]: r["resolution"] for r in reviews}
+    items = [item for item in items if item["quarantine_id"] not in decisions]
+    return {"items": items[:limit], "total": len(items)}
 
 
 @router.post("/quarantine/{quarantineId}/resolve")
@@ -97,20 +106,56 @@ def resolve_quarantine_record(
     request: Request,
     admin: AuthContext = Depends(require_admin),
 ) -> dict[str, object]:
-    """Record Data Steward resolution (APPROVED_REPLAY or DISCARDED) for a Quarantine record."""
-    metadata = {"resolution": body.resolution, "note": body.note}
-    request.app.state.db.execute(
-        """
-        INSERT INTO audit_logs (actor_id, action, resource_type, resource_id, metadata_json)
-        VALUES (%s::uuid, %s, 'QUARANTINE_RECORD', %s, %s::jsonb)
-        """,
-        (admin.user_id, f"QUARANTINE_{body.resolution}", str(quarantineId), json.dumps(metadata)),
-    )
-    return {
-        "quarantine_id": str(quarantineId),
-        "resolution": body.resolution,
-        "status": "RESOLVED",
-    }
+    """Persist a decision once; approval queues a real DQ replay, not a fake success."""
+    iceberg = getattr(request.app.state, "iceberg", None)
+    try:
+        record = iceberg.get_quarantine_record(str(quarantineId)) if iceberg else None
+    except Exception:
+        raise ProblemException(503, "Quarantine unavailable", "QUARANTINE_UNAVAILABLE", "Retry after storage is available") from None
+    if record is None:
+        raise ProblemException(404, "Record not found", "QUARANTINE_NOT_FOUND", "Quarantine record does not exist")
+    correction = strip_pii_keys(body.corrected_payload) if body.corrected_payload else None
+    corrected = None
+    if body.resolution == "APPROVED_REPLAY":
+        if not correction:
+            raise ProblemException(400, "Correction required", "CORRECTED_PAYLOAD_REQUIRED", "Supply reviewed corrected_payload attributes")
+        try:
+            original = iceberg.get_quarantine_bronze_row(record)
+        except Exception:
+            raise ProblemException(503, "Quarantine unavailable", "QUARANTINE_UNAVAILABLE", "Retry after storage is available") from None
+        try:
+            if original is None:
+                raise ValueError("Failed Bronze version is unavailable")
+            corrected = corrected_bronze_row(original, correction, str(quarantineId))
+        except (ValueError, BreakingSchemaError) as exc:
+            raise ProblemException(400, "Invalid correction", "INVALID_CORRECTED_PAYLOAD", str(exc)) from None
+    elif correction:
+        raise ProblemException(400, "Invalid discard", "DISCARD_WITH_CORRECTION", "Discard cannot include corrected_payload")
+    with request.app.state.db.connection() as conn:
+        with conn.cursor() as cur:
+            # Lock an identity even before its first row exists; retries cannot race the insert/audit.
+            cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (str(quarantineId),))
+            cur.execute("SELECT resolution, correction_json FROM quarantine_reviews WHERE quarantine_id=%s::uuid", (str(quarantineId),))
+            previous = cur.fetchone()
+            if previous:
+                previous_resolution = previous["resolution"]
+                same_resolution = previous_resolution == body.resolution or (
+                    previous_resolution == "REPLAYED" and body.resolution == "APPROVED_REPLAY")
+                if not same_resolution or previous["correction_json"] != correction:
+                    raise ProblemException(409, "Decision conflict", "QUARANTINE_ALREADY_REVIEWED", "Record already has a different decision")
+                return {"quarantine_id": str(quarantineId), "resolution": body.resolution, "status": previous_resolution}
+            metadata = strip_pii_keys({"resolution": body.resolution, "note": body.note})
+            cur.execute("""INSERT INTO quarantine_reviews
+                (quarantine_id, resolution, corrected_bronze_json, correction_json, replay_ingestion_id, reviewed_by, note)
+                VALUES (%s::uuid, %s, %s::jsonb, %s::jsonb, %s::uuid, %s::uuid, %s)""",
+                (str(quarantineId), body.resolution, json.dumps(corrected, default=str) if corrected else None,
+                 json.dumps(correction) if correction else None, corrected['ingestion_id'] if corrected else None,
+                 admin.user_id, metadata.get("note")))
+            cur.execute("""INSERT INTO audit_logs (actor_id, action, resource_type, resource_id, metadata_json)
+                VALUES (%s::uuid, %s, 'QUARANTINE_RECORD', %s, %s::jsonb)""",
+                (admin.user_id, f"QUARANTINE_{body.resolution}", str(quarantineId), json.dumps(metadata)))
+        conn.commit()
+    return {"quarantine_id": str(quarantineId), "resolution": body.resolution, "status": body.resolution}
 
 
 @router.get("/pipeline-runs")

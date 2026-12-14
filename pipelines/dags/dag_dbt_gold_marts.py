@@ -4,19 +4,30 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
-import psycopg
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
-from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
+from pipelines.tripmind_de.gold_dbt_runner import refresh_gold_analytics, run_dbt_gold_marts
+from pipelines.tripmind_de.pipeline_control import execute_pipeline_attempt, trigger_followup
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
-def _run_dbt() -> dict[str, object]:
+def _run_dbt(**context) -> dict[str, object]:
     settings = get_pipeline_settings()
-    with psycopg.connect(settings.database_url) as conn:
-        return run_dbt_gold_marts(conn, settings, dbt_bin=os.getenv("TRIPMIND_DBT_EXECUTABLE", "dbt"))
+    def build(conn, meta):
+        kwargs = {"dbt_bin": os.getenv("TRIPMIND_DBT_EXECUTABLE", "dbt"), "run_id": meta["run_id"],
+                  "processing_date": meta["processing_date"]}
+        if meta.get("mode") == "analytics_refresh":
+            return refresh_gold_analytics(conn, settings, **kwargs)
+        return run_dbt_gold_marts(conn, settings, **kwargs,
+            source_snapshots=meta.get("source_snapshots"), silver_snapshots=meta.get("silver_snapshots"),
+            dq_evidence=meta.get("dq_evidence"), schema_evidence=meta.get("schema_evidence"),
+            source_filter=meta.get("source_filter"))
+    return execute_pipeline_attempt(context, "dag_dbt_gold_marts", settings, build)
+
+
+def _trigger_serving(**context):
+    return trigger_followup(context=context, upstream_task="run_dbt_gold_marts", target_dag="dag_gold_serving_sync")
 
 
 with DAG(
@@ -25,13 +36,16 @@ with DAG(
     start_date=datetime(2026, 12, 1),
     schedule=None,
     catchup=False,
-    default_args={"retries": 1, "retry_delay": timedelta(minutes=2)},
+    max_active_runs=1,
+    max_active_tasks=1,
+    dagrun_timeout=timedelta(hours=1),
+    default_args={"retries": 1, "retry_delay": timedelta(minutes=2), "retry_exponential_backoff": True,
+                  "max_retry_delay": timedelta(minutes=5), "execution_timeout": timedelta(minutes=30)},
     tags=["tripmind", "gold", "dbt"],
 ) as dag:
     dbt_task = PythonOperator(task_id="run_dbt_gold_marts", python_callable=_run_dbt)
-    trigger_sync = TriggerDagRunOperator(
+    trigger_sync = PythonOperator(
         task_id="trigger_gold_serving_sync",
-        trigger_dag_id="dag_gold_serving_sync",
-        wait_for_completion=False,
+        python_callable=_trigger_serving,
     )
     dbt_task >> trigger_sync

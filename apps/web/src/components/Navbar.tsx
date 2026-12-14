@@ -3,12 +3,37 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { isAdminRole, isGuideRole, useAuth } from "@/lib/auth";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname?.startsWith("/login/") ||
+    pathname?.startsWith("/register/")
+  ) {
+    return null;
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+      router.push("/");
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   const navItems = [
     { href: "/", label: "Trang chủ", show: true },
@@ -20,7 +45,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-surface-container-lowest border-b border-outline-variant">
-      <div className="h-16 flex items-center justify-between px-4 md:px-8 max-w-7xl mx-auto w-full">
+      <div className="h-16 flex items-center justify-between px-4 md:px-8 w-full">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
           <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-primary-fixed text-primary-container">
@@ -77,15 +102,14 @@ export function Navbar() {
                 <ShieldCheck className="h-3.5 w-3.5 text-primary" />
                 <span className="font-semibold text-on-surface">{user.display_name}</span>
                 <span className="font-mono-sm px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant">
-                  {user.role}
+                  {({ TRAVELER: "Du khách", TOUR_GUIDE: "Thổ địa", DATA_ADMIN: "Quản trị viên", DATA_STEWARD: "Quản lý nội dung", DEMO_USER: "Tài khoản trải nghiệm" } as Record<string, string>)[user.role] || "Tài khoản"}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  router.push("/");
-                }}
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="Đăng xuất"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-body-md font-medium border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-150"
               >
                 <LogOut className="h-4 w-4" />
@@ -111,8 +135,14 @@ export function Navbar() {
         </div>
       </div>
 
+      {logoutFailed && user && (
+        <p role="alert" className="w-full px-4 md:px-8 pb-2 text-sm text-error">
+          Chưa thể đăng xuất. Vui lòng thử lại.
+        </p>
+      )}
+
       {/* Mobile Nav */}
-      <div className="flex md:hidden items-center gap-2 overflow-x-auto border-t border-outline-variant bg-surface-container-low px-4 py-2">
+      <div className="flex md:hidden items-center gap-2 overflow-x-auto border-t border-outline-variant bg-surface-container-low px-4 py-2 w-full">
         {navItems
           .filter((item) => item.show)
           .map((item) => {

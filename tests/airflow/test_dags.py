@@ -29,8 +29,13 @@ def test_all_six_dags_import_and_have_bounded_retries(bag):
     for dag in bag.dags.values():
         check_cycle(dag)
         assert dag.catchup is False
+        assert dag.max_active_runs == 1
+        assert dag.max_active_tasks == 1
+        assert dag.dagrun_timeout is not None
         for task in dag.tasks:
             assert 0 <= task.retries <= 3
+            assert task.execution_timeout is not None
+            assert task.retry_exponential_backoff is True
 
 
 def test_publish_triggers_follow_successful_processing(bag):
@@ -49,3 +54,13 @@ def test_live_osm_requires_explicit_region_and_seed_is_opt_in(bag):
     params = bag.dags["dag_bronze_ingestion_incremental"].params
     assert params["mode"] == "osm"
     assert params["bbox"] is None
+
+
+def test_streaming_is_continuous_bounded_and_manual_sources_are_paused(bag):
+    from airflow.timetables.simple import ContinuousTimetable
+    stream = bag.dags["dag_kafka_feedback_microbatch"]
+    assert isinstance(stream.timetable, ContinuousTimetable)
+    assert stream.params["drain_seconds"] == 300
+    assert stream.params["max_records"] == 500
+    assert stream.is_paused_upon_creation is True
+    assert bag.dags["dag_bronze_ingestion_incremental"].schedule_interval is None

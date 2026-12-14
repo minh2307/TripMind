@@ -20,6 +20,7 @@ from app.modules.trips.service import (
     compute_trip_route,
     normalize_and_validate_stops,
 )
+from app.modules.weather.service import fetch_daily_forecast, resolve_stops_coords
 
 router = APIRouter(prefix="/api/v1", tags=["User Trips & Route"])
 
@@ -95,7 +96,7 @@ def _validate_gold_destinations(db: Any, destination_ids: list[str]) -> None:
         return
     unique_ids = list(dict.fromkeys(destination_ids))
     rows = db.fetch_all(
-        "SELECT id::text AS id FROM destinations WHERE id::text = ANY(%s)",
+        "SELECT id::text AS id FROM destinations WHERE id::text = ANY(%s) AND serving_active = TRUE",
         (unique_ids,),
     )
     found = {r["id"] for r in rows}
@@ -165,38 +166,31 @@ def _replace_stops_tx(db: Any, trip_id: str, normalized_stops: list[dict[str, An
 
 
 def _upsert_latest_draft_snapshot(db: Any, trip_id: str, snapshot: dict[str, Any], create_if_missing: bool) -> str | None:
-    latest = db.fetch_one(
-        """
-        SELECT id::text AS id
-        FROM demo_itinerary_drafts
-        WHERE trip_id = %s::uuid
-        ORDER BY created_at DESC
-        LIMIT 1
-        """,
-        (trip_id,),
-    )
     payload = json.dumps(snapshot, default=str)
-    if latest:
-        db.execute(
-            """
-            UPDATE demo_itinerary_drafts
-            SET itinerary_json = %s::jsonb
-            WHERE id = %s::uuid
-            """,
-            (payload, latest["id"]),
-        )
-        return latest["id"]
-    if create_if_missing:
-        row = db.execute_returning(
-            """
-            INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json)
-            VALUES (%s::uuid, 'PROPOSED', %s::jsonb)
-            RETURNING id::text AS id
-            """,
-            (trip_id, payload),
-        )
-        return row["id"] if row else None
-    return None
+    # Share creation and Planner must use the same trip lock before inspecting drafts.
+    with db.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM demo_trips WHERE id = %s::uuid FOR UPDATE", (trip_id,))
+            if cur.fetchone() is None:
+                raise ProblemException(404, "Not Found", "TRIP_NOT_FOUND", "Trip was not found.")
+            cur.execute(
+                "SELECT id::text AS id FROM demo_itinerary_drafts WHERE trip_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
+                (trip_id,),
+            )
+            latest = cur.fetchone()
+            if latest:
+                cur.execute("UPDATE demo_itinerary_drafts SET itinerary_json = %s::jsonb WHERE id = %s::uuid", (payload, latest["id"]))
+                draft_id = latest["id"]
+            elif create_if_missing:
+                cur.execute(
+                    "INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json) VALUES (%s::uuid, 'PROPOSED', %s::jsonb) RETURNING id::text AS id",
+                    (trip_id, payload),
+                )
+                draft_id = cur.fetchone()["id"]
+            else:
+                draft_id = None
+            conn.commit()
+            return draft_id
 
 
 def _build_tools(request: Request, settings: Settings) -> GroundedTravelTools:
@@ -525,3 +519,33 @@ def create_trip_share_link(
         "api_url": f"/api/v1/demo/shared-trips/{raw_token}",
         "expires_at": expires_at,
     }
+
+
+@router.get("/trips/{tripId}/weather")
+def get_trip_weather(
+    tripId: uuid.UUID,
+    request: Request,
+    user: AuthContext = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Return daily weather forecast for the owned trip's date range and stops."""
+    db = request.app.state.db
+    trip = _get_owned_trip(db, str(tripId), user)
+    stops = _hydrate_trip_stops(db, str(tripId))
+    coords = resolve_stops_coords(stops)
+    if coords is None:
+        return {
+            "status": "NO_STOPS",
+            "source": "open-meteo",
+            "cache_hit": False,
+            "days": [],
+            "has_rain_warning": False,
+            "message": "Thêm ít nhất 1 điểm dừng để xem dự báo thời tiết theo ngày.",
+        }
+    redis_store = getattr(request.app.state, "redis", None)
+    return fetch_daily_forecast(
+        coords[0],
+        coords[1],
+        trip["start_date"],
+        trip["end_date"],
+        redis_store=redis_store,
+    )

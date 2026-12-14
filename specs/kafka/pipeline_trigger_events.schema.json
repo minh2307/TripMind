@@ -11,6 +11,9 @@
     "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
     "source_name": { "type": "string", "minLength": 1 },
     "province_code": { "type": ["string", "null"] },
+    "source_snapshot_id": { "type": "integer", "minimum": 1 },
+    "start_date": { "type": "string", "format": "date" },
+    "end_date": { "type": "string", "format": "date" },
     "trigger_reason": {
       "type": "string",
       "enum": ["FEEDBACK_THRESHOLD", "MANUAL_BACKFILL", "ADMIN_UNIT_UPDATE", "STALE_REFRESH"]

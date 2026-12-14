@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
+from pipelines.tripmind_de.gold_dbt_runner import refresh_gold_analytics
 from pipelines.tripmind_de.kafka_microbatch import consume_kafka_microbatch
 from pipelines.tripmind_de.lakehouse import ensure_lakehouse_tables, get_iceberg_catalog, read_table_rows
 from pipelines.tripmind_de.settings import get_pipeline_settings
@@ -197,7 +197,7 @@ def test_tc_app_001_002_affiliate_split_self_click_dbt_and_live_guide_hub() -> N
     assert mb_res["affiliate_ingested"] >= 3
 
     with psycopg.connect(settings.database_url) as conn:
-        dbt_res = run_dbt_gold_marts(conn, settings)
+        dbt_res = refresh_gold_analytics(conn, settings)
         assert dbt_res["dbt_status"] == "PASSED"
 
     catalog = get_iceberg_catalog(settings)

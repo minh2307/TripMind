@@ -10,11 +10,12 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
 from app.core.security import (
     AuthContext,
-    create_access_token,
     generate_api_key,
     get_current_user,
     hash_password,
+    issue_access_token,
     require_admin,
+    revoke_session,
     verify_password,
 )
 
@@ -47,6 +48,7 @@ def register(
 ) -> dict[str, object]:
     """Register a TRAVELER or TOUR_GUIDE account and issue a JWT."""
     db = request.app.state.db
+    redis_store = getattr(request.app.state, "redis", None)
     email = body.email.lower()
     existing = db.fetch_one("SELECT id::text AS id FROM users WHERE email = %s", (email,))
     if existing:
@@ -77,9 +79,9 @@ def register(
                     """,
                     (user_id, body.display_name.strip()),
                 )
+            access_token = issue_access_token(user_id, body.role, settings, redis_store)
             conn.commit()
 
-    access_token = create_access_token(user_id=user_id, role=body.role, settings=settings)
     return {
         "access_token": access_token,
         "token_type": "bearer",
@@ -152,7 +154,9 @@ def login(
             detail="Invalid email or password.",
         )
 
-    access_token = create_access_token(user_id=user["id"], role=user["system_role"], settings=settings)
+    access_token = issue_access_token(
+        user["id"], user["system_role"], settings, getattr(request.app.state, "redis", None)
+    )
     return {
         "access_token": access_token,
         "token_type": "bearer",
@@ -165,6 +169,17 @@ def login(
             "role": user["system_role"],
         },
     }
+
+
+@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    request: Request,
+    user: AuthContext = Depends(get_current_user),
+) -> Response:
+    """Revoke the current access token while retaining other sessions."""
+    assert user.session_id is not None
+    revoke_session(getattr(request.app.state, "redis", None), user.session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/b2b/api-keys")

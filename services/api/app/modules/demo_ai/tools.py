@@ -68,7 +68,7 @@ class GroundedTravelTools:
                     d.data_quality_score,
                     d.primary_source
                 FROM destinations d
-                WHERE d.province_code = %s
+                WHERE d.province_code = %s AND d.serving_active = TRUE
                 ORDER BY d.data_quality_score DESC, d.canonical_name ASC
                 LIMIT %s
                 """,
@@ -89,6 +89,7 @@ class GroundedTravelTools:
                 d.data_quality_score,
                 d.primary_source
             FROM destinations d
+            WHERE d.serving_active = TRUE
             ORDER BY d.data_quality_score DESC, d.canonical_name ASC
             LIMIT %s
             """,
@@ -177,9 +178,9 @@ class GroundedTravelTools:
                 ROUND((ST_Distance(d.location, target.location) / 1000.0)::numeric, 2)::float AS distance_km
             FROM destinations d
             CROSS JOIN (
-                SELECT location FROM destinations WHERE id = %s::uuid
+                SELECT location FROM destinations WHERE id = %s::uuid AND serving_active = TRUE
             ) target
-            WHERE NOT (d.id::text = ANY(%s))
+            WHERE d.serving_active = TRUE AND NOT (d.id::text = ANY(%s))
               AND ST_DWithin(d.location, target.location, %s)
             ORDER BY ST_Distance(d.location, target.location) ASC, d.data_quality_score DESC
             LIMIT %s
@@ -192,7 +193,7 @@ class GroundedTravelTools:
         if not destination_ids:
             return False
         rows = self._db.fetch_all(
-            "SELECT id::text AS id FROM destinations WHERE id::text = ANY(%s)",
+            "SELECT id::text AS id FROM destinations WHERE id::text = ANY(%s) AND serving_active = TRUE",
             (destination_ids,),
         )
         found = {r["id"] for r in rows}

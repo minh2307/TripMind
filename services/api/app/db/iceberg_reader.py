@@ -49,14 +49,67 @@ class IcebergReader:
             )
         return self._catalog
 
-    def list_quarantine_records(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_quarantine_records(self, limit: int | None = 50) -> list[dict[str, Any]]:
         """Read quarantined POI rows from Iceberg quarantine.poi_quarantine."""
         try:
             table = self._get_catalog().load_table("quarantine.poi_quarantine")
-            arrow_table = table.scan(limit=limit).to_arrow()
+            arrow_table = table.scan().to_arrow()
             rows = arrow_table.to_pylist()
+            rows.extend(self._feedback_review_records())
             rows.sort(key=lambda r: str(r.get("failed_at", "")), reverse=True)
             return rows[:limit]
         except Exception as exc:
             logger.info("Iceberg quarantine read skipped/unavailable: %s", exc)
             return []
+
+    def get_quarantine_record(self, quarantine_id: str) -> dict[str, Any] | None:
+        """Exact lookup; storage failure must not masquerade as a missing record."""
+        from pyiceberg.expressions import EqualTo
+        rows = self._get_catalog().load_table('quarantine.poi_quarantine').scan(
+            row_filter=EqualTo('quarantine_id', quarantine_id), limit=1).to_arrow().to_pylist()
+        if rows:
+            return rows[0]
+        return next((r for r in self._feedback_review_records() if r['quarantine_id'] == quarantine_id), None)
+
+    def get_quarantine_bronze_row(self, record: dict[str, Any]) -> dict[str, Any] | None:
+        """Resolve the actual failed source version rather than a later source value."""
+        import uuid
+        from pyiceberg.expressions import And, EqualTo
+        if record.get('failure_stage') == 'USER_FEEDBACK_REVIEW':
+            destination_id = record['destination_id']
+            destinations = self._get_catalog().load_table('silver.destinations').scan(
+                row_filter=EqualTo('destination_id', destination_id), limit=1).to_arrow().to_pylist()
+            if not destinations:
+                return None
+            destination = destinations[0]
+            mappings = self._get_catalog().load_table('silver.destination_source_mappings').scan(
+                row_filter=EqualTo('destination_id', destination_id)).to_arrow().to_pylist()
+            mapping = next((m for m in mappings if m['source_name'] == destination['primary_source']
+                            and m['source_record_id'] == destination['primary_source_record_id']), None)
+            if mapping is None or not mapping.get('ingestion_id'):
+                return None
+            rows = self._get_catalog().load_table('bronze.raw_poi_events').scan(
+                row_filter=EqualTo('ingestion_id', mapping['ingestion_id']), limit=1).to_arrow().to_pylist()
+            return rows[0] if rows else None
+        rows = self._get_catalog().load_table('bronze.raw_poi_events').scan(row_filter=And(
+            EqualTo('source_name', record['source_name']),
+            EqualTo('source_record_id', record['source_record_id']))).to_arrow().to_pylist()
+        for row in rows:
+            identity = str(uuid.uuid5(uuid.NAMESPACE_URL,
+                f"quarantine:{row['source_name']}:{row['source_record_id']}:{row['payload_checksum']}"))
+            if identity == record['quarantine_id']:
+                return row
+        return None
+
+    def _feedback_review_records(self) -> list[dict[str, Any]]:
+        """Present ingested feedback in the same durable steward queue, keyed by event ID."""
+        from pyiceberg.exceptions import NoSuchTableError
+        try:
+            rows = self._get_catalog().load_table('bronze.stream_poi_feedback').scan().to_arrow().to_pylist()
+        except NoSuchTableError:
+            return []
+        return [{"quarantine_id": row['event_id'], "destination_id": row['destination_id'],
+                 "pipeline_run_id": None, "source_name": "USER_FEEDBACK", "source_record_id": row['event_id'],
+                 "failure_stage": "USER_FEEDBACK_REVIEW", "failure_reason": row['issue_type'],
+                 "raw_payload_json": row['suggested_fields'], "resolution_status": "OPEN",
+                 "failed_at": row['event_time']} for row in rows]

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, FormEvent, useCallback, useEffect, useState } from "react";
+import { Suspense, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AdminUnitItem,
@@ -15,6 +15,22 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PoiMap } from "@/components/PoiMap";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateOneOf,
+  validateOptionalText,
+  validateRequiredText,
+} from "@/lib/validation";
+
+const ISSUE_TYPES = [
+  "WRONG_HOURS",
+  "WRONG_PRICE",
+  "CLOSED_PERMANENTLY",
+  "WRONG_COORDINATES",
+] as const;
+const TRANSPORT_MODES = ["CAR", "MOTORCYCLE", "WALKING"] as const;
 
 const CATEGORY_CHIPS = [
   { value: "", label: "Tất cả" },
@@ -63,6 +79,10 @@ function ExploreWorkspace() {
 
   const [provinces, setProvinces] = useState<AdminUnitItem[]>([]);
   const [pois, setPois] = useState<DestinationItem[]>([]);
+  const [totalPois, setTotalPois] = useState(0);
+  const [page, setPage] = useState(1);
+  const poisRequestId = useRef(0);
+  const poiListRef = useRef<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [affiliateLinks, setAffiliateLinks] = useState<AffiliateLinkItem[]>([]);
 
@@ -82,6 +102,7 @@ function ExploreWorkspace() {
   const [issueType, setIssueType] = useState("WRONG_HOURS");
   const [feedbackNote, setFeedbackNote] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const feedbackAttempt = useRef<{ payload: string; key: string } | null>(null);
 
   // AI Planner
   const [planPrompt, setPlanPrompt] = useState("Gợi ý lịch trình Đà Nẵng - Hội An 1 ngày");
@@ -96,20 +117,29 @@ function ExploreWorkspace() {
   const [ragError, setRagError] = useState<string | null>(null);
   const [askingRag, setAskingRag] = useState(false);
 
+  const [searchError, setSearchError] = useState<string | undefined>(undefined);
+  const [feedbackErrors, setFeedbackErrors] = useState<FieldErrors<"issueType" | "note">>({});
+  const [planErrors, setPlanErrors] = useState<FieldErrors<"prompt" | "mode">>({});
+  const [ragFieldError, setRagFieldError] = useState<string | undefined>(undefined);
+
   const loadPois = useCallback(async () => {
+    const requestId = ++poisRequestId.current;
     setLoadingPois(true);
     try {
-      const params = new URLSearchParams({ page_size: "30" });
+      const params = new URLSearchParams({ page_size: "30", page: String(page) });
       if (q.trim()) params.set("q", q.trim());
       if (adminUnit) params.set("admin_unit", adminUnit);
       if (category) params.set("category", category);
       if (dqOnly) params.set("min_dq_score", "80");
 
-      const res = await apiFetch<{ items: DestinationItem[] }>(
+      const res = await apiFetch<{ items: DestinationItem[]; total: number }>(
         `/api/v1/destinations?${params.toString()}`
       );
+      if (requestId !== poisRequestId.current) return;
       const items = res.items || [];
       setPois(items);
+      setTotalPois(res.total ?? items.length);
+      poiListRef.current?.scrollTo({ top: 0 });
       if (offlineSaved && typeof window !== "undefined") {
         window.localStorage.setItem("tripmind_offline_explore_pois", JSON.stringify(items));
       }
@@ -117,16 +147,27 @@ function ExploreWorkspace() {
         setSelectedId(items[0].destination_id);
       }
     } catch {
+      if (requestId !== poisRequestId.current) return;
       if (typeof window !== "undefined") {
         const cached = window.localStorage.getItem("tripmind_offline_explore_pois");
         if (cached) {
-          setPois(JSON.parse(cached) as DestinationItem[]);
+          const items = JSON.parse(cached) as DestinationItem[];
+          setPois(items);
+          setTotalPois(items.length);
+          setPage(1);
         }
       }
     } finally {
-      setLoadingPois(false);
+      if (requestId === poisRequestId.current) setLoadingPois(false);
     }
-  }, [q, adminUnit, category, dqOnly, offlineSaved, selectedId]);
+  }, [q, adminUnit, category, dqOnly, offlineSaved, selectedId, page]);
+
+  function changePage(nextPage: number) {
+    setPage(nextPage);
+    poiListRef.current?.scrollTo({ top: 0 });
+    poiListRef.current?.scrollIntoView({ block: "start" });
+    poiListRef.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     apiFetch<{ items: AdminUnitItem[] }>("/api/v1/admin-units?level_type=PROVINCE_CITY")
@@ -136,7 +177,7 @@ function ExploreWorkspace() {
 
   useEffect(() => {
     void loadPois();
-  }, [category, dqOnly, adminUnit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [category, dqOnly, adminUnit, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selectedId) return;
@@ -151,40 +192,65 @@ function ExploreWorkspace() {
     e.preventDefault();
     if (!feedbackTargetId) return;
     setFeedbackMsg(null);
+    const nextErrors: FieldErrors<"issueType" | "note"> = {
+      issueType: validateOneOf(issueType, ISSUE_TYPES, "loại sai sót"),
+      note: validateRequiredText(feedbackNote, "nội dung góp ý", { min: 3, max: 500 }),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setFeedbackErrors(nextErrors);
+      return;
+    }
+    setFeedbackErrors({});
+    const body = JSON.stringify({
+      issue_type: issueType,
+      note: feedbackNote.trim(),
+    });
+    const payload = `${feedbackTargetId}:${body}`;
+    if (feedbackAttempt.current?.payload !== payload) {
+      feedbackAttempt.current = { payload, key: crypto.randomUUID() };
+    }
     try {
-      const res = await apiFetch<{ status: string; event_id: string }>(
+      await apiFetch<{ status: string; event_id: string }>(
         `/api/v1/destinations/${feedbackTargetId}/feedback`,
         {
           method: "POST",
-          body: JSON.stringify({
-            issue_type: issueType,
-            note: feedbackNote || "Báo cáo sai sót từ /explore",
-          }),
+          headers: { "Idempotency-Key": feedbackAttempt.current.key },
+          body,
         }
       );
-      setFeedbackMsg(`Đã đẩy sự kiện Kafka (${res.status}) • ID ${res.event_id.slice(0, 8)}`);
+      setFeedbackMsg("Đã gửi phản hồi. Cảm ơn bạn đã giúp cập nhật thông tin.");
+      feedbackAttempt.current = null;
       setFeedbackNote("");
     } catch (err) {
-      setFeedbackMsg(err instanceof ApiError ? err.message : "Lỗi gửi feedback.");
+      setFeedbackMsg(err instanceof ApiError ? err.message : "Lỗi gửi phản hồi.");
     }
   }
 
   async function handleAiPlan(e: FormEvent) {
     e.preventDefault();
     setPlanError(null);
+    const nextErrors: FieldErrors<"prompt" | "mode"> = {
+      prompt: validateRequiredText(planPrompt, "yêu cầu lịch trình", { min: 2, max: 1000 }),
+      mode: validateOneOf(planMode, TRANSPORT_MODES, "phương tiện"),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setPlanErrors(nextErrors);
+      return;
+    }
+    setPlanErrors({});
     if (!token) {
-      setPlanError("Vui lòng đăng nhập để chạy AI Planner.");
+      setPlanError("Vui lòng đăng nhập để lập lịch trình.");
       return;
     }
     setPlanning(true);
     try {
       const res = await apiFetch<AiPlanResult>("/api/v1/demo/agent/plan", {
         method: "POST",
-        body: JSON.stringify({ prompt: planPrompt, transport_mode: planMode }),
+        body: JSON.stringify({ prompt: planPrompt.trim(), transport_mode: planMode }),
       });
       setPlanResult(res);
     } catch (err) {
-      setPlanError(err instanceof ApiError ? err.message : "Không thể lập lịch trình AI.");
+      setPlanError(err instanceof ApiError ? err.message : "Không thể lập lịch trình.");
     } finally {
       setPlanning(false);
     }
@@ -193,8 +259,14 @@ function ExploreWorkspace() {
   async function handleRagQuery(e: FormEvent) {
     e.preventDefault();
     setRagError(null);
+    const questionErr = validateRequiredText(ragQuestion, "câu hỏi", { min: 2, max: 1000 });
+    if (questionErr) {
+      setRagFieldError(questionErr);
+      return;
+    }
+    setRagFieldError(undefined);
     if (!token) {
-      setRagError("Vui lòng đăng nhập để hỏi Trợ lý Tri thức RAG M9.");
+      setRagError("Vui lòng đăng nhập để hỏi trợ lý du lịch.");
       return;
     }
     setAskingRag(true);
@@ -202,14 +274,14 @@ function ExploreWorkspace() {
       const res = await apiFetch<RagResult>("/api/v1/ai/knowledge-query", {
         method: "POST",
         body: JSON.stringify({
-          question: ragQuestion,
+          question: ragQuestion.trim(),
           province_code: adminUnit || null,
           top_k: 3,
         }),
       });
       setRagResult(res);
     } catch (err) {
-      setRagError(err instanceof ApiError ? err.message : "Lỗi truy vấn RAG M9.");
+      setRagError(err instanceof ApiError ? err.message : "Chưa thể trả lời. Bạn thử lại nhé.");
     } finally {
       setAskingRag(false);
     }
@@ -236,46 +308,72 @@ function ExploreWorkspace() {
     <div className="flex flex-col w-full">
       {/* FILTER SUB-BAR (Exact Stitch) */}
       <section className="bg-surface-container-lowest border-b border-outline-variant w-full">
-        <div className="min-h-[56px] py-2 px-4 md:px-8 max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-3">
+        <div className="min-h-[56px] py-2 px-4 md:px-8 w-full flex flex-wrap items-center justify-between gap-3">
           {/* Search Input + Province Selector */}
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              void loadPois();
+              const qErr = validateOptionalText(q, "từ khóa tìm kiếm", 120);
+              if (qErr) {
+                setSearchError(qErr);
+                return;
+              }
+              setSearchError(undefined);
+              if (page !== 1) setPage(1);
+              else void loadPois();
             }}
-            className="flex flex-wrap items-center gap-2 w-full md:w-auto"
+            className="w-full md:w-auto space-y-1"
           >
-            <div className="relative w-full sm:w-72 shrink-0">
-              <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                search
-              </span>
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm địa điểm, tỉnh mới hoặc tên cũ..."
-                className="w-full h-10 pl-9 pr-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-fixed-dim"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-72 shrink-0">
+                <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  search
+                </span>
+                <input
+                  type="text"
+                  aria-label="Tìm địa điểm hoặc tên khu vực"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    if (searchError) setSearchError(undefined);
+                  }}
+                  aria-invalid={Boolean(searchError)}
+                  aria-describedby={searchError ? "explore-search-error" : undefined}
+                  placeholder="Tìm địa điểm hoặc tên khu vực..."
+                  className={`w-full h-10 pl-9 pr-3 rounded-lg border bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 ${
+                    searchError
+                      ? "border-error focus:ring-error/20 focus:border-error"
+                      : "border-outline-variant focus:ring-primary-container focus:border-primary-fixed-dim"
+                  }`}
+                />
+              </div>
+              <select
+                aria-label="Tỉnh hoặc thành phố"
+                value={adminUnit}
+                onChange={(e) => { setAdminUnit(e.target.value); setPage(1); }}
+                className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface"
+              >
+                <option value="">Tất cả tỉnh, thành phố</option>
+                {provinces.map((p) => (
+                  <option key={p.id} value={p.unit_code}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                disabled={loadingPois}
+                className="h-10 px-3.5 rounded-lg bg-primary text-on-primary font-body-sm font-semibold hover:bg-on-primary-fixed-variant"
+              >
+                {loadingPois ? "..." : "Tìm"}
+              </button>
             </div>
-            <select
-              value={adminUnit}
-              onChange={(e) => setAdminUnit(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface"
-            >
-              <option value="">34 Tỉnh/Thành</option>
-              {provinces.map((p) => (
-                <option key={p.id} value={p.unit_code}>
-                  {p.unit_code} — {p.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={loadingPois}
-              className="h-10 px-3.5 rounded-lg bg-primary text-on-primary font-body-sm font-semibold hover:bg-on-primary-fixed-variant"
-            >
-              {loadingPois ? "..." : "Tìm"}
-            </button>
+            <FieldError
+              id="explore-search-error"
+              message={searchError}
+              className="text-xs font-medium text-error"
+            />
           </form>
 
           {/* Category Filter Chips */}
@@ -286,7 +384,7 @@ function ExploreWorkspace() {
                 <button
                   key={chip.label}
                   type="button"
-                  onClick={() => setCategory(chip.value)}
+                  onClick={() => { setCategory(chip.value); setPage(1); }}
                   className={
                     active
                       ? "px-3 py-1.5 rounded-full font-body-sm text-body-sm font-semibold bg-primary text-on-primary transition-colors duration-150 shrink-0"
@@ -303,7 +401,7 @@ function ExploreWorkspace() {
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setDqOnly((v) => !v)}
+              onClick={() => { setDqOnly((v) => !v); setPage(1); }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono-sm text-mono-sm transition-colors duration-150 ${
                 dqOnly
                   ? "border-primary-fixed-dim bg-primary-fixed text-on-primary-fixed-variant"
@@ -311,11 +409,11 @@ function ExploreWorkspace() {
               }`}
             >
               <span className="material-symbols-outlined text-[14px]">verified</span>
-              <span>DQ ≥ 80</span>
+              <span>Thông tin đầy đủ</span>
             </button>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none">
               <span className="font-body-sm text-body-sm text-on-surface-variant">
-                Lưu Offline
+                Lưu để xem khi mất mạng
               </span>
               <input
                 type="checkbox"
@@ -343,7 +441,7 @@ function ExploreWorkspace() {
         {/* LEFT PANEL (42%) */}
         <aside className="w-full lg:w-[42%] bg-surface-container-lowest border-r border-outline-variant flex flex-col h-full overflow-hidden">
           {/* Panel Tabs */}
-          <div className="flex items-center border-b border-outline-variant px-4 md:px-6 bg-surface-container-lowest shrink-0 gap-2">
+          <div className="flex items-center justify-between border-b border-outline-variant px-4 md:px-6 bg-surface-container-lowest shrink-0 gap-2">
             <button
               type="button"
               onClick={() => setActiveTab("poi")}
@@ -353,7 +451,7 @@ function ExploreWorkspace() {
                   : "border-transparent text-on-surface-variant hover:text-primary font-medium"
               }`}
             >
-              Khám phá POI ({pois.length})
+              Địa điểm ({totalPois.toLocaleString("vi-VN")})
             </button>
             <button
               type="button"
@@ -364,7 +462,7 @@ function ExploreWorkspace() {
                   : "border-transparent text-on-surface-variant hover:text-primary font-medium"
               }`}
             >
-              AI Planner &amp; Plan B
+              Lên lịch trình
             </button>
             <button
               type="button"
@@ -375,7 +473,7 @@ function ExploreWorkspace() {
                   : "border-transparent text-on-surface-variant hover:text-primary font-medium"
               }`}
             >
-              Trợ lý RAG (M9)
+              Hỏi đáp du lịch
             </button>
           </div>
 
@@ -394,16 +492,17 @@ function ExploreWorkspace() {
               onClick={() => setActiveTab("ai")}
               className="px-3 py-1.5 rounded-lg bg-tertiary text-on-tertiary font-body-sm text-body-sm font-semibold hover:bg-on-tertiary-fixed-variant transition-colors duration-150 shrink-0"
             >
-              Chữa cháy Plan B
+              Tìm phương án thay thế
             </button>
           </div>
 
           {/* TAB 1: VERIFIED POI CARDS LIST */}
           {activeTab === "poi" && (
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+            <div ref={poiListRef} role="region" aria-label="Danh sách địa điểm" tabIndex={-1}
+              className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 scroll-mt-48">
               {pois.length === 0 ? (
                 <div className="rounded-xl border border-outline-variant bg-surface p-6 text-center text-on-surface-variant">
-                  Không tìm thấy POI Gold phù hợp bộ lọc.
+                  Chưa tìm thấy địa điểm phù hợp. Bạn thử đổi từ khóa hoặc bộ lọc nhé.
                 </div>
               ) : (
                 pois.map((poi) => {
@@ -424,15 +523,6 @@ function ExploreWorkspace() {
                             <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-body-sm text-body-sm font-semibold">
                               {CATEGORY_LABELS[poi.category] || poi.category}
                             </span>
-                            <span className="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-mono-sm text-mono-sm">
-                              DQ {poi.data_quality_score}/100
-                            </span>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-body-sm text-body-sm">
-                              <span className="material-symbols-outlined text-[13px]">
-                                check_circle
-                              </span>
-                              <span>{poi.verification_status}</span>
-                            </span>
                           </div>
                           <h2 className="font-headline-sm text-headline-sm text-on-surface">
                             {poi.canonical_name}
@@ -452,14 +542,10 @@ function ExploreWorkspace() {
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-on-surface-variant font-body-sm text-body-sm">
-                        <span className="inline-flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[15px]">database</span>
-                          <span>{poi.primary_source}</span>
-                        </span>
                         <span className="inline-flex items-center gap-1 font-mono-sm text-mono-sm">
                           <span className="material-symbols-outlined text-[15px]">schedule</span>
                           <span>
-                            Tỉnh {poi.province_code} • {formatVnd(poi.estimated_ticket_price_vnd)}
+                            {formatVnd(poi.estimated_ticket_price_vnd)}
                           </span>
                         </span>
                       </div>
@@ -484,51 +570,77 @@ function ExploreWorkspace() {
                                   : poi.destination_id
                               );
                               setFeedbackMsg(null);
+                              setFeedbackErrors({});
                             }}
                             className="px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-error hover:border-error font-body-sm text-body-sm transition-colors duration-150"
                           >
                             Báo sai sót
                           </button>
                         </div>
-                        <span className="font-mono-sm text-mono-sm text-on-surface-variant">
-                          {poi.latitude.toFixed(4)}° N, {poi.longitude.toFixed(4)}° E
-                        </span>
                       </div>
 
                       {feedbackTargetId === poi.destination_id && (
                         <form
+                          noValidate
                           onSubmit={handleFeedback}
                           onClick={(e) => e.stopPropagation()}
                           className="mt-3 p-3 rounded-lg bg-surface border border-outline-variant space-y-2"
                         >
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <select
-                              value={issueType}
-                              onChange={(e) => setIssueType(e.target.value)}
-                              className="rounded-lg border border-outline-variant px-2.5 py-1.5 text-body-sm"
-                            >
-                              <option value="WRONG_HOURS">Sai giờ mở cửa</option>
-                              <option value="WRONG_PRICE">Sai giá vé</option>
-                              <option value="CLOSED_PERMANENTLY">Đã đóng cửa</option>
-                              <option value="WRONG_COORDINATES">Sai tọa độ</option>
-                            </select>
-                            <input
-                              type="text"
-                              value={feedbackNote}
-                              onChange={(e) => setFeedbackNote(e.target.value)}
-                              placeholder="Mô tả thực địa (PII tự ẩn)..."
-                              className="sm:col-span-2 rounded-lg border border-outline-variant px-2.5 py-1.5 text-body-sm"
-                            />
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-start">
+                            <div>
+                              <select
+                                aria-label="Loại sai sót"
+                                value={issueType}
+                                onChange={(e) => {
+                                  setIssueType(e.target.value);
+                                  if (feedbackErrors.issueType) {
+                                    setFeedbackErrors((prev) => ({ ...prev, issueType: undefined }));
+                                  }
+                                }}
+                                aria-invalid={Boolean(feedbackErrors.issueType)}
+                                className="w-full rounded-lg border border-outline-variant px-2.5 py-1.5 text-body-sm"
+                              >
+                                <option value="WRONG_HOURS">Sai giờ mở cửa</option>
+                                <option value="WRONG_PRICE">Sai giá vé</option>
+                                <option value="CLOSED_PERMANENTLY">Đã đóng cửa</option>
+                                <option value="WRONG_COORDINATES">Sai tọa độ</option>
+                              </select>
+                              <FieldError message={feedbackErrors.issueType} className="mt-1 text-[11px] font-medium text-error" />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <input
+                                type="text"
+                                aria-label="Mô tả thông tin góp ý"
+                                value={feedbackNote}
+                                onChange={(e) => {
+                                  setFeedbackNote(e.target.value);
+                                  if (feedbackErrors.note) {
+                                    setFeedbackErrors((prev) => ({ ...prev, note: undefined }));
+                                  }
+                                }}
+                                aria-invalid={Boolean(feedbackErrors.note)}
+                                aria-describedby={feedbackErrors.note ? "feedback-note-error" : undefined}
+                                placeholder="Mô tả thông tin bạn muốn góp ý..."
+                                className={`w-full rounded-lg border px-2.5 py-1.5 text-body-sm ${
+                                  feedbackErrors.note ? "border-error" : "border-outline-variant"
+                                }`}
+                              />
+                              <FieldError
+                                id="feedback-note-error"
+                                message={feedbackErrors.note}
+                                className="mt-1 text-[11px] font-medium text-error"
+                              />
+                            </div>
                           </div>
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-body-sm text-primary font-medium">
                               {feedbackMsg}
                             </span>
                             <button
                               type="submit"
-                              className="px-3 py-1 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold"
+                              className="px-3 py-1 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold shrink-0"
                             >
-                              Gửi Kafka
+                              Gửi phản hồi
                             </button>
                           </div>
                         </form>
@@ -550,7 +662,7 @@ function ExploreWorkspace() {
                               rel="noreferrer"
                               className="px-2.5 py-1 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-primary font-body-sm text-body-sm transition-colors"
                             >
-                              {link.service_group}: {link.partner_name}
+                              {({ HOTEL: "Lưu trú", FOOD: "Ăn uống", ACTIVITY: "Vé và hoạt động", TRANSPORT: "Di chuyển" } as Record<string, string>)[link.service_group] || "Dịch vụ"}: {link.partner_name}
                             </a>
                           ))}
                         </div>
@@ -558,6 +670,25 @@ function ExploreWorkspace() {
                     </article>
                   );
                 })
+              )}
+              {totalPois > 30 && (
+                <nav aria-label="Phân trang địa điểm" className="flex flex-wrap items-center justify-between gap-3 pt-2 text-body-sm">
+                  <p className="text-on-surface-variant">
+                    {(page - 1) * 30 + 1}–{Math.min(page * 30, totalPois)} / {totalPois.toLocaleString("vi-VN")} địa điểm
+                  </p>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={loadingPois || page === 1}
+                      onClick={() => changePage(page - 1)}
+                      className="rounded-lg border border-outline-variant px-3 py-2 disabled:opacity-40">
+                      Trang trước
+                    </button>
+                    <button type="button" disabled={loadingPois || page * 30 >= totalPois}
+                      onClick={() => changePage(page + 1)}
+                      className="rounded-lg border border-outline-variant px-3 py-2 disabled:opacity-40">
+                      Trang sau
+                    </button>
+                  </div>
+                </nav>
               )}
             </div>
           )}
@@ -571,38 +702,59 @@ function ExploreWorkspace() {
                     auto_awesome
                   </span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    AI Travel Planner (0% Hallucination)
+                    Lên lịch trình cho chuyến đi
                   </h3>
                 </div>
                 <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Chỉ dùng 7 Gold DB tools + Valhalla (tối đa 8 vòng lặp, kiểm chứng 100% thực thể).
+                  Cho biết nơi bạn muốn đến và thời gian dự kiến để nhận gợi ý phù hợp.
                 </p>
-                <form onSubmit={handleAiPlan} className="space-y-2.5">
-                  <input
-                    type="text"
-                    required
-                    value={planPrompt}
-                    onChange={(e) => setPlanPrompt(e.target.value)}
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md"
-                  />
-                  <div className="flex gap-2">
-                    <select
-                      value={planMode}
-                      onChange={(e) =>
-                        setPlanMode(e.target.value as "CAR" | "MOTORCYCLE" | "WALKING")
-                      }
-                      className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-sm"
-                    >
-                      <option value="CAR">Ô tô (CAR)</option>
-                      <option value="MOTORCYCLE">Xe máy (MOTORCYCLE)</option>
-                      <option value="WALKING">Đi bộ (WALKING)</option>
-                    </select>
+                <form noValidate onSubmit={handleAiPlan} className="space-y-2.5">
+                  <div>
+                    <input
+                      type="text"
+                      aria-label="Yêu cầu lịch trình"
+                      value={planPrompt}
+                      onChange={(e) => {
+                        setPlanPrompt(e.target.value);
+                        if (planErrors.prompt) setPlanErrors((prev) => ({ ...prev, prompt: undefined }));
+                      }}
+                      aria-invalid={Boolean(planErrors.prompt)}
+                      aria-describedby={planErrors.prompt ? "plan-prompt-error" : undefined}
+                      placeholder="VD: Gợi ý lịch trình Đà Nẵng - Hội An 1 ngày"
+                      className={`w-full rounded-lg border bg-surface-container-lowest px-3 py-2 text-body-md ${
+                        planErrors.prompt ? "border-error" : "border-outline-variant"
+                      }`}
+                    />
+                    <FieldError
+                      id="plan-prompt-error"
+                      message={planErrors.prompt}
+                      className="mt-1 text-xs font-medium text-error"
+                    />
+                  </div>
+                  <div className="flex gap-2 items-start">
+                    <div>
+                      <select
+                        aria-label="Phương tiện di chuyển"
+                        value={planMode}
+                        onChange={(e) => {
+                          setPlanMode(e.target.value as "CAR" | "MOTORCYCLE" | "WALKING");
+                          if (planErrors.mode) setPlanErrors((prev) => ({ ...prev, mode: undefined }));
+                        }}
+                        aria-invalid={Boolean(planErrors.mode)}
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-sm"
+                      >
+                        <option value="CAR">Ô tô</option>
+                        <option value="MOTORCYCLE">Xe máy</option>
+                        <option value="WALKING">Đi bộ</option>
+                      </select>
+                      <FieldError message={planErrors.mode} className="mt-1 text-xs font-medium text-error" />
+                    </div>
                     <button
                       type="submit"
                       disabled={planning}
                       className="flex-1 rounded-lg bg-tertiary text-on-tertiary px-4 py-2 text-body-sm font-semibold hover:bg-on-tertiary-fixed-variant disabled:opacity-60"
                     >
-                      {planning ? "Đang lập lộ trình..." : "Tạo lịch trình AI"}
+                      {planning ? "Đang lập lịch trình..." : "Gợi ý lịch trình"}
                     </button>
                   </div>
                 </form>
@@ -616,8 +768,7 @@ function ExploreWorkspace() {
                 {planResult && (
                   <div className="space-y-2.5 pt-2">
                     <div className="flex items-center justify-between font-mono-sm text-on-primary-fixed-variant">
-                      <span>✓ Grounded 100% ({planResult.stops.length} điểm dừng)</span>
-                      <span>Loops: {planResult.tool_loops_used}/8</span>
+                      <span>{planResult.stops.length} điểm dừng</span>
                     </div>
                     {planResult.stops.map((s, idx) => (
                       <div
@@ -629,12 +780,9 @@ function ExploreWorkspace() {
                             #{idx + 1} {s.canonical_name}
                           </p>
                           <p className="font-mono-sm text-on-surface-variant">
-                            DQ {s.data_quality_score}/100 • {s.category}
+                            {CATEGORY_LABELS[s.category] || "Địa điểm"}
                           </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-mono-sm">
-                          Gold DB
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -652,23 +800,38 @@ function ExploreWorkspace() {
                     psychology
                   </span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    Trợ lý Tri thức Địa phương RAG (M9 pgvector)
+                    Hỏi đáp về điểm đến
                   </h3>
                 </div>
-                <form onSubmit={handleRagQuery} className="space-y-2.5">
-                  <textarea
-                    rows={2}
-                    required
-                    value={ragQuestion}
-                    onChange={(e) => setRagQuestion(e.target.value)}
-                    className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md"
-                  />
+                <form noValidate onSubmit={handleRagQuery} className="space-y-2.5">
+                  <div>
+                    <textarea
+                      rows={2}
+                      aria-label="Câu hỏi về điểm đến"
+                      value={ragQuestion}
+                      onChange={(e) => {
+                        setRagQuestion(e.target.value);
+                        if (ragFieldError) setRagFieldError(undefined);
+                      }}
+                      aria-invalid={Boolean(ragFieldError)}
+                      aria-describedby={ragFieldError ? "rag-question-error" : undefined}
+                      placeholder="Nhập câu hỏi về điểm đến..."
+                      className={`w-full rounded-lg border bg-surface-container-lowest px-3 py-2 text-body-md ${
+                        ragFieldError ? "border-error" : "border-outline-variant"
+                      }`}
+                    />
+                    <FieldError
+                      id="rag-question-error"
+                      message={ragFieldError}
+                      className="mt-1 text-xs font-medium text-error"
+                    />
+                  </div>
                   <button
                     type="submit"
                     disabled={askingRag}
                     className="w-full rounded-lg bg-primary text-on-primary px-4 py-2 text-body-sm font-semibold hover:bg-on-primary-fixed-variant disabled:opacity-60"
                   >
-                    {askingRag ? "Đang truy vấn pgvector HNSW..." : "Hỏi AI RAG M9"}
+                    {askingRag ? "Đang tìm câu trả lời..." : "Hỏi trợ lý"}
                   </button>
                 </form>
 
@@ -689,11 +852,8 @@ function ExploreWorkspace() {
                         }
                       >
                         {ragResult.out_of_scope
-                          ? "Từ chối ngoài phạm vi Gold DB"
-                          : "Đã trích dẫn Gold HNSW"}
-                      </span>
-                      <span className="text-on-surface-variant">
-                        {ragResult.latency_ms} ms {ragResult.cached ? "• CACHE" : ""}
+                          ? "Chưa đủ thông tin để trả lời"
+                          : "Gợi ý dành cho bạn"}
                       </span>
                     </div>
                     <p className="whitespace-pre-line text-body-md text-on-surface">
@@ -706,7 +866,7 @@ function ExploreWorkspace() {
                             key={c.destination_id}
                             className="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm"
                           >
-                            {c.canonical_name} ({c.source_name})
+                            {c.canonical_name}
                           </span>
                         ))}
                       </div>
@@ -739,13 +899,7 @@ function ExploreWorkspace() {
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">
                     {selectedPoi.canonical_name}
                   </h3>
-                  <p className="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">
-                    {selectedPoi.latitude.toFixed(4)}° N, {selectedPoi.longitude.toFixed(4)}° E
-                  </p>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-mono-sm text-mono-sm text-on-surface">
-                  DQ {selectedPoi.data_quality_score}/100
-                </span>
               </div>
               <div className="mt-3.5 pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
                 <button
@@ -753,7 +907,7 @@ function ExploreWorkspace() {
                   onClick={() => setActiveTab("rag")}
                   className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low font-body-sm text-body-sm font-medium transition-colors duration-150"
                 >
-                  Hỏi AI RAG quanh đây
+                  Hỏi về khu vực này
                 </button>
                 <Link
                   href="/trips"

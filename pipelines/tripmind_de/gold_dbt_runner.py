@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import os
+import hashlib
+import json
+import uuid
+from datetime import date
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -12,56 +16,52 @@ import pyarrow as pa
 
 from pipelines.tripmind_de.lakehouse import (
     get_iceberg_catalog,
-    overwrite_table_rows,
     read_table_rows,
 )
+from pipelines.tripmind_de.observability import observed_pipeline
+from pipelines.tripmind_de.gold_release import (GOLD_TABLES, SILVER_TABLES, SOURCE_TABLES, ReleaseValidationError, build_release, load_release, merge_history, pin_snapshots, read_release_table)
 from pipelines.tripmind_de.settings import PipelineSettings
+from pipelines.tripmind_de.pinned_admin import pinned_admin_rows
 
 
 def materialize_dbt_staging(
     db_conn: Any,
     settings: PipelineSettings,
     duckdb_path: Path,
+    snapshots: dict[str, int],
+    source_registry: dict[str, dict],
 ) -> None:
     """Populate DuckDB staging tables from PostGIS metadata + Iceberg Silver/Bronze/Quarantine."""
     catalog = get_iceberg_catalog(settings)
-    silver_dests = read_table_rows(catalog, "silver.destinations")
-    quarantine_rows = read_table_rows(catalog, "quarantine.poi_quarantine")
-    telemetry_rows = read_table_rows(catalog, "bronze.stream_search_telemetry")
-    affiliate_click_rows = read_table_rows(catalog, "bronze.stream_affiliate_clicks")
+    def pinned(identifier):
+        if identifier not in snapshots:
+            raise ReleaseValidationError(f"Missing staging snapshot: {identifier}")
+        return read_table_rows(catalog, identifier, snapshot_id=snapshots[identifier])
 
+    silver_dests = pinned("silver.destinations")
+    quarantine_rows = pinned("quarantine.poi_quarantine")
+    telemetry_rows = pinned("bronze.stream_search_telemetry")
+    affiliate_click_rows = pinned("bronze.stream_affiliate_clicks")
+
+    admin_rows = pinned_admin_rows(db_conn, catalog, snapshots["bronze.raw_admin_units_vn"])
+    mappings = pinned("silver.destination_source_mappings")
+    source_rows = {}
+    for mapping in mappings:
+        name = mapping["source_name"]
+        metadata = source_registry.get(name)
+        if (not metadata or not metadata.get("tos_approved") or not metadata.get("is_active")
+                or metadata.get("license_type") != mapping["license_type"]):
+            raise ReleaseValidationError("Pinned Silver source approval metadata is required")
+        row = {"source_name": name, "license_type": mapping["license_type"],
+               "tos_approved": metadata["tos_approved"], "is_active": metadata["is_active"]}
+        if name in source_rows and source_rows[name] != row:
+            raise ReleaseValidationError("Conflicting pinned source license metadata")
+        source_rows[name] = row
+    source_rows = list(source_rows.values())
+    admin_rows = [{key: row[key] for key in ("admin_unit_id", "unit_code", "name", "normalized_name",
+        "level_type", "sub_type", "parent_code", "version", "legal_reference", "effective_from",
+        "effective_to", "is_current")} for row in admin_rows]
     with db_conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT au.id::text, au.unit_code, au.name, au.normalized_name, au.level_type, au.sub_type,
-                   p.unit_code AS parent_code, au.version, au.legal_reference,
-                   au.effective_from, au.effective_to, au.is_current
-            FROM administrative_units au
-            LEFT JOIN administrative_units p ON p.id = au.parent_id
-            """
-        )
-        admin_rows = [
-            {
-                "admin_unit_id": r[0],
-                "unit_code": r[1],
-                "name": r[2],
-                "normalized_name": r[3],
-                "level_type": r[4],
-                "sub_type": r[5],
-                "parent_code": r[6],
-                "version": r[7],
-                "legal_reference": r[8],
-                "effective_from": r[9],
-                "effective_to": r[10],
-                "is_current": r[11],
-            }
-            for r in cur.fetchall()
-        ]
-        cur.execute("SELECT source_name, license_type, tos_approved, is_active FROM data_sources")
-        source_rows = [
-            {"source_name": r[0], "license_type": r[1], "tos_approved": r[2], "is_active": r[3]}
-            for r in cur.fetchall()
-        ]
         cur.execute(
             """
             SELECT dq.id::text, pr.layer, pr.records_in, pr.records_out, pr.records_quarantined,
@@ -73,7 +73,7 @@ def materialize_dbt_staging(
         dq_rows = [
             {
                 "run_id": r[0],
-                "layer": "SILVER" if r[1] == "SILVER" else "GOLD",
+                "layer": {"INGEST": "BRONZE", "STREAMING": "BRONZE", "SILVER": "SILVER", "GOLD": "GOLD", "SERVING_SYNC": "GOLD"}[r[1]],
                 "records_in": r[2],
                 "records_passed": r[3],
                 "records_quarantined": r[4],
@@ -154,7 +154,7 @@ def materialize_dbt_staging(
         load_arrow_table(
             "stg_silver_destinations",
             silver_dests,
-            "CREATE TABLE stg_silver_destinations (destination_id VARCHAR, canonical_name VARCHAR, normalized_name VARCHAR, category VARCHAR, latitude DOUBLE, longitude DOUBLE, province_code VARCHAR, admin_unit_id VARCHAR, opening_hours_json VARCHAR, estimated_ticket_price_vnd BIGINT, verification_status VARCHAR, data_quality_score INTEGER, primary_source VARCHAR, primary_source_record_id VARCHAR, pipeline_run_id VARCHAR, updated_at TIMESTAMP)",
+            "CREATE TABLE stg_silver_destinations (destination_id VARCHAR, canonical_name VARCHAR, normalized_name VARCHAR, category VARCHAR, latitude DOUBLE, longitude DOUBLE, province_code VARCHAR, admin_unit_id VARCHAR, opening_hours_json VARCHAR, estimated_ticket_price_vnd BIGINT, verification_status VARCHAR, data_quality_score INTEGER, primary_source VARCHAR, primary_source_record_id VARCHAR, pipeline_run_id VARCHAR, updated_at TIMESTAMP, description VARCHAR)",
         )
         load_arrow_table(
             "stg_quarantine_poi",
@@ -243,120 +243,140 @@ def materialize_dbt_staging(
         con.close()
 
 
+@observed_pipeline("dag_dbt_gold_marts")
 def run_dbt_gold_marts(
     db_conn: Any,
     settings: PipelineSettings,
     duckdb_path: Path | None = None,
     dbt_bin: str = "dbt",
+    *,
+    run_id: str | None = None,
+    processing_date: date | str | None = None,
+    source_snapshots: dict[str, int] | None = None,
+    silver_snapshots: dict[str, int] | None = None,
+    dq_evidence: dict | None = None,
+    schema_evidence: dict | None = None,
+    source_filter: dict | None = None,
 ) -> dict[str, Any]:
-    """Run dbt run && dbt test, then snapshot Gold outputs into Iceberg gold.* tables."""
-    target_db = duckdb_path or Path("/tmp/tripmind_warehouse.duckdb")
-    target_db.unlink(missing_ok=True)
-    materialize_dbt_staging(db_conn, settings, target_db)
-
+    """Build ten marts from pinned inputs; only verified outputs receive a release ID."""
+    if not silver_snapshots or not dq_evidence or not schema_evidence:
+        raise ReleaseValidationError("Approved Silver snapshot and DQ/schema evidence are required")
+    if not set(SILVER_TABLES).issubset(silver_snapshots):
+        raise ReleaseValidationError("All three Silver snapshots are required")
+    for gate in (dq_evidence, schema_evidence):
+        if gate.get("status") != "PASS" or not gate.get("artifact") or not gate.get("metrics"):
+            raise ReleaseValidationError("DQ/schema checks did not pass")
+    catalog = get_iceberg_catalog(settings)
+    sources = dict(source_snapshots or {})
+    if not set(SOURCE_TABLES).issubset(sources):
+        raise ReleaseValidationError("All five exact source snapshots are required")
+    for identifier, snapshot_id in sources.items():
+        if type(snapshot_id) is not int or snapshot_id <= 0 or catalog.load_table(identifier).snapshot_by_id(snapshot_id) is None:
+            raise ReleaseValidationError(f"Unknown exact source snapshot: {identifier}")
+    if source_filter is None:
+        source_filter = dq_evidence.get("source_filter")
+    for gate in (dq_evidence, schema_evidence):
+        if gate.get("source_filter") != source_filter:
+            raise ReleaseValidationError("Source filter differs from the approved Silver evidence")
+    for gate in (dq_evidence, schema_evidence):
+        checked_sources = gate.get("source_snapshots", {})
+        if (gate.get("silver_snapshots") != silver_snapshots
+                or not {"bronze.raw_poi_events", "bronze.raw_admin_units_vn"}.issubset(checked_sources)
+                or any(sources.get(name) != snapshot for name, snapshot in checked_sources.items())):
+            raise ReleaseValidationError("Silver evidence belongs to different input snapshots")
+    source_registry = dq_evidence.get("source_registry", {})
+    if schema_evidence.get("source_registry") != source_registry:
+        raise ReleaseValidationError("Source metadata differs between Silver gates")
+    # Isolate both the warehouse and dbt artifacts for overlapping DAG runs.
+    run_id = run_id or str(uuid.uuid4())
+    processing_date = date.fromisoformat(str(processing_date)) if processing_date else date.today()
+    workspace = Path("/tmp/tripmind-gold") / hashlib.sha256(run_id.encode()).hexdigest()
+    workspace.mkdir(parents=True, exist_ok=True)
+    target_db = duckdb_path or workspace / "warehouse.duckdb"
+    materialize_dbt_staging(db_conn, settings, target_db, {**sources, **silver_snapshots}, source_registry)
     dbt_dir = settings.repo_root / "dbt"
     env = os.environ.copy()
     env["TRIPMIND_DUCKDB_PATH"] = str(target_db)
     env["DBT_PROFILES_DIR"] = str(dbt_dir)
-
-    subprocess.run([dbt_bin, "run"], cwd=str(dbt_dir), env=env, check=True)
-    subprocess.run([dbt_bin, "test"], cwd=str(dbt_dir), env=env, check=True)
-
-    con = duckdb.connect(str(target_db), read_only=True)
+    results = []
+    for command in ("run", "test"):
+        subprocess.run([dbt_bin, "--log-path", str(workspace / "logs"), command,
+                        "--target-path", str(workspace / "target"),
+                        "--vars", json.dumps({"processing_date": str(processing_date)})],
+                       cwd=str(dbt_dir), env=env, check=True)
+        artifact = workspace / "target" / "run_results.json"
+        parsed = json.loads(artifact.read_text())
+        if not parsed["results"] or any(result["status"] not in ("success", "pass") for result in parsed["results"]):
+            raise ReleaseValidationError("dbt did not produce successful run/test evidence")
+        results.extend(parsed["results"])
+        (workspace / f"{command}_results.json").write_text(json.dumps(parsed))
+    from pipelines.tripmind_de.gold_serving_sync import active_release_id, check_volume_anomaly, validate_lineage, VolumeAnomalyError
+    incoming = read_table_rows(catalog, "silver.destinations", snapshot_id=silver_snapshots["silver.destinations"])
+    with db_conn.cursor() as cur:
+        cur.execute("SELECT source_name,id::text FROM data_sources")
+        source_ids = dict(cur.fetchall())
+    mappings = read_table_rows(catalog, "silver.destination_source_mappings",
+                               snapshot_id=silver_snapshots["silver.destination_source_mappings"])
+    validate_lineage(catalog, {"source_snapshots":sources,"silver_snapshots":silver_snapshots,"gold_snapshots":{}},
+                     incoming,mappings,source_ids)
+    anomalies = check_volume_anomaly(db_conn, incoming, settings.volume_anomaly_drop_threshold)
+    if anomalies:
+        raise VolumeAnomalyError(f"Volume anomaly detected before Gold approval: {anomalies}")
+    # Only complete approved releases can supply history; partial table-head writes cannot.
     try:
-        dim_dest_rows = [
-            {
-                "destination_sk": r[0],
-                "destination_id": r[1],
-                "canonical_name": r[2],
-                "category": r[3],
-                "province_code": r[4],
-                "data_quality_score": r[5],
-                "verification_status": r[6],
-                "is_stale": r[7],
-                "updated_at": r[8],
-            }
-            for r in con.execute(
-                """
-                SELECT destination_sk, destination_id, canonical_name, category,
-                       province_code, data_quality_score, verification_status, is_stale, updated_at
-                FROM gold_dim_destination
-                """
-            ).fetchall()
-        ]
-        cov_rows = [
-            {
-                "date_key": r[0],
-                "province_unit_sk": r[1],
-                "province_code": r[2],
-                "province_name": r[3],
-                "total_pois": r[4],
-                "avg_dq_score": r[5],
-                "quarantine_count": r[6],
-            }
-            for r in con.execute(
-                """
-                SELECT date_key, province_unit_sk, province_code, province_name,
-                       total_pois, avg_dq_score, quarantine_count
-                FROM gold_fct_provincial_coverage
-                """
-            ).fetchall()
-        ]
-        aff_partner_gold = [
-            {
-                "partner_sk": r[0],
-                "partner_id": r[1],
-                "partner_name": r[2],
-                "service_group": r[3],
-                "tracking_template": r[4],
-                "default_net_commission_vnd": r[5],
-                "is_active": r[6],
-            }
-            for r in con.execute(
-                """
-                SELECT partner_sk, partner_id, partner_name, service_group,
-                       tracking_template, default_net_commission_vnd, is_active
-                FROM gold_dim_affiliate_partner
-                """
-            ).fetchall()
-        ]
-        aff_attr_gold = [
-            {
-                "date_key": r[0],
-                "admin_unit_sk": r[1],
-                "partner_sk": r[2],
-                "service_group": r[3],
-                "attribution_type": r[4],
-                "creator_guide_id": r[5],
-                "click_count": r[6],
-                "unique_session_count": r[7],
-                "estimated_commission_vnd": r[8],
-                "guide_share_vnd": r[9],
-                "platform_share_vnd": r[10],
-            }
-            for r in con.execute(
-                """
-                SELECT date_key, admin_unit_sk, partner_sk, service_group, attribution_type,
-                       creator_guide_id, click_count, unique_session_count,
-                       estimated_commission_vnd, guide_share_vnd, platform_share_vnd
-                FROM gold_fct_affiliate_attribution_daily
-                """
-            ).fetchall()
-        ]
+        history_release = load_release(catalog, active_release_id(db_conn))
+    except ReleaseValidationError as exc:
+        if str(exc) != "No approved release has been published":
+            raise
+        manifests = read_table_rows(catalog, "gold.release_manifests")
+        latest = max(manifests, key=lambda row: row["created_at"], default=None)
+        history_release = load_release(catalog, latest["release_id"]) if latest else None
+    con = duckdb.connect(str(target_db), read_only=True)
+    counts = {}
+    gold_snapshots = {}
+    try:
+        for identifier in GOLD_TABLES:
+            result = con.execute(f"SELECT * FROM gold_{identifier.split('.')[1]}")
+            names = [column[0] for column in result.description]
+            rows = [dict(zip(names, row, strict=True)) for row in result.fetchall()]
+            counts[identifier] = len(rows)
+            previous = read_release_table(catalog, history_release, identifier) if history_release else []
+            table = catalog.load_table(identifier)
+            merged = merge_history(identifier, previous, rows, processing_date=processing_date)
+            table.overwrite(pa.Table.from_pylist(merged, schema=table.schema().as_arrow()))
+            gold_snapshots[identifier] = table.current_snapshot().snapshot_id
     finally:
         con.close()
+    evidence = dict(dq=dq_evidence, schema=schema_evidence,
+                    dbt=dict(status="PASS", run_id=run_id, artifact=str(workspace / "test_results.json"),
+                             metrics={"models": len(GOLD_TABLES), "checks": len(results)}),
+                    volume=dict(status="PASS", run_id=run_id, artifact=f"volume-check:{run_id}",
+                                metrics={"incoming": len(incoming), "anomalies": 0,
+                                         "drop_threshold": settings.volume_anomaly_drop_threshold}))
+    for gate in ('dbt', 'volume'):
+        evidence[gate]['silver_snapshots'] = dict(silver_snapshots)
+        evidence[gate]['source_filter'] = source_filter
+    evidence['dbt']['source_snapshots'] = dict(sources)
+    evidence['dbt']['gold_snapshots'] = dict(gold_snapshots)
+    release = build_release(catalog, run_id=run_id, processing_date=processing_date,
+                            source_snapshots=sources, silver_snapshots=silver_snapshots,
+                            gold_snapshots=gold_snapshots, evidence=evidence, source_filter=source_filter)
+    return {**release, "dbt_status": "PASSED", "gold_destinations_count": counts["gold.dim_destination"],
+            "gold_provinces_coverage_count": counts["gold.fct_provincial_coverage"],
+            "gold_snapshot_id": str(release["gold_snapshots"]["gold.dim_destination"])}
 
+
+def refresh_gold_analytics(db_conn: Any, settings: PipelineSettings, *, base_release_id: str | None = None,
+                           run_id: str | None = None, processing_date: date | str | None = None,
+                           dbt_bin: str = "dbt") -> dict[str, Any]:
+    """Refresh event marts using the currently published, previously approved Silver inputs."""
+    from pipelines.tripmind_de.gold_serving_sync import active_release_id
     catalog = get_iceberg_catalog(settings)
-    overwrite_table_rows(catalog, "gold.dim_destination", dim_dest_rows)
-    overwrite_table_rows(catalog, "gold.fct_provincial_coverage", cov_rows)
-    overwrite_table_rows(catalog, "gold.dim_affiliate_partner", aff_partner_gold)
-    overwrite_table_rows(catalog, "gold.fct_affiliate_attribution_daily", aff_attr_gold)
-
-    gold_table = catalog.load_table("gold.dim_destination")
-    current_snap = gold_table.current_snapshot()
-    return {
-        "dbt_status": "PASSED",
-        "gold_destinations_count": len(dim_dest_rows),
-        "gold_provinces_coverage_count": len(cov_rows),
-        "gold_snapshot_id": str(current_snap.snapshot_id) if current_snap else "none",
-    }
+    release = load_release(catalog, base_release_id or active_release_id(db_conn))
+    sources = dict(release["source_snapshots"])
+    sources.update(pin_snapshots(catalog, ("bronze.stream_search_telemetry", "bronze.stream_affiliate_clicks",
+                                           "quarantine.poi_quarantine")))
+    return run_dbt_gold_marts(db_conn, settings, dbt_bin=dbt_bin, run_id=run_id,
+                             processing_date=processing_date, source_snapshots=sources,
+                             silver_snapshots=release["silver_snapshots"], dq_evidence=release["evidence"]["dq"],
+                             schema_evidence=release["evidence"]["schema"], source_filter=release.get("source_filter"))

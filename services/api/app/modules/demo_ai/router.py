@@ -14,6 +14,7 @@ from app.core.errors import ProblemException
 from app.core.pii import redact_pii_text
 from app.core.security import AuthContext, get_current_user, hash_api_key
 from app.modules.demo_ai.tools import GroundedTravelTools
+from app.modules.trips.router import _get_owned_trip
 
 router = APIRouter(prefix="/api/v1", tags=["Thin AI Demo"])
 
@@ -34,6 +35,9 @@ def run_thin_ai_plan(
     """Plan a grounded demo itinerary using Gold POIs + Valhalla (no hallucination)."""
     db = request.app.state.db
     prompt_redacted = redact_pii_text(body.prompt) or ""
+
+    if body.trip_id:
+        _get_owned_trip(db, str(body.trip_id), user)
 
     spend_row = db.fetch_one(
         """
@@ -126,13 +130,21 @@ def run_thin_ai_plan(
     }
 
     if body.trip_id:
-        db.execute(
-            """
-            INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json)
-            VALUES (%s::uuid, 'PROPOSED', %s::jsonb)
-            """,
-            (str(body.trip_id), json.dumps(itinerary, default=str)),
-        )
+        # Lock only while checking quota and saving, never during external tool calls.
+        with db.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT owner_user_id::text AS owner_user_id FROM demo_trips WHERE id = %s::uuid FOR UPDATE", (str(body.trip_id),))
+                owner = cur.fetchone()
+                if not owner or (owner["owner_user_id"] != user.user_id and user.role not in {"ADMIN", "DATA_ADMIN"}):
+                    raise ProblemException(403, "Forbidden", "TRIP_ACCESS_DENIED", "Trip access is required.")
+                cur.execute("SELECT COUNT(*)::int AS cnt FROM demo_itinerary_drafts WHERE trip_id = %s::uuid", (str(body.trip_id),))
+                if cur.fetchone()["cnt"] >= 2:
+                    raise ProblemException(409, "Conflict", "DEMO_DRAFT_LIMIT_EXCEEDED", "Maximum of 2 itinerary drafts allowed per demo trip.")
+                cur.execute(
+                    "INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json) VALUES (%s::uuid, 'PROPOSED', %s::jsonb)",
+                    (str(body.trip_id), json.dumps(itinerary, default=str)),
+                )
+                conn.commit()
 
     db.execute(
         """

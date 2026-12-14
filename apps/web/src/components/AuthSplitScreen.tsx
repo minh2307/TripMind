@@ -1,11 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { getDefaultRouteForRole, useAuth } from "@/lib/auth";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateEmail,
+  validateOneOf,
+  validatePassword,
+  validateRequiredText,
+} from "@/lib/validation";
+
+type AuthField = "displayName" | "role" | "email" | "password";
 
 export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "register" }) {
   const router = useRouter();
@@ -20,6 +32,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<AuthField>>({});
 
   useEffect(() => {
     const qRole = searchParams.get("role");
@@ -28,15 +41,38 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
     }
   }, [searchParams]);
 
+  function clearFieldError(field: AuthField) {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  }
+
+  function validateForm(): FieldErrors<AuthField> {
+    const next: FieldErrors<AuthField> = {
+      email: validateEmail(email),
+      password: validatePassword(password, { min: 8, max: 128 }),
+    };
+    if (mode === "register") {
+      next.displayName = validateRequiredText(displayName, "họ và tên", { min: 2, max: 120 });
+      next.role = validateOneOf(role, ["TRAVELER", "TOUR_GUIDE"], "vai trò");
+    }
+    return next;
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const nextErrors = validateForm();
+    if (hasValidationErrors(nextErrors)) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
+      const cleanEmail = email.trim();
       const user =
         mode === "login"
-          ? await login(email, password)
-          : await register({ email, password, display_name: displayName, role });
+          ? await login(cleanEmail, password)
+          : await register({ email: cleanEmail, password, display_name: displayName.trim(), role });
       router.push(getDefaultRouteForRole(user.role));
     } catch (err) {
       if (err instanceof ApiError) {
@@ -49,20 +85,48 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
     }
   }
 
+  function handleBack() {
+    if (typeof window !== "undefined") {
+      type NavEntry = { url?: string };
+      type NavigationLike = {
+        currentEntry?: { index?: number };
+        entries?: () => NavEntry[];
+      };
+      const nav = (window as Window & { navigation?: NavigationLike }).navigation;
+      if (nav?.entries && typeof nav.currentEntry?.index === "number") {
+        const prev = nav.entries()[nav.currentEntry.index - 1];
+        if (prev?.url?.startsWith(window.location.origin)) {
+          router.back();
+          return;
+        }
+        router.push("/");
+        return;
+      }
+      if (window.history.length > 1) {
+        router.back();
+        return;
+      }
+    }
+    router.push("/");
+  }
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] w-full grid grid-cols-1 lg:grid-cols-2 bg-white">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-white">
       {/* Left 50%: Ha Long Bay Visual & Value Props */}
       <section className="relative hidden lg:flex flex-col justify-between p-10 xl:p-14 overflow-hidden">
-        <img
+        <Image
           alt="Phong cảnh vịnh Hạ Long Việt Nam"
-          className="absolute inset-0 w-full h-full object-cover"
-          src="https://lh3.googleusercontent.com/aida/ALJJyrBhp1qD_ml_F7AocDwk-RE0ilO3gjK1dtLtHj77PY7pkG2mP4G09DS4VRe_NBVuSNKoLHA5IAY35BIWZQ3gaXXXX5PG470aBwWh1hNbA9HeVxGCLsUhagcvPWJl3zd0LbCG-sSrSKzz7odckBHZCuxxPxkdkz-GGm7Qk2PCZSOMspWTfEAiyUd0vQI9mQN37mdYeFKrGY4Tq00KMfqIOxsJRU7V9QjQSGbuv4YDdOgY9g"
+          className="object-cover"
+          fill
+          priority
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          src="/images/halong-bay-auth.jpg"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(145deg, rgba(12, 74, 110, 0.90) 0%, rgba(14, 165, 233, 0.70) 100%)",
+              "linear-gradient(145deg, rgba(12, 74, 110, 0.78) 0%, rgba(14, 165, 233, 0.45) 55%, rgba(12, 74, 110, 0.80) 100%)",
           }}
         />
         <div className="relative z-10 flex items-center justify-between">
@@ -103,7 +167,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                 </svg>
               </div>
               <span className="text-base xl:text-lg font-medium text-white/95 leading-relaxed pt-1">
-                Tự động gợi ý Plan B trong nhà khi trời mưa
+                Tự động gợi ý phương án trong nhà khi trời mưa
               </span>
             </li>
             <li className="flex items-start gap-3.5">
@@ -115,7 +179,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                 </svg>
               </div>
               <span className="text-base xl:text-lg font-medium text-white/95 leading-relaxed pt-1">
-                Lưu Offline &amp; Chia sẻ lịch trình một chạm
+                Lưu ngoại tuyến &amp; Chia sẻ lịch trình một chạm
               </span>
             </li>
           </ul>
@@ -125,8 +189,43 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
       </section>
 
       {/* Right 50%: Clean White Auth Form */}
-      <section className="bg-white flex flex-col items-center justify-center px-6 py-10 sm:px-10">
-        <div className="w-full max-w-[420px] space-y-6">
+      <section className="bg-white flex flex-col px-6 py-6 sm:px-10">
+        <div className="w-full max-w-[420px] mx-auto flex items-center justify-between pt-2 pb-6">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-2 px-3 py-1.5 -ml-3 rounded-lg text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Quay lại</span>
+          </button>
+          <Link href="/" className="lg:hidden inline-flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+            <span>TripMind</span>
+          </Link>
+        </div>
+
+        <div className="w-full max-w-[420px] mx-auto my-auto space-y-6 pb-8">
+          <div className="relative h-36 w-full overflow-hidden rounded-xl lg:hidden">
+            <Image
+              alt="Phong cảnh vịnh Hạ Long Việt Nam"
+              className="object-cover"
+              fill
+              priority
+              sizes="100vw"
+              src="/images/halong-bay-auth.jpg"
+            />
+            <div
+              className="absolute inset-0 flex items-end p-4"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(12, 74, 110, 0.15) 0%, rgba(12, 74, 110, 0.82) 100%)",
+              }}
+            >
+              <p className="text-sm font-semibold text-white">
+                Lên kế hoạch du lịch Việt Nam thật dễ dàng
+              </p>
+            </div>
+          </div>
           {/* Login / Register Toggle */}
           <div className="grid grid-cols-2 p-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
             <button
@@ -134,6 +233,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
               onClick={() => {
                 setMode("login");
                 setError(null);
+                setFieldErrors({});
               }}
               className={
                 mode === "login"
@@ -148,6 +248,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
               onClick={() => {
                 setMode("register");
                 setError(null);
+                setFieldErrors({});
               }}
               className={
                 mode === "register"
@@ -166,7 +267,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4">
             {mode === "register" && (
               <>
                 <div className="space-y-1.5">
@@ -176,13 +277,22 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                   <input
                     id="fullname"
                     type="text"
-                    required
-                    minLength={2}
+                    autoComplete="name"
                     value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
+                    onChange={(e) => {
+                      setDisplayName(e.target.value);
+                      clearFieldError("displayName");
+                    }}
+                    aria-invalid={Boolean(fieldErrors.displayName)}
+                    aria-describedby={fieldErrors.displayName ? "fullname-error" : undefined}
                     placeholder="Nguyễn Minh Anh"
-                    className="w-full h-11 px-3.5 rounded-lg bg-white border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/20"
+                    className={`w-full h-11 px-3.5 rounded-lg bg-white border text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 ${
+                      fieldErrors.displayName
+                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                        : "border-[#E2E8F0] focus:border-[#0EA5E9] focus:ring-[#0EA5E9]/20"
+                    }`}
                   />
+                  <FieldError id="fullname-error" message={fieldErrors.displayName} />
                 </div>
 
                 <div className="space-y-1.5">
@@ -190,29 +300,36 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setRole("TRAVELER")}
+                      onClick={() => {
+                        setRole("TRAVELER");
+                        clearFieldError("role");
+                      }}
                       className={`rounded-lg border px-3 py-2.5 text-left text-xs transition-colors ${
                         role === "TRAVELER"
                           ? "border-[#0EA5E9] bg-[#F0F9FF] text-[#0C4A6E]"
                           : "border-[#E2E8F0] bg-white text-[#3E4850]"
                       }`}
                     >
-                      <div className="font-bold">Du khách (TRAVELER)</div>
-                      <div className="mt-0.5 text-[#64748B]">Tạo tuyến đi &amp; AI RAG</div>
+                      <div className="font-bold">Du khách</div>
+                      <div className="mt-0.5 text-[#64748B]">Tìm điểm đến và lên lịch trình</div>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setRole("TOUR_GUIDE")}
+                      onClick={() => {
+                        setRole("TOUR_GUIDE");
+                        clearFieldError("role");
+                      }}
                       className={`rounded-lg border px-3 py-2.5 text-left text-xs transition-colors ${
                         role === "TOUR_GUIDE"
                           ? "border-[#EA580C] bg-[#FFF7ED] text-[#9A3412]"
                           : "border-[#E2E8F0] bg-white text-[#3E4850]"
                       }`}
                     >
-                      <div className="font-bold">Thổ địa (TOUR_GUIDE)</div>
-                      <div className="mt-0.5 text-[#64748B]">Guide Studio &amp; 35/45%</div>
+                      <div className="font-bold">Thổ địa</div>
+                      <div className="mt-0.5 text-[#64748B]">Chia sẻ trải nghiệm và lịch trình</div>
                     </button>
                   </div>
+                  <FieldError id="role-error" message={fieldErrors.role} />
                 </div>
               </>
             )}
@@ -223,13 +340,24 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
               </label>
               <input
                 id="email"
-                type="email"
-                required
+                type="text"
+                inputMode="email"
+                autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError("email");
+                }}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
                 placeholder="minhanh@tripmind.vn"
-                className="w-full h-11 px-3.5 rounded-lg bg-white border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/20"
+                className={`w-full h-11 px-3.5 rounded-lg bg-white border text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 ${
+                  fieldErrors.email
+                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-[#E2E8F0] focus:border-[#0EA5E9] focus:ring-[#0EA5E9]/20"
+                }`}
               />
+              <FieldError id="email-error" message={fieldErrors.email} />
             </div>
 
             <div className="space-y-1.5">
@@ -240,12 +368,20 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  required
-                  minLength={8}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError("password");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
                   placeholder="••••••••"
-                  className="w-full h-11 pl-3.5 pr-11 rounded-lg bg-white border border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/20"
+                  className={`w-full h-11 pl-3.5 pr-11 rounded-lg bg-white border text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 ${
+                    fieldErrors.password
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-[#E2E8F0] focus:border-[#0EA5E9] focus:ring-[#0EA5E9]/20"
+                  }`}
                 />
                 <button
                   type="button"
@@ -256,6 +392,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <FieldError id="password-error" message={fieldErrors.password} />
             </div>
 
             <button
@@ -272,7 +409,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
           </form>
 
           <p className="text-center text-xs text-[#64748B]">
-            Tài khoản mẫu Seed: <span className="font-mono-code">demo@tripmind.vn</span> /{" "}
+            Tài khoản mẫu: <span className="font-mono-code">demo@tripmind.vn</span> /{" "}
             <span className="font-mono-code">guide@tripmind.vn</span> /{" "}
             <span className="font-mono-code">admin@tripmind.vn</span>
           </p>
