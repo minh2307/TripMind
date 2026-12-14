@@ -29,6 +29,7 @@ from app.modules.guide_affiliate.service import (
     build_affiliate_redirect_url,
     compute_commission_split,
     detect_self_click,
+    fetch_live_shared_by_token_hash,
     hash_client_fingerprint,
 )
 
@@ -85,7 +86,7 @@ def _validate_gold_destinations_exist(db: Any, destination_ids: list[str]) -> di
                ST_Y(location::geometry) AS latitude, ST_X(location::geometry) AS longitude,
                verification_status, primary_source
         FROM destinations
-        WHERE id = ANY(%s::uuid[])
+        WHERE id = ANY(%s::uuid[]) AND serving_active = TRUE
         """,
         (unique_ids,),
     )
@@ -478,9 +479,16 @@ def clone_guide_template(
         )
 
     clone_id = str(uuid.uuid4())
+    trip_id = str(uuid.uuid4())
     raw_share_token = f"live_{secrets.token_urlsafe(16)}"
     share_token_hash = hash_api_key(raw_share_token)
     clone_title = body.title if body and body.title else tpl["title"]
+    tpl_stops = tpl.get("stops_json") or []
+    if isinstance(tpl_stops, str):
+        tpl_stops = json.loads(tpl_stops)
+    max_day = max((max(1, int(s.get("day_number") or 1)) for s in tpl_stops if isinstance(s, dict)), default=1)
+    start_d = datetime.now(timezone(timedelta(hours=7))).date()
+    end_d = start_d + timedelta(days=max_day - 1)
 
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -501,18 +509,51 @@ def clone_guide_template(
                     tpl["creator_guide_id"],
                     user.user_id,
                     clone_title,
-                    json.dumps(tpl["stops_json"]),
+                    json.dumps(tpl_stops),
                     share_token_hash,
                 ),
             )
             cloned = cur.fetchone()
+            cur.execute(
+                """
+                INSERT INTO demo_trips (id, owner_user_id, title, start_date, end_date, transport_mode)
+                VALUES (%s::uuid, %s::uuid, %s, %s, %s, 'CAR')
+                """,
+                (trip_id, user.user_id, clone_title[:200], start_d, end_d),
+            )
+            day_orders: dict[int, int] = {}
+            for stop in tpl_stops:
+                if not isinstance(stop, dict) or not stop.get("destination_id"):
+                    continue
+                day_num = max(1, int(stop.get("day_number") or 1))
+                day_orders[day_num] = day_orders.get(day_num, 0) + 1
+                cur.execute(
+                    """
+                    INSERT INTO trip_stops (trip_id, destination_id, day_number, stop_order, planned_time, duration_minutes, note)
+                    VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        trip_id,
+                        str(stop["destination_id"]),
+                        day_num,
+                        day_orders[day_num],
+                        (stop.get("time_slot") or "09:00")[:20],
+                        60,
+                        stop.get("note"),
+                    ),
+                )
             cur.execute(
                 "UPDATE guide_itinerary_templates SET clone_count = clone_count + 1, updated_at = NOW() WHERE id = %s::uuid",
                 (tpl["id"],),
             )
             conn.commit()
 
-    return {**(cloned or {}), "share_token": raw_share_token}
+    return {
+        **(cloned or {}),
+        "trip_id": trip_id,
+        "share_token": raw_share_token,
+        "share_url": f"/shared/{raw_share_token}",
+    }
 
 
 @router.post("/guide/live-itineraries/{itineraryId}/plan-b")
@@ -658,17 +699,7 @@ def revoke_live_share(itineraryId: uuid.UUID, request: Request, user: AuthContex
 def get_live_shared_itinerary(shareToken: str, request: Request) -> dict[str, Any]:
     """Traveler live-sync read view using the cloned itinerary's share_token."""
     token_hash = hash_api_key(shareToken)
-    row = request.app.state.db.fetch_one(
-        """
-        SELECT id::text AS id, creator_guide_id::text AS creator_guide_id,
-               title, version, is_live, active_stops_json, plan_b_history_json,
-               pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at,
-               share_revoked_at, (share_expires_at <= NOW()) AS is_expired
-        FROM itinerary_clones_and_live
-        WHERE share_token_hash = %s
-        """,
-        (token_hash,),
-    )
+    row = fetch_live_shared_by_token_hash(request.app.state.db, token_hash)
     if not row:
         raise ProblemException(
             status=404,
@@ -678,6 +709,41 @@ def get_live_shared_itinerary(shareToken: str, request: Request) -> dict[str, An
         )
     if row.get("share_revoked_at") is not None or row.get("is_expired"):
         raise ProblemException(410, "Gone", "LIVE_SHARE_EXPIRED_OR_REVOKED", "Live shared itinerary link is expired or revoked.")
+
+    active_stops = list(row.get("active_stops_json") or [])
+    dest_ids = [str(s["destination_id"]) for s in active_stops if isinstance(s, dict) and s.get("destination_id")]
+    if dest_ids:
+        dest_rows = request.app.state.db.fetch_all(
+            """
+            SELECT id::text AS id, canonical_name, category,
+                   ST_Y(location::geometry) AS latitude,
+                   ST_X(location::geometry) AS longitude,
+                   province_code, data_quality_score
+            FROM destinations
+            WHERE id::text = ANY(%s)
+            """,
+            (dest_ids,),
+        )
+        dest_by_id = {d["id"]: d for d in dest_rows}
+        hydrated = []
+        for s in active_stops:
+            if not isinstance(s, dict):
+                continue
+            d = dest_by_id.get(str(s.get("destination_id") or ""))
+            if d:
+                hydrated.append({
+                    **s,
+                    "canonical_name": s.get("canonical_name") or d["canonical_name"],
+                    "category": s.get("category") or d["category"],
+                    "latitude": d["latitude"],
+                    "longitude": d["longitude"],
+                    "province_code": d["province_code"],
+                    "data_quality_score": d["data_quality_score"],
+                })
+            else:
+                hydrated.append(s)
+        row["active_stops_json"] = hydrated
+
     return {key: value for key, value in {**row, "read_only": True}.items() if key not in {"owner_user_id", "share_revoked_at", "is_expired"}}
 
 
