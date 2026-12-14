@@ -15,6 +15,7 @@ from pipelines.tripmind_de.destination_enrichment import (
     OSM,
     WIKI,
     build_enriched_record,
+    build_reviewed_records,
     discovery_candidates,
     reconcile,
     select_targets,
@@ -23,7 +24,7 @@ from pipelines.tripmind_de.destination_enrichment import (
 from pipelines.tripmind_de.lakehouse import get_iceberg_catalog, read_table_rows
 from pipelines.tripmind_de.osm_connector import record_request
 from pipelines.tripmind_de.province_crawl import save_json
-from pipelines.tripmind_de.silver_transform_dq import newest_source_rows
+from pipelines.tripmind_de.silver_transform_dq import _source_time, newest_source_rows
 from pipelines.tripmind_de.source_control import source_lock
 from pipelines.tripmind_de.text_utils import compute_payload_checksum, haversine_meters
 from pipelines.tripmind_de.wikidata_connector import WikidataConnector
@@ -206,6 +207,61 @@ def validate_publication_scope(before, after, records):
             )
         if expected != observed[identifier]:
             raise ValueError(f"Publication changed fields outside the frozen enrichment scope: {identifier}")
+
+
+def prepare_reviewed(conn, settings, root, previous_root, reviews):
+    """Freeze an editorial continuation of an already published enrichment batch."""
+    root, previous_root = Path(root), Path(previous_root)
+    if root.resolve() == previous_root.resolve():
+        raise ValueError("A follow-up must use a fresh root")
+    previous = load_prepared(previous_root)
+    if (root / "manifest.json").exists():
+        manifest = load_prepared(root)
+        if manifest.get("reviews_checksum") != compute_payload_checksum(reviews):
+            raise ValueError("Existing follow-up belongs to different reviews")
+        return manifest
+    if not (previous_root / "result.json").exists():
+        raise ValueError("The previous enrichment batch must be published first")
+    enforce_tos_gate(conn, OSM)
+    enforce_tos_gate(conn, WIKI)
+    before = serving_baseline(conn)
+    ids = {t["id"] for t in json.loads((previous_root / "targets.json").read_text())}
+    targets = [t for t in before if t["id"] in ids]
+    if len(targets) != previous["count"]:
+        raise ValueError("Follow-up must preserve every previous target")
+    catalog = get_iceberg_catalog(settings)
+    snapshot = catalog.load_table("bronze.raw_poi_events").current_snapshot().snapshot_id
+    sources = newest_source_rows(read_table_rows(catalog, "bronze.raw_poi_events", snapshot_id=snapshot))
+    current = {(r["source_name"], r["source_record_id"]): r for r in sources}
+    old_records = json.loads((previous_root / "records.json").read_text())
+    if any(
+        (observed := current.get((r["source_name"], r["source_record_id"]))) is None
+        or observed["payload_checksum"] != _record_checksum(r)
+        or _source_time(observed.get("source_updated_at")) != _source_time(r.get("source_updated_at"))
+        for r in old_records
+    ):
+        raise ValueError("Target source changed since the previous preparation")
+    previous_report = json.loads((previous_root / "report.json").read_text())
+    records = build_reviewed_records(targets, sources, reviews, previous_report)
+    profiles = {r["raw_payload"]["tripmind_enrichment"]["destination_id"]: r["raw_payload"]["tripmind_enrichment"] for r in records}
+    report = [{**r, "description": profiles[r["destination_id"]]["description"],
+               "field_evidence": profiles[r["destination_id"]]["field_evidence"]} for r in previous_report]
+    files = {"baseline.json": before, "targets.json": targets, "records.json": records, "report.json": report,
+             "reviews.json": reviews, "source-state.json": [
+                 {k: r[k] for k in ("source_name", "source_record_id", "payload_checksum")} for r in sources
+             ]}
+    root.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        save_json(root / name, data)
+    manifest = {"version": 1, "count": len(targets), "province_code": "48",
+                "prepared_at": datetime.now(timezone.utc).isoformat(), "bronze_snapshot_id": snapshot,
+                "previous_manifest_checksum": compute_payload_checksum(previous),
+                "reviews_checksum": compute_payload_checksum(reviews),
+                "files": {name: compute_payload_checksum(data) for name, data in files.items()},
+                "comparison_counts": previous["comparison_counts"],
+                "research_counts": {"reviewed": len(reviews), "descriptions_updated": sum(r.get("description") is not None for r in reviews)}}
+    save_json(root / "manifest.json", manifest)
+    return manifest
 
 
 def _record_checksum(record):

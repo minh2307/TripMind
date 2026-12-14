@@ -8,6 +8,83 @@ import pytest
 from pipelines.tripmind_de import destination_enrichment as enrich
 
 
+def test_reviewed_followup_preserves_source_identity_comparison_and_operational_facts():
+    original = source(opening_hours="Mo-Fr 08:00-17:00")
+    comparison = enrich.reconcile(target(), original, [])
+    record = enrich.build_enriched_record(target(), original, comparison, [])
+    current = target(description=record["raw_payload"]["tripmind_enrichment"]["description"])
+    review = {
+        "destination_id": "one", "name": current["canonical_name"],
+        "decision": "PLACE_CORROBORATED", "identity_basis": "Same name and street address",
+        "reviewed_at": "2026-12-14T16:00:00Z",
+        "description": "Bảo tàng Chăm giới thiệu các hiện vật điêu khắc của văn hóa Chăm tại Đà Nẵng.",
+        "sources": [{"url": "https://museum.test/about", "kind": "OFFICIAL_MUSEUM", "facts": ["Cham sculpture"]}],
+    }
+    result = enrich.build_reviewed_records(
+        [current], [record], [review], [{"destination_id": "one", "comparison": comparison}]
+    )[0]
+    assert result["source_updated_at"] == record["source_updated_at"]
+    assert result["raw_payload"]["tags"] == record["raw_payload"]["tags"]
+    profile = result["raw_payload"]["tripmind_enrichment"]
+    assert profile["comparison"] == comparison and profile["wikidata_entity"] is None
+    assert profile["field_evidence"]["opening_hours"] == record["raw_payload"]["tripmind_enrichment"]["field_evidence"]["opening_hours"]
+    assert enrich.validated_enrichment_description(result["raw_payload"], enrich.OSM, "node/1", "one") == review["description"]
+    # Discovery-only evidence leaves the original description and payload byte-for-byte equivalent.
+    weak = {**review, "description": None, "decision": "CANDIDATE_ONLY", "sources": []}
+    assert enrich.build_reviewed_records([current], [record], [weak], [{"destination_id": "one", "comparison": comparison}]) == [record]
+    with pytest.raises(ValueError, match="citations"):
+        enrich.build_reviewed_records(
+            [current], [record], [{**review, "decision": "IDENTITY_OR_OPERATION_REVIEW"}],
+            [{"destination_id": "one", "comparison": comparison}],
+        )
+
+
+def test_followup_refuses_timestamp_only_source_drift(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from pipelines.tripmind_de import enrichment_job as job
+
+    record = enrich.build_enriched_record(target(), source(), enrich.reconcile(target(), source(), []), [])
+    old = tmp_path / "old"
+    old.mkdir()
+    report = [{"destination_id": "one", "comparison": {"status": "NO_MATCH"}}]
+    for name, data in {"targets.json": [target()], "records.json": [record], "result.json": {"status": "SUCCESS"}, "report.json": report}.items():
+        (old / name).write_text(json.dumps(data))
+    current = {**record, "payload_checksum": job._record_checksum(record), "source_updated_at": "2026-12-02T00:00:00Z"}
+    monkeypatch.setattr(job, "load_prepared", lambda root: {"count": 1, "comparison_counts": {"NO_MATCH": 1}})
+    monkeypatch.setattr(job, "enforce_tos_gate", lambda *args: None)
+    description = record["raw_payload"]["tripmind_enrichment"]["description"]
+    monkeypatch.setattr(job, "serving_baseline", lambda *args: [target(description=description)])
+    snapshot = SimpleNamespace(current_snapshot=lambda: SimpleNamespace(snapshot_id=123))
+    monkeypatch.setattr(job, "get_iceberg_catalog", lambda *args: SimpleNamespace(load_table=lambda *args: snapshot))
+    monkeypatch.setattr(job, "read_table_rows", lambda *args, **kwargs: [current])
+    reviews = [{"destination_id": "one", "name": target()["canonical_name"], "description": None}]
+    with pytest.raises(ValueError, match="Target source changed"):
+        job.prepare_reviewed(None, None, tmp_path / "new", old, reviews)
+    current["source_updated_at"] = "2026-12-01T07:00:00+07:00"
+    assert job.prepare_reviewed(None, None, tmp_path / "new", old, reviews)["count"] == 1
+
+
+def test_reviewed_followup_rejects_missing_duplicate_out_of_scope_or_unsupported_reviews():
+    record = enrich.build_enriched_record(target(), source(), enrich.reconcile(target(), source(), []), [])
+    current = target(description=record["raw_payload"]["tripmind_enrichment"]["description"])
+    report = [{"destination_id": "one", "comparison": {"status": "NO_MATCH"}}]
+    review = {"destination_id": "one", "name": current["canonical_name"], "description": None}
+    for reviews in ([], [review, review], [{**review, "destination_id": "other"}]):
+        with pytest.raises(ValueError, match="coverage"):
+            enrich.build_reviewed_records([current], [record], reviews, report)
+    for changes in (
+        {"description": "Unsupported editorial description without evidence"},
+        {"name": "A different destination"},
+        {"wikidata_match_accepted": True},
+    ):
+        with pytest.raises(ValueError):
+            enrich.build_reviewed_records([current], [record], [{**review, **changes}], report)
+    changed = {**current, "description": "An intervening edit to the serving description"}
+    with pytest.raises(ValueError, match="description"):
+        enrich.build_reviewed_records([changed], [record], [review], report)
+
+
 def source(record="node/1", **tags):
     return {
         "source_name": enrich.OSM,
