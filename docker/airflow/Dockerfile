@@ -18,13 +18,15 @@ RUN pip install --no-cache-dir \
     "pyyaml==6.0.2" \
     "redis==5.2.1" \
     "httpx==0.28.1" \
-    "pytest==8.3.4"
+    "pytest==8.3.4" \
+    "great-expectations==1.3.14"
 
 # Airflow's OpenTelemetry/protobuf pins conflict with dbt 1.9; isolate its CLI.
 RUN python -m venv /opt/airflow/dbt-venv \
     && /opt/airflow/dbt-venv/bin/pip install --no-cache-dir \
        "dbt-core==1.9.1" "dbt-duckdb==1.9.1" "duckdb==1.1.3"
 
+ENV GX_ANALYTICS_ENABLED=false
 ENV TRIPMIND_DBT_EXECUTABLE=/opt/airflow/dbt-venv/bin/dbt
 ENV DUCKDB_EXTENSION_DIRECTORY=/opt/airflow/duckdb_extensions
 

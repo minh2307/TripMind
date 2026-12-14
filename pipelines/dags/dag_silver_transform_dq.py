@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-import psycopg
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 from pipelines.tripmind_de.settings import get_pipeline_settings
 from pipelines.tripmind_de.silver_transform_dq import run_silver_transform_and_dq
+from pipelines.tripmind_de.pipeline_control import execute_pipeline_attempt, trigger_followup
 
 
-def _run_silver() -> dict[str, object]:
+def _run_silver(**context) -> dict[str, object]:
     settings = get_pipeline_settings()
-    with psycopg.connect(settings.database_url) as conn:
-        return run_silver_transform_and_dq(conn, settings)
+    return execute_pipeline_attempt(context, "dag_silver_transform_dq", settings,
+        lambda conn, meta: run_silver_transform_and_dq(conn, settings, source_snapshots=meta.get("source_snapshots"),
+                                                     source_filter=meta.get("source_filter")))
+
+
+def _trigger_gold(**context):
+    return trigger_followup(context=context, upstream_task="silver_transform_and_dq", target_dag="dag_dbt_gold_marts")
 
 
 with DAG(
@@ -24,13 +28,16 @@ with DAG(
     start_date=datetime(2026, 12, 1),
     schedule=None,
     catchup=False,
-    default_args={"retries": 1, "retry_delay": timedelta(minutes=2)},
+    max_active_runs=1,
+    max_active_tasks=1,
+    dagrun_timeout=timedelta(hours=1),
+    default_args={"retries": 1, "retry_delay": timedelta(minutes=2), "retry_exponential_backoff": True,
+                  "max_retry_delay": timedelta(minutes=5), "execution_timeout": timedelta(minutes=30)},
     tags=["tripmind", "silver", "dq"],
 ) as dag:
     silver_task = PythonOperator(task_id="silver_transform_and_dq", python_callable=_run_silver)
-    trigger_gold = TriggerDagRunOperator(
+    trigger_gold = PythonOperator(
         task_id="trigger_dbt_gold_marts",
-        trigger_dag_id="dag_dbt_gold_marts",
-        wait_for_completion=False,
+        python_callable=_trigger_gold,
     )
     silver_task >> trigger_gold
