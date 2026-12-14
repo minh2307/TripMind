@@ -16,5 +16,7 @@ User authorization: implement the 200-destination pilot proposed in this chat, p
 2. Ingest all discovered Wikidata items as POIs: rejected for this pilot because it can create unrelated administrative/hotel records and split/merge existing identities.
 3. Build a separate crawler and review platform: rejected because current Bronze, source registry and publication gates already exist.
 
+The live run exposed an additional acceptance condition: retrieval chunks must refresh when enriched content changes at the same source revision, while an unchanged retry must skip. Preserve original source edit timestamps.
+
 ## Verification
 Fail-first offline tests for selection, person/hotel/administrative mismatches, ambiguity, stale/conditional fields, digest tampering and scope changes. API/UI regression checks for descriptions/hours and absent internal jargon. Run make verify, web lint/typecheck/build and focused browser tests. Execute real prepare/publish CLI and verify 200 API details, unchanged national IDs and no non-target business-field changes. Commit code, UI and final evidence separately.
