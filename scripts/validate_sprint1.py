@@ -25,7 +25,10 @@ def validate_data_contracts() -> int:
         for key in ("contract_version", "id", "domain", "status", "storage"):
             assert key in data, f"Missing '{key}' in {path}"
         if "source" in data:
-            assert data["source"].get("tos_approved") is True, (
+            manual_only = data["status"] in {"manual_qa_only", "disabled"} and data["source"].get("ingestion_mode") in {
+                "manual_qa_only", "disabled",
+            }
+            assert data["source"].get("tos_approved") is True or manual_only, (
                 f"Source contract {path} must have tos_approved=true"
             )
     return len(files)

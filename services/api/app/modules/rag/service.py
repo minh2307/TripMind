@@ -96,7 +96,7 @@ def build_grounded_rag_answer(
     ]
     if not matched:
         return {
-            "answer": "Chưa có thông tin xác minh trong kho dữ liệu Gold TripMind cho câu hỏi này.",
+            "answer": "Chưa có thông tin xác minh cho câu hỏi này. Bạn thử hỏi về một điểm đến khác nhé.",
             "grounded": False,
             "refused_out_of_scope": True,
             "citations": [],
@@ -105,10 +105,18 @@ def build_grounded_rag_answer(
     lines = [f"Thông tin xác minh cho truy vấn '{query_redacted}':"]
     citations: list[dict[str, Any]] = []
     for idx, chunk in enumerate(matched, start=1):
-        name = chunk.get("canonical_name") or "Gold POI"
+        name = chunk.get("canonical_name") or "Địa điểm"
         source = chunk.get("source_name") or "Gold DB"
         content = str(chunk.get("content") or "").strip()
-        lines.append(f"[{idx}] {name} (Nguồn: {source}): {content}")
+        # Stored retrieval metadata remains in citations, outside the traveler prose.
+        content = re.sub(
+            r"\s*Trạng thái xác minh: (?:VERIFIED|UNVERIFIED|STALE)\.\s*Nguồn dữ liệu:.*\.\s*$",
+            "", content,
+        )
+        for code, label in {"BEACH": "Biển", "MOUNTAIN": "Núi", "CULTURE": "Văn hóa",
+                            "FOOD": "Ẩm thực", "ENTERTAINMENT": "Giải trí"}.items():
+            content = content.replace(f"Danh mục: {code}.", f"Danh mục: {label}.")
+        lines.append(f"[{idx}] {name}: {content}")
         citations.append(
             {
                 "destination_id": str(chunk["destination_id"]),
@@ -133,7 +141,7 @@ def sync_rag_embeddings_db(
     province_codes: list[str] | None = None,
 ) -> dict[str, int]:
     """Incrementally sync Gold destination embeddings inside the FastAPI service DB."""
-    where_clause = "WHERE d.province_code = ANY(%s)" if province_codes else ""
+    where_clause = "WHERE d.serving_active = TRUE" + (" AND d.province_code = ANY(%s)" if province_codes else "")
     params: tuple[Any, ...] = (province_codes,) if province_codes else ()
     rows = db.fetch_all(
         f"""

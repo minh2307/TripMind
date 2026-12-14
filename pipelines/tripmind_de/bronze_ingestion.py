@@ -11,6 +11,7 @@ from pipelines.tripmind_de.contracts import enforce_tos_gate
 from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
 from pipelines.tripmind_de.observability import observed_pipeline, pipeline_run_id
 from pipelines.tripmind_de.settings import PipelineSettings
+from pipelines.tripmind_de.source_control import source_lock
 from pipelines.tripmind_de.text_utils import compute_payload_checksum
 
 
@@ -29,7 +30,7 @@ def get_watermark(db_conn: Any, source_id: str, province_code: str = "ALL") -> d
 
 
 @observed_pipeline("dag_bronze_ingestion_incremental")
-def ingest_bronze_batch(
+def _ingest_bronze_batch(
     db_conn: Any,
     settings: PipelineSettings,
     source_name: str,
@@ -67,6 +68,8 @@ def ingest_bronze_batch(
                 src_updated = datetime.fromisoformat(src_updated_raw.replace("Z", "+00:00"))
             else:
                 src_updated = src_updated_raw
+            if src_updated is not None and src_updated.tzinfo is None:
+                src_updated = src_updated.replace(tzinfo=timezone.utc)
 
             if current_wm is not None and src_updated is not None:
                 wm_cmp = current_wm if current_wm.tzinfo else current_wm.replace(tzinfo=timezone.utc)
@@ -92,7 +95,9 @@ def ingest_bronze_batch(
                     "raw_name": rec.get("raw_name"),
                     "latitude": rec.get("latitude"),
                     "longitude": rec.get("longitude"),
-                    "raw_payload": raw_payload,
+                    "raw_payload": {k: v for k, v in raw_payload.items() if k != "snapshot_at"}
+                    if source_name == "WIKIDATA_WIKIPEDIA" and isinstance(raw_payload, dict)
+                    else raw_payload,
                 }
             )
             bronze_rows.append(
@@ -119,9 +124,10 @@ def ingest_bronze_batch(
             catalog=catalog,
             table_id="bronze.raw_poi_events",
             rows=bronze_rows,
-            dedup_key_fields=("source_name", "source_record_id", "payload_checksum"),
+            dedup_key_fields=("source_name", "source_record_id", "payload_checksum", "source_updated_at"),
         )
 
+        snapshot = catalog.load_table("bronze.raw_poi_events").current_snapshot()
         with db_conn.cursor() as cur:
             if max_source_ts is not None and not replay:
                 cur.execute(
@@ -149,6 +155,7 @@ def ingest_bronze_batch(
         return {
             "pipeline_run_id": run_id,
             "source_name": source_name,
+            "source_snapshots": {"bronze.raw_poi_events": snapshot.snapshot_id} if snapshot else {},
             "records_in": len(records),
             "records_filtered_by_watermark": len(bronze_rows),
             "records_inserted_iceberg": inserted,
@@ -165,3 +172,21 @@ def ingest_bronze_batch(
             )
             db_conn.commit()
         raise
+
+
+def ingest_bronze_batch(
+    db_conn,
+    settings,
+    source_name,
+    records,
+    province_code="ALL",
+    replay=False,
+    dag_id="dag_bronze_ingestion_incremental",
+    watermark_scope=None,
+):
+    """Lock every writer, including manual replay, around watermark and Iceberg commit."""
+    source = enforce_tos_gate(db_conn, source_name)
+    with source_lock(db_conn, source["id"]):
+        return _ingest_bronze_batch(
+            db_conn, settings, source_name, records, province_code, replay, dag_id, watermark_scope
+        )

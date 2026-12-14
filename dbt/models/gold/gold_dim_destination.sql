@@ -15,9 +15,10 @@ SELECT
     d.verification_status,
     CAST(d.data_quality_score AS INTEGER) AS data_quality_score,
     d.primary_source,
+    d.description,
     (d.verification_status = 'STALE') AS is_stale,
     CAST(d.updated_at AS TIMESTAMP) AS updated_at
 FROM {{ source('staging', 'stg_silver_destinations') }} d
 JOIN {{ ref('gold_dim_administrative_unit') }} au
-  ON au.unit_code = d.province_code
+  ON au.admin_unit_id = d.admin_unit_id
  AND au.is_current = TRUE

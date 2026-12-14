@@ -510,7 +510,7 @@ def get_gold_reference_prices(
     _user: AuthContext = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Fetch Gold POI ticket price references (VND) for trip budgeting (FR-FIN-001)."""
-    filters = ["1=1"]
+    filters = ["serving_active = TRUE"]
     params: list[Any] = []
     if province_code:
         filters.append("province_code = %s")

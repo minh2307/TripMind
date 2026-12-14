@@ -68,7 +68,8 @@ def test_source_attributes_survive_bronze_silver_and_replay():
                 == payloads["osm"]
             )
             previous_ids = None
-            for _ in range(2):
+            quarantine_ids: list[str] = []
+            for iteration in range(2):
                 result = run_silver_transform_and_dq(conn, settings, bronze_override=bronze)
                 assert result["silver_destinations"] == 7
                 assert result["quarantined_count"] == 2
@@ -102,8 +103,21 @@ def test_source_attributes_survive_bronze_silver_and_replay():
                     for row in read_table_rows(catalog, "quarantine.poi_quarantine")
                     if row["pipeline_run_id"] == result["pipeline_run_id"]
                 ]
-                assert len(quarantined) == 2
-                assert all(row["failure_reason"] == "INVALID_TICKET_PRICE" for row in quarantined)
+                if iteration == 0:
+                    assert len(quarantined) == 2
+                    assert all(row["failure_reason"] == "INVALID_TICKET_PRICE" for row in quarantined)
+                    quarantine_ids = sorted(row["quarantine_id"] for row in quarantined)
+                else:
+                    # Quarantine identity is deterministic, so re-detecting the same
+                    # rejects on replay must not duplicate steward queue records.
+                    assert quarantined == []
+                    persisted = sorted(
+                        row["quarantine_id"]
+                        for row in read_table_rows(catalog, "quarantine.poi_quarantine")
+                        if row["source_record_id"]
+                        in {f"parser-{marker}-bad_bool", f"parser-{marker}-bad_overflow"}
+                    )
+                    assert persisted == quarantine_ids
                 with conn.cursor() as cur:
                     cur.execute(
                         "SELECT status, records_out, records_quarantined FROM pipeline_runs WHERE id = %s::uuid",

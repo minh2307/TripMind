@@ -2,13 +2,15 @@ contract_version: "1.0.0"
 id: "contract.source.tourism_portal"
 domain: "tourism_poi"
 owner: "data-engineering@tripmind.vn"
-status: "active"
+status: "manual_qa_only"
 source:
   name: "PUBLIC_TOURISM_PORTALS"
-  license_type: "PUBLIC_OPEN_DATA"
-  tos_approved: true
+  license_type: "UNAPPROVED_FOR_AUTOMATED_INGESTION"
+  tos_approved: false
   rate_limit_rpm: 20
-  ingestion_mode: "incremental_watermark"
+  ingestion_mode: "manual_qa_only"
+  manual_qa_urls: ["https://sapnhap.bando.com.vn", "https://csdl.vietnamtourism.gov.vn"]
+  restriction: "No automated requests or scraping; separate licensed source approval required"
   watermark_column: "published_updated_at"
 storage:
   layer: "bronze"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from pipelines.tripmind_de.lakehouse import append_idempotent, get_iceberg_catalog
 from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
@@ -27,6 +29,29 @@ pytestmark = pytest.mark.skipif(
 def test_tc_app_004_pgvector_hnsw_rag_and_quarantine_resolve() -> None:
     settings = get_pipeline_settings()
     api_url = os.getenv("API_BASE_URL", "http://localhost:8000")
+    catalog = get_iceberg_catalog(settings)
+
+    # Seed a real OPEN quarantine record: resolution must reference durable state,
+    # not fabricate success for an arbitrary UUID.
+    quarantine_id = str(uuid.uuid4())
+    append_idempotent(
+        catalog,
+        "quarantine.poi_quarantine",
+        [
+            {
+                "quarantine_id": quarantine_id,
+                "pipeline_run_id": str(uuid.uuid4()),
+                "source_name": "OSM_OVERPASS_GEOFABRIK",
+                "source_record_id": f"rag-review-{uuid.uuid4().hex[:10]}",
+                "failure_stage": "SILVER_DQ_GATE",
+                "failure_reason": "INVALID_TICKET_PRICE",
+                "raw_payload_json": '{"name": "RAG steward queue fixture"}',
+                "resolution_status": "OPEN",
+                "failed_at": datetime.now(timezone.utc).replace(tzinfo=None),
+            }
+        ],
+        ("quarantine_id",),
+    )
 
     ddl = (ROOT / "sql" / "postgis" / "06_ai_rag_pgvector_schema.sql").read_text(encoding="utf-8")
     with psycopg.connect(settings.database_url) as conn:
@@ -93,11 +118,29 @@ def test_tc_app_004_pgvector_hnsw_rag_and_quarantine_resolve() -> None:
         assert out_data["citations"] == []
         assert "Chưa có thông tin xác minh" in out_data["answer"]
 
-        # 3. APP-1-04 Quarantine resolve endpoint
-        q_resp = client.post(
+        # 3. APP-1-04 Quarantine resolve endpoint: real record, durable state,
+        # idempotent replay, and honest 404 for an unknown identity.
+        unknown = client.post(
             f"/api/v1/quarantine/{uuid.uuid4()}/resolve",
             headers=admin_headers,
-            json={"resolution": "DISCARDED", "note": "Duplicate test record"},
+            json={"resolution": "DISCARDED", "note": "Unknown test record"},
+        )
+        assert unknown.status_code == 404, unknown.text
+        assert unknown.json()["error_code"] == "QUARANTINE_NOT_FOUND"
+
+        body = {"resolution": "DISCARDED", "note": "Duplicate test record"}
+        q_resp = client.post(
+            f"/api/v1/quarantine/{quarantine_id}/resolve",
+            headers=admin_headers,
+            json=body,
         )
         assert q_resp.status_code == 200, q_resp.text
-        assert q_resp.json()["status"] == "RESOLVED"
+        assert q_resp.json()["status"] == "DISCARDED"
+
+        replay = client.post(
+            f"/api/v1/quarantine/{quarantine_id}/resolve",
+            headers=admin_headers,
+            json=body,
+        )
+        assert replay.status_code == 200, replay.text
+        assert replay.json() == q_resp.json()
