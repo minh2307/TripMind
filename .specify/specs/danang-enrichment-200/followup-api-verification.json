@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+  "target_details_checked": 200,
+  "danang_list_pages_checked": 30,
+  "danang_active_destinations": 2996,
+  "national_active_destinations": 24242,
+  "national_ids_sha256": "1bf358a835f211898992ec0d0c0ea681e6b21fe0faf28c82c73ecf898521dff2",
+  "all_existing_ids_preserved": true,
+  "non_target_business_fields_unchanged": true,
+  "silver_gold_postgis_id_sets_equal": true,
+  "silver_gold_target_descriptions_match": true,
+  "list_and_detail_descriptions_match": true,
+  "comparison_counts": {
+    "MATCHED": 14,
+    "REVIEW_REQUIRED": 3,
+    "NO_MATCH": 183
+  }
+}
