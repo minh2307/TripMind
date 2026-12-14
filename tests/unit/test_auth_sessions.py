@@ -205,7 +205,7 @@ def test_active_roles_and_public_guest(api, role):
     [
         ("POST", f"{AUTH_PATH}/login", {**LOGIN_BODY, "password": "incorrect-password"}, 401),
         ("POST", f"{AUTH_PATH}/register", {**LOGIN_BODY, "display_name": "Example"}, 409),
-        ("POST", FEEDBACK_PATH, {"issue_type": "WRONG_HOURS"}, 202),
+        ("POST", FEEDBACK_PATH, {"issue_type": "WRONG_HOURS"}, 503),
         ("GET", PUBLIC_PATH, None, 200),
     ],
 )

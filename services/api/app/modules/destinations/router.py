@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Header, Query, Request, status
 from pydantic import BaseModel, Field
 
 from app.core.errors import ProblemException
@@ -52,7 +52,9 @@ def _emit_search_telemetry(
         "result_count": int(result_count),
         "zero_result": result_count == 0,
     }
-    kafka.publish("search_telemetry_events", event, key=resolved_uuid or "nationwide")
+    enqueue = getattr(kafka, "publish_best_effort", None)
+    if enqueue:
+        enqueue("search_telemetry_events", event, key=resolved_uuid or "nationwide")
 
 
 @router.get("/destinations")
@@ -76,7 +78,7 @@ def search_destinations(
             _emit_search_telemetry(request, q, None, category, int(cached.get("total", 0)))
             return cached
 
-    clauses = ["1=1"]
+    clauses = ["d.serving_active = TRUE"]
     params: list[Any] = []
     resolved_admin_id: str | None = None
 
@@ -156,7 +158,7 @@ def search_destinations(
             d.updated_at
         FROM destinations d
         WHERE {where_sql}
-        ORDER BY d.data_quality_score DESC, d.canonical_name ASC
+        ORDER BY d.data_quality_score DESC, d.canonical_name ASC, d.id ASC
         LIMIT %s OFFSET %s
         """,
         tuple(params) + (page_size, offset),
@@ -211,7 +213,7 @@ def nearby_destinations(
                 2
             )::float AS distance_meters
         FROM destinations d
-        WHERE ST_DWithin(
+        WHERE d.serving_active = TRUE AND ST_DWithin(
             d.location,
             ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography,
             %s
@@ -254,7 +256,7 @@ def get_destination_detail(
             d.collected_at,
             d.updated_at
         FROM destinations d
-        WHERE d.id = %s::uuid
+        WHERE d.id = %s::uuid AND d.serving_active = TRUE
         """,
         (str(destinationId),),
     )
@@ -291,7 +293,7 @@ def get_destination_lineage(
 ) -> dict[str, Any]:
     """Trace end-to-end Data Lineage from Bronze to Gold."""
     db = request.app.state.db
-    dest = db.fetch_one("SELECT id::text AS id, canonical_name FROM destinations WHERE id = %s::uuid", (str(destinationId),))
+    dest = db.fetch_one("SELECT id::text AS id, canonical_name FROM destinations WHERE id = %s::uuid AND serving_active = TRUE", (str(destinationId),))
     if not dest:
         raise ProblemException(
             status=404,
@@ -308,6 +310,11 @@ def get_destination_lineage(
             lr.bronze_object_uri,
             lr.silver_record_id,
             lr.gold_snapshot_id,
+            lr.release_id,
+            lr.bronze_snapshot_id,
+            lr.bronze_ingestion_id,
+            lr.source_name,
+            lr.source_record_id,
             lr.created_at
         FROM data_lineage_records lr
         WHERE lr.destination_id = %s::uuid
@@ -337,21 +344,30 @@ def submit_destination_feedback(
     destinationId: uuid.UUID,
     body: FeedbackRequest,
     request: Request,
+    idempotency_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> dict[str, Any]:
     """Submit POI issue feedback (PII-redacted, published to Kafka poi_feedback_events)."""
     event = {
-        "event_id": str(uuid.uuid4()),
+        "event_id": str(idempotency_key or uuid.uuid4()),
         "event_time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "schema_version": "1.0.0",
         "destination_id": str(destinationId),
         "issue_type": body.issue_type,
         "suggested_fields": strip_pii_keys(body.suggested_fields) if body.suggested_fields else None,
-        "note_redacted": redact_pii_text(body.note),
+        "note_redacted": (redact_pii_text(body.note) or "")[:500] if body.note else None,
     }
     kafka = getattr(request.app.state, "kafka", None)
-    published = kafka.publish("poi_feedback_events", event, key=str(destinationId)) if kafka else False
+    try:
+        published = kafka.publish("poi_feedback_events", event, key=str(destinationId)) if kafka else False
+    except Exception:
+        published = False
+    if not published:
+        raise ProblemException(
+            status=503, title="Feedback delivery unavailable", error_code="FEEDBACK_DELIVERY_UNAVAILABLE",
+            detail="Feedback was not confirmed. Retry with the same Idempotency-Key UUID.",
+        )
     return {
-        "status": "queued" if published else "accepted_local",
+        "status": "queued",
         "event_id": event["event_id"],
         "topic": "poi_feedback_events",
     }
