@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "count": 200,
+  "province_code": "48",
+  "prepared_at": "2026-12-14T16:20:34.529974+00:00",
+  "bronze_snapshot_id": 8038501572058957094,
+  "previous_manifest_checksum": "e494553dd1f5b379eed2544dc23eeb11f47591fc102301a6b2e132ad9330f653",
+  "reviews_checksum": "d07de21e6d45597bb0789dd6a7722cada28ecb998f6a241f4b5b25cd010e0057",
+  "files": {
+    "baseline.json": "f1d8c9a35b0360a484b3114cb471bd01f07397a3b066b95c49bdd58580ef00ed",
+    "targets.json": "81fb68bf09fc9de8c404ca413917c282194827c086f7d20257dce78c1c58728c",
+    "records.json": "22ad1d1d9cdb0321dbd21da99fdca518b015624e177575da6aa57ce598ed4b85",
+    "report.json": "921b80c9af09c642e1a10c7883848769d04eb41f55ba5858333f262b02a0c2e3",
+    "reviews.json": "d07de21e6d45597bb0789dd6a7722cada28ecb998f6a241f4b5b25cd010e0057",
+    "source-state.json": "1781a14cc5e71e284d93e33a773be1a72bf6f60ee4d3d250dd4c9849bf71ecdd"
+  },
+  "comparison_counts": {
+    "MATCHED": 14,
+    "REVIEW_REQUIRED": 3,
+    "NO_MATCH": 183
+  },
+  "research_counts": {
+    "reviewed": 186,
+    "descriptions_updated": 41
+  }
+}

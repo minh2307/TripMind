@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "url": "http://localhost:3000/explore?admin_unit=48",
+  "checked": [
+    {
+      "destination_id": "2cfd780e-5072-5846-9658-b92336886c04",
+      "name": "Kazimierz Kwiatkowski",
+      "description": "Tượng đài Kazimierz Kwiatkowski (Kazik) nằm trong công viên tại 138 Trần Phú, Phường Hội An, Đà Nẵng. Công trình tưởng nhớ kiến trúc sư Ba Lan có đóng góp cho công tác bảo tồn phố cổ Hội An."
+    },
+    {
+      "destination_id": "e8d9ade6-4218-5e2e-8be4-b8c348200128",
+      "name": "Núi Ngok Linh",
+      "description": "Núi Ngok Linh là ngọn núi tại Xã Trà Linh, Đà Nẵng. Vùng núi Ngọc Linh ở Trà Linh gắn với những vườn sâm dưới tán rừng và đời sống của cộng đồng Xơ Đăng."
+    },
+    {
+      "destination_id": "ff8c89bc-e45a-5704-8c3f-8198c6b38b5c",
+      "name": "Tháp Bằng An",
+      "description": "Tháp Bằng An là tháp Chăm bằng gạch có mặt bằng bát giác tại Phường An Thắng, Đà Nẵng. Công trình có tiền sảnh hướng đông và phần mái thu nhỏ dần lên đỉnh."
+    },
+    {
+      "destination_id": "52741a54-f2b7-54cc-a1fd-71264278ceb2",
+      "name": "KURUMI - Healthy Vegan Food & Desserts",
+      "description": "KURUMI Đà Nẵng là nhà hàng và quán cà phê thuần chay tại 17/22 Mỹ Đa Đông 12, Phường Ngũ Hành Sơn. Thực đơn có các món từ thực vật, bữa sáng, mì, cơm tô và món tráng miệng."
+    },
+    {
+      "destination_id": "541e03d4-f35d-50b8-87d7-5af520ab5ac1",
+      "name": "Bảo tàng Mỹ thuật Đà Nẵng",
+      "description": "Bảo tàng Mỹ thuật Đà Nẵng tại 78 Lê Duẩn, Phường Hải Châu, giới thiệu mỹ thuật hiện đại, mỹ thuật dân gian và sản phẩm thủ công truyền thống. Các tác phẩm gắn với đời sống nghệ thuật miền Trung và Tây Nguyên."
+    }
+  ],
+  "map_canvas_count": 1,
+  "map_credits_present": true
+}
