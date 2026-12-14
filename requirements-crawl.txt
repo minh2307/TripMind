@@ -1,0 +1,2 @@
+# Optional operational PBF reader; install into an isolated target, not the API runtime.
+osmium==4.1.1
