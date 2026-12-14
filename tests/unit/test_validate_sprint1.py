@@ -82,3 +82,20 @@ def test_kafka_validation_rejects_duplicate_titles(tmp_path, monkeypatch) -> Non
 
     with pytest.raises(AssertionError, match="Duplicate Kafka schema title"):
         validate_sprint1.validate_kafka_schemas()
+
+
+def test_contract_validation_accepts_unapproved_manual_qa_only_source(tmp_path, monkeypatch):
+    import yaml
+
+    shutil.copytree(ROOT / "contracts", tmp_path / "contracts")
+    path = tmp_path / "contracts/sources/tourism_portal.contract.yaml"
+    contract = yaml.safe_load(path.read_text())
+    contract["status"] = "manual_qa_only"
+    contract["source"].update({"tos_approved": False, "ingestion_mode": "manual_qa_only"})
+    path.write_text(yaml.safe_dump(contract))
+    monkeypatch.setattr(validate_sprint1, "ROOT", tmp_path)
+    assert validate_sprint1.validate_data_contracts() == 6
+    contract["source"]["ingestion_mode"] = "incremental_watermark"
+    path.write_text(yaml.safe_dump(contract))
+    with pytest.raises(AssertionError, match="tos_approved"):
+        validate_sprint1.validate_data_contracts()

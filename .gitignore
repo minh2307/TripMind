@@ -10,12 +10,17 @@ venv/
 *.egg-info/
 dist/
 build/
+.coverage
+htmlcov/
+coverage.xml
 
 # Environment & Secrets
 .env
-.env.local
+.env.*
+!.env.example
 *.pem
 *.key
+.aws/
 
 # Data / Lakehouse local volumes / Airflow / dbt runtime
 .data/
@@ -26,18 +31,31 @@ dbt/target/
 dbt/dbt_packages/
 dbt/logs/
 dbt/.user.yml
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
 
 # Node / Next.js
 node_modules/
 .next/
 out/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
 # OS / Editor
 .DS_Store
+Thumbs.db
 *.swp
 *.swo
 .vscode/
 .idea/
 
-# docs
-docs/
+
+# AI Agents & Local Specs (root AGENTS.md and sql/AGENTS.md remain tracked)
+.agents/
+.specify/
+.codex/
+.claude/

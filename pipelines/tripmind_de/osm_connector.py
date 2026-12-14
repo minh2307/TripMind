@@ -18,7 +18,10 @@ import httpx
 
 from pipelines.tripmind_de.bronze_ingestion import get_watermark, ingest_bronze_batch
 from pipelines.tripmind_de.contracts import enforce_tos_gate
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings
+from pipelines.tripmind_de.source_control import source_lock
+from pipelines.tripmind_de.text_utils import destination_name
 
 SOURCE_NAME = "OSM_OVERPASS_GEOFABRIK"
 
@@ -34,35 +37,20 @@ def validate_province(db_conn, province_code: str) -> None:
 
 
 @contextmanager
-def source_lock(db_conn, source_id):
-    """Serialize OSM batches across CLI and Airflow processes using PostgreSQL."""
-    with db_conn.cursor() as cur:
-        cur.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (source_id,))
-    db_conn.commit()
-    try:
-        yield
-    finally:
-        db_conn.rollback()
-        with db_conn.cursor() as cur:
-            cur.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (source_id,))
-        db_conn.commit()
-
-
-@contextmanager
-def record_request(db_conn, source_id, rate_limit_rpm, sleep):
+def record_request(db_conn, source_id, rate_limit_rpm, sleep, request_job="osm_overpass_request"):
     """Persist request timing even on failed fetches; caller holds source_lock."""
     run_id = str(uuid.uuid4())
     with db_conn.cursor() as cur:
         cur.execute(
-            "SELECT EXTRACT(EPOCH FROM (clock_timestamp() - MAX(started_at))) FROM pipeline_runs WHERE source_id = %s::uuid AND dag_id = 'osm_overpass_request'",
-            (source_id,),
+            "SELECT EXTRACT(EPOCH FROM (clock_timestamp() - MAX(started_at))) FROM pipeline_runs WHERE source_id = %s::uuid AND dag_id = %s",
+            (source_id, request_job),
         )
         elapsed = cur.fetchone()[0]
         if elapsed is not None:
             sleep(max(0, 60 / rate_limit_rpm - float(elapsed)))
         cur.execute(
-            "INSERT INTO pipeline_runs (id, dag_id, layer, source_id, status, started_at) VALUES (%s::uuid, 'osm_overpass_request', 'INGEST', %s::uuid, 'RUNNING', clock_timestamp())",
-            (run_id, source_id),
+            "INSERT INTO pipeline_runs (id, dag_id, layer, source_id, status, started_at) VALUES (%s::uuid, %s, 'INGEST', %s::uuid, 'RUNNING', clock_timestamp())",
+            (run_id, request_job, source_id),
         )
     db_conn.commit()
     status = "FAILED"
@@ -146,7 +134,7 @@ def parse_overpass_response(data: dict, province_code: str, max_elements: int = 
                 "source_name": SOURCE_NAME,
                 "source_record_id": f"{element['type']}/{identifier}",
                 "province_code": province_code,
-                "raw_name": tags.get("name") or tags.get("name:vi"),
+                "raw_name": destination_name(None, element) or None,
                 "latitude": float(lat),
                 "longitude": float(lon),
                 "source_updated_at": timestamp,
@@ -216,6 +204,7 @@ class OSMConnector:
                 client.close()
 
 
+@observed_pipeline("ingest_osm")
 def ingest_osm(
     db_conn: Any,
     settings: PipelineSettings,

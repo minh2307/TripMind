@@ -19,7 +19,12 @@ class RedisStore:
 
     def connect(self) -> None:
         if self._client is None:
-            self._client = redis.Redis.from_url(self._url, decode_responses=True, socket_timeout=2.0)
+            self._client = redis.Redis.from_url(
+                self._url,
+                decode_responses=True,
+                socket_connect_timeout=2.0,
+                socket_timeout=2.0,
+            )
 
     def close(self) -> None:
         if self._client is not None:

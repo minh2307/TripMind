@@ -3,9 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, formatTransportMode } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Footer } from "@/components/Footer";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateDateRange,
+  validateOneOf,
+  validateRequiredText,
+} from "@/lib/validation";
+
+type CreateTripField = "title" | "startDate" | "endDate" | "mode";
 
 interface TripRow {
   id: string;
@@ -39,7 +49,9 @@ export default function TripsPage() {
   const { token, loading: authLoading } = useAuth();
   const [trips, setTrips] = useState<TripRow[]>([]);
   const [templates, setTemplates] = useState<GuideTemplateRow[]>([]);
-  const [filterTab, setFilterTab] = useState<"all" | "CAR" | "MOTORCYCLE" | "WALKING">("all");
+  const [filterTab, setFilterTab] = useState<
+    "all" | "CAR" | "MOTORCYCLE" | "WALKING"
+  >("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -49,10 +61,20 @@ export default function TripsPage() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<CreateTripField>>(
+    {},
+  );
+  const [clonedNotice, setClonedNotice] = useState<{
+    title: string;
+    tripId?: string;
+    shareUrl: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     try {
-      const tplRes = await apiFetch<{ items: GuideTemplateRow[] }>("/api/v1/guide/templates");
+      const tplRes = await apiFetch<{ items: GuideTemplateRow[] }>(
+        "/api/v1/guide/templates",
+      );
       setTemplates(tplRes.items || []);
     } catch {
       // ignore
@@ -62,7 +84,11 @@ export default function TripsPage() {
       const tripRes = await apiFetch<{ items: TripRow[] }>("/api/v1/trips");
       setTrips(tripRes.items || []);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể tải danh sách chuyến đi.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Không thể tải danh sách chuyến đi.",
+      );
     }
   }, [token]);
 
@@ -79,14 +105,30 @@ export default function TripsPage() {
       router.push("/login");
       return;
     }
+    const dateErrors = validateDateRange(startDate, endDate);
+    const nextErrors: FieldErrors<CreateTripField> = {
+      title: validateRequiredText(title, "tên tuyến đi", { min: 2, max: 200 }),
+      startDate: dateErrors.startDate,
+      endDate: dateErrors.endDate,
+      mode: validateOneOf(
+        mode,
+        ["CAR", "MOTORCYCLE", "WALKING"],
+        "phương tiện",
+      ),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setCreating(true);
     try {
       const created = await apiFetch<{ id: string }>("/api/v1/trips", {
         method: "POST",
         body: JSON.stringify({
-          title,
-          start_date: startDate,
-          end_date: endDate,
+          title: title.trim(),
+          start_date: startDate.trim(),
+          end_date: endDate.trim(),
           transport_mode: mode,
         }),
       });
@@ -94,7 +136,9 @@ export default function TripsPage() {
       setShowCreateModal(false);
       router.push(`/trips/${created.id}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể tạo chuyến đi.");
+      setError(
+        err instanceof ApiError ? err.message : "Không thể tạo chuyến đi.",
+      );
     } finally {
       setCreating(false);
     }
@@ -106,42 +150,68 @@ export default function TripsPage() {
       setTrips((prev) => prev.filter((t) => t.id !== id));
       setToast("Đã xóa tuyến đi.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể xóa chuyến đi.");
+      setError(
+        err instanceof ApiError ? err.message : "Không thể xóa chuyến đi.",
+      );
     }
   }
 
   async function handleQuickShare(id: string) {
     try {
-      const res = await apiFetch<{ share_url: string }>(`/api/v1/trips/${id}/share`, {
-        method: "POST",
-        body: JSON.stringify({ expires_in_hours: 168 }),
-      });
+      const res = await apiFetch<{ share_url: string }>(
+        `/api/v1/trips/${id}/share`,
+        {
+          method: "POST",
+          body: JSON.stringify({ expires_in_hours: 168 }),
+        },
+      );
       setToast(`Đã tạo ShareLink: ${res.share_url}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể tạo ShareLink.");
+      setError(
+        err instanceof ApiError ? err.message : "Không thể tạo ShareLink.",
+      );
     }
   }
 
   async function handleCloneTemplate(tplId: string) {
     setError(null);
+    setToast(null);
+    setClonedNotice(null);
     if (!token) {
       router.push("/login");
       return;
     }
     try {
-      const res = await apiFetch<{ share_token: string; title: string }>(
-        `/api/v1/guide/templates/${tplId}/clone`,
-        { method: "POST", body: JSON.stringify({}) }
-      );
-      setToast(`Đã nhân bản "${res.title}" — Live link: /shared/${res.share_token}`);
-      void loadData();
+      const res = await apiFetch<{
+        share_token: string;
+        title: string;
+        trip_id?: string;
+      }>(`/api/v1/guide/templates/${tplId}/clone`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setClonedNotice({
+        title: res.title,
+        tripId: res.trip_id,
+        shareUrl: `/shared/${res.share_token}`,
+      });
+      await loadData();
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không thể nhân bản lịch trình.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Không thể nhân bản lịch trình.",
+      );
     }
   }
 
   const visibleTrips =
-    filterTab === "all" ? trips : trips.filter((t) => t.transport_mode === filterTab);
+    filterTab === "all"
+      ? trips
+      : trips.filter((t) => t.transport_mode === filterTab);
 
   return (
     <>
@@ -149,9 +219,12 @@ export default function TripsPage() {
         {/* 1. Page Header Row */}
         <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <h1 className="text-headline-lg font-headline-lg text-on-surface">Tuyến đi của tôi</h1>
+            <h1 className="text-headline-lg font-headline-lg text-on-surface">
+              Tuyến đi của tôi
+            </h1>
             <p className="text-body-lg font-body-lg text-on-surface-variant">
-              Quản lý tuyến đi tự tạo, bản nháp AI và lịch trình đã nhân bản từ Thổ địa
+              Quản lý tuyến đi tự tạo, bản nháp AI và lịch trình đã nhân bản từ
+              Thổ địa
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -170,6 +243,7 @@ export default function TripsPage() {
                 if (!token) {
                   router.push("/login");
                 } else {
+                  setFieldErrors({});
                   setShowCreateModal((v) => !v);
                 }
               }}
@@ -190,6 +264,32 @@ export default function TripsPage() {
             {toast}
           </div>
         )}
+        {clonedNotice && (
+          <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-body-md text-on-primary-fixed-variant">
+            <div>
+              <span className="font-semibold">
+                Đã nhận lịch trình &ldquo;{clonedNotice.title}&rdquo; vào Tuyến
+                đi của tôi.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {clonedNotice.tripId && (
+                <Link
+                  href={`/trips/${clonedNotice.tripId}`}
+                  className="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-body-sm font-semibold hover:bg-on-primary-fixed-variant"
+                >
+                  Mở &amp; chỉnh sửa tuyến
+                </Link>
+              )}
+              <Link
+                href={clonedNotice.shareUrl}
+                className="px-3.5 py-1.5 rounded-lg border border-primary bg-surface-container-lowest text-primary text-body-sm font-semibold hover:bg-surface-container-low"
+              >
+                Xem bản Live
+              </Link>
+            </div>
+          </div>
+        )}
 
         {!token && !authLoading && (
           <div className="rounded-xl border border-primary-fixed-dim bg-primary-fixed/60 p-4 text-body-md text-on-primary-fixed-variant">
@@ -204,53 +304,135 @@ export default function TripsPage() {
         {/* Create Trip Inline Card */}
         {showCreateModal && (
           <form
+            noValidate
             onSubmit={handleCreateTrip}
             className="bg-surface-container-lowest border border-primary-container rounded-xl p-5 space-y-4 shadow-sm"
           >
             <h2 className="text-headline-sm font-headline-sm text-on-surface">
               Khởi tạo tuyến đi mới
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <input
-                type="text"
-                required
-                minLength={2}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Đà Nẵng – Hội An 3 ngày tự túc"
-                className="lg:col-span-2 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
-              />
-              <input
-                type="date"
-                required
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
-              />
-              <input
-                type="date"
-                required
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md"
-              />
-              <div className="flex gap-2">
-                <select
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as "CAR" | "MOTORCYCLE" | "WALKING")}
-                  className="h-10 px-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm"
-                >
-                  <option value="CAR">Ô tô</option>
-                  <option value="MOTORCYCLE">Xe máy</option>
-                  <option value="WALKING">Đi bộ</option>
-                </select>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold disabled:opacity-60"
-                >
-                  {creating ? "..." : "Tạo"}
-                </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
+              <div className="lg:col-span-2">
+                <input
+                  type="text"
+                  aria-label="Tên tuyến đi"
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (fieldErrors.title)
+                      setFieldErrors((prev) => ({ ...prev, title: undefined }));
+                  }}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  aria-describedby={
+                    fieldErrors.title ? "trip-title-error" : undefined
+                  }
+                  placeholder="VD: Đà Nẵng – Hội An 3 ngày tự túc"
+                  className={`w-full h-10 px-3 rounded-lg border bg-surface-container-lowest text-body-md ${
+                    fieldErrors.title
+                      ? "border-error"
+                      : "border-outline-variant"
+                  }`}
+                />
+                <FieldError
+                  id="trip-title-error"
+                  message={fieldErrors.title}
+                  className="mt-1 text-xs font-medium text-error"
+                />
+              </div>
+              <div>
+                <input
+                  type="date"
+                  aria-label="Ngày bắt đầu"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    if (fieldErrors.startDate || fieldErrors.endDate) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        startDate: undefined,
+                        endDate: undefined,
+                      }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.startDate)}
+                  aria-describedby={
+                    fieldErrors.startDate ? "trip-start-error" : undefined
+                  }
+                  className={`w-full h-10 px-3 rounded-lg border bg-surface-container-lowest text-body-md ${
+                    fieldErrors.startDate
+                      ? "border-error"
+                      : "border-outline-variant"
+                  }`}
+                />
+                <FieldError
+                  id="trip-start-error"
+                  message={fieldErrors.startDate}
+                  className="mt-1 text-xs font-medium text-error"
+                />
+              </div>
+              <div>
+                <input
+                  type="date"
+                  aria-label="Ngày kết thúc"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    if (fieldErrors.endDate)
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        endDate: undefined,
+                      }));
+                  }}
+                  aria-invalid={Boolean(fieldErrors.endDate)}
+                  aria-describedby={
+                    fieldErrors.endDate ? "trip-end-error" : undefined
+                  }
+                  className={`w-full h-10 px-3 rounded-lg border bg-surface-container-lowest text-body-md ${
+                    fieldErrors.endDate
+                      ? "border-error"
+                      : "border-outline-variant"
+                  }`}
+                />
+                <FieldError
+                  id="trip-end-error"
+                  message={fieldErrors.endDate}
+                  className="mt-1 text-xs font-medium text-error"
+                />
+              </div>
+              <div>
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Phương tiện"
+                    value={mode}
+                    onChange={(e) => {
+                      setMode(
+                        e.target.value as "CAR" | "MOTORCYCLE" | "WALKING",
+                      );
+                      if (fieldErrors.mode)
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          mode: undefined,
+                        }));
+                    }}
+                    aria-invalid={Boolean(fieldErrors.mode)}
+                    className="h-10 px-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-sm"
+                  >
+                    <option value="CAR">Ô tô</option>
+                    <option value="MOTORCYCLE">Xe máy</option>
+                    <option value="WALKING">Đi bộ</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold disabled:opacity-60"
+                  >
+                    {creating ? "..." : "Tạo"}
+                  </button>
+                </div>
+                <FieldError
+                  message={fieldErrors.mode}
+                  className="mt-1 text-xs font-medium text-error"
+                />
               </div>
             </div>
           </form>
@@ -269,7 +451,11 @@ export default function TripsPage() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setFilterTab(tab.id as "all" | "CAR" | "MOTORCYCLE" | "WALKING")}
+                onClick={() =>
+                  setFilterTab(
+                    tab.id as "all" | "CAR" | "MOTORCYCLE" | "WALKING",
+                  )
+                }
                 className={
                   active
                     ? "px-4 py-2 rounded-full text-body-md font-body-md font-semibold bg-primary text-on-primary transition-colors duration-150"
@@ -285,9 +471,12 @@ export default function TripsPage() {
         {/* 3. 3-Column Grid of User Trip Cards */}
         {visibleTrips.length === 0 ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center space-y-3">
-            <p className="text-headline-sm text-on-surface">Chưa có tuyến đi nào</p>
+            <p className="text-headline-sm text-on-surface">
+              Chưa có tuyến đi nào
+            </p>
             <p className="text-body-md text-on-surface-variant">
-              Nhấn &ldquo;+ Tạo tuyến đi mới&rdquo; hoặc nhân bản từ Lịch trình Thổ địa bên dưới.
+              Nhấn &ldquo;+ Tạo tuyến đi mới&rdquo; hoặc nhân bản từ Lịch trình
+              Thổ địa bên dưới.
             </p>
           </div>
         ) : (
@@ -306,12 +495,12 @@ export default function TripsPage() {
                   <div className="absolute top-3 left-3">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-primary text-mono-sm font-mono-sm font-semibold">
                       <span className="w-1.5 h-1.5 rounded-full bg-primary-container" />
-                      Gold Grounded
+                      Lịch trình của bạn
                     </span>
                   </div>
                   <div className="absolute top-3 right-3">
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-lowest/95 border border-outline-variant text-on-surface text-mono-sm font-mono-sm">
-                      {trip.transport_mode} (Valhalla)
+                      {formatTransportMode(trip.transport_mode)}
                     </span>
                   </div>
                 </div>
@@ -328,14 +517,17 @@ export default function TripsPage() {
                         className="text-on-surface-variant hover:text-error text-body-sm"
                         title="Xóa tuyến đi"
                       >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                        <span className="material-symbols-outlined text-[18px]">
+                          delete
+                        </span>
                       </button>
                     </div>
                     <h2 className="text-headline-sm font-headline-sm text-on-surface">
                       {trip.title}
                     </h2>
                     <p className="text-mono-md font-mono-md text-on-surface-variant">
-                      {trip.stop_count} điểm dừng • {trip.active_share_count} share link
+                      {trip.stop_count} điểm dừng • {trip.active_share_count}{" "}
+                      share link
                     </p>
                   </div>
 
@@ -351,7 +543,9 @@ export default function TripsPage() {
                       onClick={() => handleQuickShare(trip.id)}
                       className="py-2 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-primary text-body-md font-body-md font-medium hover:bg-surface-container-low transition-colors duration-150 inline-flex items-center gap-1.5"
                     >
-                      <span className="material-symbols-outlined text-[16px]">share</span>
+                      <span className="material-symbols-outlined text-[16px]">
+                        share
+                      </span>
                       <span>Chia sẻ</span>
                     </button>
                   </div>
@@ -361,15 +555,16 @@ export default function TripsPage() {
           </section>
         )}
 
-        {/* 4. Bottom Section: Lịch trình thổ địa nổi bật để Nhân bản (Clone) */}
+        {/* 4. Bottom Section: Lịch trình thổ địa nổi bật để Nhân bản */}
         <section className="pt-4 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div className="space-y-1">
               <h2 className="text-headline-md font-headline-md text-on-surface">
-                Lịch trình thổ địa nổi bật để Nhân bản (Clone)
+                Lịch trình thổ địa nổi bật để Nhân bản
               </h2>
               <p className="text-body-md font-body-md text-on-surface-variant">
-                Các tuyến mẫu đã được kiểm chứng thực địa bởi cộng đồng Thổ địa TripMind
+                Các tuyến mẫu đã được kiểm chứng thực địa bởi cộng đồng Thổ địa
+                TripMind
               </p>
             </div>
             <Link
@@ -377,7 +572,9 @@ export default function TripsPage() {
               className="text-body-md font-body-md font-semibold text-primary hover:underline inline-flex items-center gap-1"
             >
               <span>Mở Guide Studio</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              <span className="material-symbols-outlined text-[16px]">
+                arrow_forward
+              </span>
             </Link>
           </div>
 
@@ -395,8 +592,12 @@ export default function TripsPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed-variant text-mono-sm font-mono-sm font-semibold">
-                        <span className="material-symbols-outlined text-[14px]">check</span>
-                        {tpl.is_verified_local_guide ? "Thổ địa xác thực" : tpl.creator_name}
+                        <span className="material-symbols-outlined text-[14px]">
+                          check
+                        </span>
+                        {tpl.is_verified_local_guide
+                          ? "Thổ địa xác thực"
+                          : tpl.creator_name}
                       </span>
                       <span className="text-mono-sm font-mono-sm text-on-surface-variant">
                         {tpl.clone_count} lượt clone
@@ -406,7 +607,8 @@ export default function TripsPage() {
                       {tpl.title}
                     </h3>
                     <p className="text-body-md font-body-md text-on-surface-variant">
-                      {tpl.description || `Tỉnh ${tpl.province_code} • Dữ liệu xác thực Gold DB`}
+                      {tpl.description ||
+                        "Khám phá lịch trình được chia sẻ bởi người địa phương."}
                     </p>
                   </div>
                   <button

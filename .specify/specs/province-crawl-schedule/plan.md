@@ -1,0 +1,17 @@
+# Sequential province harvest implementation plan
+
+Goal: finish the 33 pending provinces in the approved queue, publishing each safely and retaining resumable progress.
+Architecture: reuse one checksum-verified dated public extract; parse only supported named POIs with complete referenced geometry; partition centers by approved polygons; use the current Bronze/Silver/dbt/serving functions. One local runner and lock, no new scheduler or schema.
+Spec: design.md. Execution: inline, as explicitly requested. No additional approval gate or unrelated worktree changes.
+
+Constraints: never call the denied Overpass endpoint; gate source approval on every ingest; preserve original metadata and Bronze; never fabricate names/hours/prices; default 0.2 volume threshold; preserve other provinces and existing IDs; completion requires active release, API counts and cache success. Keep checkpoints and downloaded assets under ignored .data/province-crawl. Do not alter the traveler UI's plain language presentation.
+
+Review focus: incomplete geometry must fail closed; administrative border points must retain ambiguity checks; nearby objects must deduplicate exactly as before; a failed publication must not advance the queue; restart must retain snapshot/checksum/batch identity.
+
+- [x] Source reader and CLI: tests/unit/test_province_crawl.py first exercises raw XML node/way/relation metadata, English names, missing reference rejection, polygon exclusion and checkpoint retries. Implement pipelines/tripmind_de/province_crawl.py and scripts/crawl_provinces.py, with processing code outside CLI. Pin necessary operational osmium==4.1.1 in requirements-crawl.txt and install isolated under .data; no API environment change.
+- [x] Download one dated extract, verify published MD5 plus local SHA256 and persist provenance; no parallel downloads. Reuse PyOsmium BackReferenceWriter to produce reference-complete XML without retaining the entire nation's geometry in Python.
+- [x] Before the nationwide run, reproduce expensive irrelevant polygon/fuzzy comparisons with focused checks. Add conservative cached polygon bounds in admin_geometry.py and index representative dedup candidates by 0.002-degree grid plus persistent IDs in silver_transform_dq.py. Preserve original ordered first-match semantics, exact predicates and 150m/0.82 thresholds. Compare indexed results with an independent brute-force reference, including aliases, known IDs and placeholders. No schema change.
+- [x] Runner: ingestion batches are replay/checksum idempotent; record Bronze/Silver/release checkpoints durably; publish only exact snapshot evidence, preserve prior provinces and default gate, verify API totals, then mark one province complete and continue. Assert queue is 34 unique current provinces and Đà Nẵng is already complete. Stop and retain evidence if a real gate fails.
+- [x] Run scoped tests, full offline suite, lint and contract validation; inspect scoped diffs. Execute the actual runner and monitor each province until all 33 are complete. Check all API pages and the live browser, then write results and counts to verification.md.
+
+Completed: all 34 province passes, including the additional Đà Nẵng pass discovered during source comparison, are published. There are 24,242 active destinations; all 2,578 baseline IDs are preserved. See verification.md and results.csv for final evidence. The queue is completed and the worker exited successfully; no recurring automation was created.

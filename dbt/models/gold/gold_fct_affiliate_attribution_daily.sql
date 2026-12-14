@@ -3,7 +3,7 @@
 WITH enriched_clicks AS (
     SELECT
         CAST(strftime(CAST(c.event_time AS DATE), '%Y%m%d') AS INTEGER) AS date_key,
-        COALESCE(au.admin_unit_sk, 'UNMAPPED') AS admin_unit_sk,
+        au.admin_unit_sk,
         dp.partner_sk,
         c.service_group,
         c.attribution_type,

@@ -1,0 +1,56 @@
+{
+  "inventory_provinces": 34,
+  "inventory_communes": 3321,
+  "hdx_admin1_features": 36,
+  "hdx_admin2_features": 3319,
+  "matched_province_geometries": 34,
+  "matched_commune_geometries": 3317,
+  "missing_geometry": [
+    {
+      "unit_code": "03176",
+      "name": "Xã Nà Bủng",
+      "parent_code": "11",
+      "reason": "MISSING_APPROVED_GEOMETRY"
+    },
+    {
+      "unit_code": "15013",
+      "name": "Xã Na Mèo",
+      "parent_code": "38",
+      "reason": "MISSING_APPROVED_GEOMETRY"
+    },
+    {
+      "unit_code": "20333",
+      "name": "Đặc khu Hoàng Sa",
+      "parent_code": "48",
+      "reason": "MISSING_APPROVED_GEOMETRY"
+    },
+    {
+      "unit_code": "22736",
+      "name": "Đặc khu Trường Sa",
+      "parent_code": "56",
+      "reason": "MISSING_APPROVED_GEOMETRY"
+    }
+  ],
+  "quarantined_source_features": [
+    {
+      "source_pcode": "XPI",
+      "source_name": "Paracel Islands",
+      "reason": "ambiguous_or_unmapped_identity"
+    },
+    {
+      "source_pcode": "XSI",
+      "source_name": "Spratly Islands",
+      "reason": "ambiguous_or_unmapped_identity"
+    },
+    {
+      "source_pcode": "XPI",
+      "source_name": "Paracel Islands",
+      "reason": "ambiguous_or_unmapped_identity"
+    },
+    {
+      "source_pcode": "XSI",
+      "source_name": "Spratly Islands",
+      "reason": "ambiguous_or_unmapped_identity"
+    }
+  ]
+}

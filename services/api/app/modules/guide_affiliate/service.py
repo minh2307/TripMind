@@ -94,3 +94,36 @@ def build_affiliate_redirect_url(
     if creator_guide_id:
         params.append(("creator_guide_id", str(creator_guide_id)))
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), parts.fragment))
+
+
+def fetch_live_shared_by_token_hash(db: Any, token_hash: str) -> dict[str, Any] | None:
+    """Fetch a live-shared itinerary row by token hash, handling unmigrated DBs gracefully."""
+    try:
+        return db.fetch_one(
+            """
+            SELECT id::text AS id, creator_guide_id::text AS creator_guide_id,
+                   title, version, is_live, active_stops_json, plan_b_history_json,
+                   pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at,
+                   share_revoked_at, (share_expires_at <= NOW()) AS is_expired
+            FROM itinerary_clones_and_live
+            WHERE share_token_hash = %s
+            """,
+            (token_hash,),
+        )
+    except Exception as exc:
+        if "share_revoked_at" not in str(exc) and "share_expires_at" not in str(exc):
+            raise
+        row = db.fetch_one(
+            """
+            SELECT id::text AS id, creator_guide_id::text AS creator_guide_id,
+                   title, version, is_live, active_stops_json, plan_b_history_json,
+                   pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at
+            FROM itinerary_clones_and_live
+            WHERE share_token_hash = %s
+            """,
+            (token_hash,),
+        )
+        if row is not None:
+            row["share_revoked_at"] = None
+            row["is_expired"] = False
+        return row

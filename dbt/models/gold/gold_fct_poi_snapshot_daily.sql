@@ -1,7 +1,7 @@
 {{ config(materialized='table') }}
 
 SELECT
-    CAST(strftime(CURRENT_DATE, '%Y%m%d') AS INTEGER) AS date_key,
+    CAST(strftime(CAST('{{ var('processing_date', '1970-01-01') }}' AS DATE), '%Y%m%d') AS INTEGER) AS date_key,
     d.destination_sk,
     d.admin_unit_sk,
     ds.source_sk,

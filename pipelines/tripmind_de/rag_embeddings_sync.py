@@ -7,6 +7,7 @@ import math
 import re
 from typing import Any
 
+from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.text_utils import normalize_vi_text
 
 EMBEDDING_DIM = 384
@@ -78,6 +79,7 @@ def _build_chunk_text(row: tuple[Any, ...]) -> str:
     return " ".join(parts)
 
 
+@observed_pipeline("sync_rag_embeddings")
 def sync_rag_embeddings(
     db_conn: Any,
     province_codes: list[str] | None = None,

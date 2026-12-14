@@ -6,9 +6,14 @@ status: "active"
 legal_basis: "Nghị quyết số 202/2025/QH15 (34 provincial-level units, 2-tier local government, effective 2025-07-01)"
 source:
   name: "GSO_GADM_VN"
-  license_type: "PUBLIC_OFFICIAL_AND_ODBL"
+  license_type: "CC-BY-IGO-3.0_AND_MIT"
   tos_approved: true
   ingestion_mode: "manual_triggered_batch"
+  terms_url: "https://data.humdata.org/dataset/cod-ab-vnm"
+  approved_geometry: "HDX COD-AB VNM version 01, valid 2026-02-18, 34 admin1 / 3317 admin2"
+  reference_inventory: "NSO limited reference; thanglequoc/vietnamese-provinces-database v5.2.0 (2026-09-20), MIT; historical v2.4.1"
+  attribution: "Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam / FAO / OCHA HDX. No endorsement implied."
+  geometry_policy: "Only real supplied polygons; missing/ambiguous geometry stays null and is reported for quarantine"
 storage:
   layer: "bronze"
   format: "iceberg"
@@ -50,6 +55,10 @@ schema:
     - name: "version"
       type: "string"
       nullable: false
+    - name: "dataset_checksum"
+      type: "string"
+      nullable: true
+      description: "Immutable full dataset checksum, including provenance and legal reference; null for legacy snapshots"
 quality_rules:
   - id: "DQ-ADM-001"
     rule: "exactly_34_active_provinces"

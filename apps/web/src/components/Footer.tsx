@@ -3,7 +3,7 @@ import Link from "next/link";
 export function Footer() {
   return (
     <footer className="bg-surface-container-lowest border-t border-outline-variant">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-8 py-10 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="w-full px-4 md:px-8 py-10 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="md:col-span-2 space-y-3">
           <div className="flex items-center gap-2">
             <span className="text-headline-sm font-headline-sm font-bold text-on-surface">
@@ -11,8 +11,7 @@ export function Footer() {
             </span>
           </div>
           <p className="font-body-sm text-body-sm text-on-surface-variant max-w-md">
-            © 2026 TripMind. Nền tảng dữ liệu du lịch quốc gia &amp; lịch trình thổ địa. Non-OTA
-            Affiliate.
+            © 2026 TripMind. Khám phá điểm đến và lên lịch trình cùng người địa phương.
           </p>
         </div>
 
@@ -54,12 +53,12 @@ export function Footer() {
             </li>
             <li>
               <Link href="/explore" className="text-on-surface-variant hover:text-primary">
-                Điều khoản Non-OTA
+                Điều khoản sử dụng
               </Link>
             </li>
             <li>
               <Link href="/login" className="text-on-surface-variant hover:text-primary">
-                Bảo mật &amp; PII
+                Bảo mật thông tin
               </Link>
             </li>
           </ul>
