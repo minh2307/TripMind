@@ -1,7 +1,7 @@
 # Plan — SRS 2.2.1 gap closure
 
 **Spec:** [spec.md](spec.md) · **Evidence:** [audit.md](audit.md)
-**Trạng thái:** T001–T008 và phụ thuộc T049 đã triển khai/kiểm chứng; xem [execution.md](execution.md). Các phần còn lại vẫn là kế hoạch chưa triển khai.
+**Trạng thái:** T001–T023 và phụ thuộc T049 đã triển khai/kiểm chứng; xem [execution.md](execution.md) và [phase2-evidence.md](phase2-evidence.md). T024–T048/T050–T052 vẫn còn mở.
 
 ## Cách tiếp cận
 

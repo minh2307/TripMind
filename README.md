@@ -104,6 +104,28 @@ This connector implements bounded Overpass queries, not a Geofabrik PBF parser o
 an automatic national harvest. Province is an explicit ingestion assignment;
 full administrative polygon mapping remains a separate task.
 
+### Sequential province publication
+
+The local nationwide run uses `scripts.crawl_provinces`, a separate reader for a
+dated, checksum-verified public Geofabrik extract. Its optional operational reader
+is pinned in `requirements-crawl.txt` and installed in an isolated target:
+
+```bash
+uv pip install --python .venv/bin/python --target .data/province-crawl/tools --no-deps -r requirements-crawl.txt
+PYTHONPATH=.data/province-crawl/tools:. .venv/bin/python -m scripts.crawl_provinces
+```
+
+This continues the prepared queue in `.specify/specs/province-crawl-schedule/queue.json`.
+The dated extract, checksum manifest, prepared records, per-province checkpoints
+and logs stay under `.data/province-crawl/`. Run with `--prepare-only` to validate
+the source without publication, or `--limit 1` for one pilot province. Omitting
+the limit continues until every pending province is published and verified.
+Only supported named POIs with complete referenced geometry are selected; exact
+approved polygons determine assignment. Existing source approval, Bronze checksum
+dedup, Silver quality checks, dbt tests and the default volume gate remain in force.
+A failed stage retains its province/checkpoint and never advances the queue.
+The completed Đà Nẵng baseline is retained. No denied Overpass endpoint is used.
+
 ## DuckDB Spatial (DE-3-01)
 
 `make duckdb-extensions` installs the official signed `httpfs`, `spatial` and
@@ -140,6 +162,11 @@ source has `verified=true`; existing STALE precedence remains unchanged.
 
 ## Airflow (DE-5-01)
 
+Phase 2 requires Alembic head `0005_pipeline_attempts` before starting the updated
+API/DAGs (`make migrate`, or the explicit adoption command above for a legacy
+baseline). Quarantine review, approved releases, cache retries and every task
+attempt have durable PostgreSQL state.
+
 Set `AIRFLOW_ADMIN_USER` and a nonempty `AIRFLOW_ADMIN_PASSWORD` in the Compose
 environment, then run:
 
@@ -159,6 +186,43 @@ Airflow and dbt have separate Python environments because their protobuf pins
 conflict. dbt logs/targets go to container `/tmp`; the project is mounted read-only.
 Connections are registered idempotently and verified against PostGIS, Redis,
 MinIO, Iceberg and Kafka. Kafka logs use the named data volume.
+
+Kafka uses a bounded continuous drain with one active run and explicit offset
+commit after Bronze, DLQ and idempotent Airflow action dispatch. Its DAG remains
+paused until enabled explicitly. The hourly serving DAG also sweeps freshness
+and retries cache invalidations without requiring new POI ingestion. Approved
+corrections schedule an ordinary Silver/DQ replay through the same consumer.
+
+## Approved sources and tested releases (Phase 2)
+
+The default administrative asset is `pipelines/data/admin_units_vn_2026.json.gz`:
+HDX COD-AB v01 geometry with the MIT v5.2.0 inventory/crosswalk. Attribution:
+Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam / FAO / OCHA HDX, CC BY-IGO 3.0;
+no endorsement is implied. The inventory has 34 provinces and 3,321 communes;
+four missing approved commune polygons are listed in
+`pipelines/data/admin_geometry_report.json` and never synthesized from rectangles.
+Validate the asset without publishing with `python -m scripts.sync_admin_units`.
+
+Set `WIKIDATA_USER_AGENT` locally to `TripMindAI/0.1.0` plus a real contact URL or
+`mailto:` address. `.env.example` deliberately contains a rejected placeholder.
+Wikidata uses explicit Q IDs, at most 50 per request, CC0 structured metadata and
+bounded retries including HTTP-200 `maxlag` responses. The two manual-only portals
+remain blocked for automated ingestion; bootstrap skips their unapproved seeds.
+
+```bash
+python -m scripts.ingest_sources --mode wikidata --source-name WIKIDATA_WIKIPEDIA --province-code 48 --entity-ids Q132529
+python -m scripts.ingest_sources --mode backfill --source-name OSM_OVERPASS_GEOFABRIK --province-code 48 --start-date 2026-12-01 --end-date 2026-12-02 --source-snapshot-id "$BRONZE_SNAPSHOT_ID"
+python -m scripts.gold_release query --table gold.dim_destination --release-id "$RELEASE_ID"
+python -m scripts.gold_release restore --release-id "$RELEASE_ID"
+```
+
+Backfills select retained Bronze versions in `[start_date,end_date)` and retain
+their exact selection in DQ/release evidence. Scoped historical outputs are
+query-only; they cannot replace nationwide serving. Gold builds require pinned
+source/Silver snapshots and actual DQ/schema/dbt/volume evidence. Publication and
+restore switch the approved release pointer and serving rows atomically; Gold
+readers use the manifest's immutable snapshots, without rewinding mutable table
+heads. Restore and ingestion commands write to the configured services.
 
 For isolated checks, use the additional Compose file (Compose 2.24.4+):
 
