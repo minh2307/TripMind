@@ -1,0 +1,16 @@
+{
+  "status": "SUCCESS",
+  "release_id": "f6afcb11326384b40bfa6c091f2724f620af9a6ba7e6dbfe8107e6df33cc4a02",
+  "target_count": 200,
+  "national_destinations": 24242,
+  "non_target_business_fields_unchanged": true,
+  "with_description": 200,
+  "with_hours": 77,
+  "with_ticket_price": 4,
+  "comparison_counts": {
+    "MATCHED": 14,
+    "REVIEW_REQUIRED": 3,
+    "NO_MATCH": 183
+  },
+  "completed_at": "2026-12-14T15:22:28.110661+00:00"
+}
