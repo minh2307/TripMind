@@ -65,8 +65,12 @@ export async function apiFetch<T>(
 }
 
 export function formatVnd(amount: number | null | undefined): string {
-  if (amount === null || amount === undefined) return "Miễn phí / Chưa rõ";
+  if (amount === null || amount === undefined) return "Chưa rõ";
   return `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
+}
+
+export function formatTransportMode(mode: string): string {
+  return ({ CAR: "Ô tô", MOTORCYCLE: "Xe máy", WALKING: "Đi bộ" } as Record<string, string>)[mode] || "Di chuyển";
 }
 
 export function saveOfflineTrip(tripId: string, payload: unknown): void {
@@ -167,4 +171,56 @@ export interface AffiliateLinkItem {
   disclosure_label: string;
   price_notice: string;
   non_ota: boolean;
+}
+
+export interface WeatherDay {
+  date: string;
+  weather_code: number | null;
+  condition_label: string;
+  icon: string;
+  temp_min_c: number | null;
+  temp_max_c: number | null;
+  precip_prob_pct: number | null;
+  is_rain_warning: boolean;
+}
+
+export interface WeatherHourlySlot {
+  time: string;
+  weather_code: number | null;
+  condition_label: string;
+  icon: string;
+  temp_c: number | null;
+  precip_prob_pct: number | null;
+  is_rain_warning: boolean;
+}
+
+export interface DailyWeatherResponse {
+  status: "AVAILABLE" | "PARTIAL" | "OUT_OF_RANGE" | "UNAVAILABLE" | "NO_STOPS";
+  source: string;
+  cache_hit?: boolean;
+  days: WeatherDay[];
+  has_rain_warning: boolean;
+  message?: string | null;
+}
+
+export interface HourlyWeatherResponse {
+  status: "AVAILABLE" | "OUT_OF_RANGE" | "UNAVAILABLE";
+  source: string;
+  cache_hit?: boolean;
+  date: string;
+  slots: WeatherHourlySlot[];
+  has_rain_warning: boolean;
+  message?: string | null;
+}
+
+export function getDateForDayNumber(startDate: string | undefined, dayNumber: number): string | null {
+  if (!startDate) return null;
+  const parts = startDate.split("-").map((n) => parseInt(n, 10));
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + Math.max(0, dayNumber - 1)));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function isOutdoorCategory(category: string | undefined): boolean {
+  return category === "BEACH" || category === "MOUNTAIN";
 }

@@ -2,8 +2,28 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { AdminUnitItem, ApiError, apiFetch, DestinationItem, formatVnd } from "@/lib/api";
+import {
+  AdminUnitItem,
+  ApiError,
+  apiFetch,
+  DailyWeatherResponse,
+  DestinationItem,
+  formatVnd,
+  HourlyWeatherResponse,
+  isOutdoorCategory,
+} from "@/lib/api";
 import { isGuideRole, useAuth } from "@/lib/auth";
+import { HourlyWeatherStrip } from "@/components/WeatherStrip";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateIsoDate,
+  validateOptionalText,
+  validateRequiredText,
+  validateTimeHHMM,
+  validateUuid,
+} from "@/lib/validation";
 
 interface CommissionSummary {
   guide_user_id: string;
@@ -56,14 +76,21 @@ export default function GuideStudioPage() {
   const [planBPoiId, setPlanBPoiId] = useState("");
   const [pickupLabel, setPickupLabel] = useState("Cổng A - Chùa Cầu • 15.8770, 108.3260");
   const [meetingTime, setMeetingTime] = useState("15:30");
+  const [liveWeather, setLiveWeather] = useState<HourlyWeatherResponse | null>(null);
+  const [liveWeatherLoading, setLiveWeatherLoading] = useState(false);
 
   // Micro-tour Inquiry
   const [inqProvince, setInqProvince] = useState("48");
   const [inqDate, setInqDate] = useState("2026-12-25");
   const [inqMsg, setInqMsg] = useState("Cần HDV bản địa dẫn 4 khách tham quan Phố cổ 3 giờ.");
+  const [inqWeather, setInqWeather] = useState<DailyWeatherResponse | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [tplErrors, setTplErrors] = useState<FieldErrors<"title" | "provinceCode" | "poiId" | "desc">>({});
+  const [planBErrors, setPlanBErrors] = useState<FieldErrors<"liveItinId" | "planBPoiId" | "pickupLabel" | "meetingTime">>({});
+  const [inqErrors, setInqErrors] = useState<FieldErrors<"province" | "date" | "message">>({});
 
   const loadStudio = useCallback(async () => {
     try {
@@ -98,18 +125,52 @@ export default function GuideStudioPage() {
     }
   }, [authLoading, loadStudio]);
 
+  useEffect(() => {
+    const coordMatch = pickupLabel.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    const selectedPoi = pois.find((p) => p.destination_id === planBPoiId);
+    const query = coordMatch
+      ? `lat=${encodeURIComponent(coordMatch[1])}&lng=${encodeURIComponent(coordMatch[2])}`
+      : selectedPoi
+        ? `lat=${selectedPoi.latitude}&lng=${selectedPoi.longitude}`
+        : `province_code=${encodeURIComponent(provinceCode || "48")}`;
+    setLiveWeatherLoading(true);
+    apiFetch<HourlyWeatherResponse>(`/api/v1/weather/forecast?${query}&mode=hourly&hours=8`)
+      .then((res) => setLiveWeather(res))
+      .catch(() => {})
+      .finally(() => setLiveWeatherLoading(false));
+  }, [pickupLabel, planBPoiId, pois, provinceCode]);
+
+  useEffect(() => {
+    if (!inqProvince.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(inqDate)) return;
+    apiFetch<DailyWeatherResponse>(
+      `/api/v1/weather/forecast?province_code=${encodeURIComponent(inqProvince.trim())}&start_date=${inqDate}&end_date=${inqDate}&mode=daily`
+    )
+      .then((res) => setInqWeather(res))
+      .catch(() => setInqWeather(null));
+  }, [inqProvince, inqDate]);
+
   async function handlePublishTemplate(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setToast(null);
-    if (!selectedPoiId) return;
+    const nextErrors: FieldErrors<"title" | "provinceCode" | "poiId" | "desc"> = {
+      title: validateRequiredText(tplTitle, "tên lịch trình", { min: 2, max: 200 }),
+      provinceCode: validateRequiredText(provinceCode, "tỉnh/thành", { min: 1, max: 30 }),
+      poiId: validateUuid(selectedPoiId, "điểm khởi hành"),
+      desc: validateOptionalText(tplDesc, "mô tả kinh nghiệm", 1000),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setTplErrors(nextErrors);
+      return;
+    }
+    setTplErrors({});
     try {
       await apiFetch("/api/v1/guide/templates", {
         method: "POST",
         body: JSON.stringify({
-          province_code: provinceCode,
-          title: tplTitle,
-          description: tplDesc || null,
+          province_code: provinceCode.trim(),
+          title: tplTitle.trim(),
+          description: tplDesc.trim() || null,
           stops: [
             {
               destination_id: selectedPoiId,
@@ -135,9 +196,20 @@ export default function GuideStudioPage() {
     e.preventDefault();
     setError(null);
     setToast(null);
+    const nextErrors: FieldErrors<"liveItinId" | "planBPoiId" | "pickupLabel" | "meetingTime"> = {
+      liveItinId: validateUuid(liveItinId, "ID Live Itinerary"),
+      planBPoiId: validateUuid(planBPoiId, "điểm thay thế Plan B"),
+      pickupLabel: validateRequiredText(pickupLabel, "tọa độ / cổng đón", { min: 2, max: 200 }),
+      meetingTime: validateTimeHHMM(meetingTime, "giờ hẹn đón", true),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setPlanBErrors(nextErrors);
+      return;
+    }
+    setPlanBErrors({});
     try {
       const res = await apiFetch<{ version: number }>(
-        `/api/v1/guide/live-itineraries/${liveItinId}/plan-b`,
+        `/api/v1/guide/live-itineraries/${liveItinId.trim()}/plan-b`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -146,8 +218,8 @@ export default function GuideStudioPage() {
             reason: "Cập nhật Plan B một chạm từ Guide Studio",
             pickup_pin_lat: 15.877,
             pickup_pin_lng: 108.326,
-            pickup_pin_label: pickupLabel,
-            meeting_time_text: meetingTime,
+            pickup_pin_label: pickupLabel.trim(),
+            meeting_time_text: meetingTime.trim(),
           }),
         }
       );
@@ -162,6 +234,16 @@ export default function GuideStudioPage() {
     setError(null);
     setToast(null);
     if (!user?.id) return;
+    const nextErrors: FieldErrors<"province" | "date" | "message"> = {
+      province: validateRequiredText(inqProvince, "mã tỉnh", { min: 1, max: 30 }),
+      date: validateIsoDate(inqDate, "ngày dự kiến"),
+      message: validateRequiredText(inqMsg, "nội dung yêu cầu", { min: 3, max: 1000 }),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setInqErrors(nextErrors);
+      return;
+    }
+    setInqErrors({});
     try {
       const res = await apiFetch<{ non_ota_notice: string }>(
         "/api/v1/guide/micro-tour-inquiries",
@@ -169,10 +251,10 @@ export default function GuideStudioPage() {
           method: "POST",
           body: JSON.stringify({
             guide_user_id: user.id,
-            province_code: inqProvince,
-            preferred_date: inqDate,
+            province_code: inqProvince.trim(),
+            preferred_date: inqDate.trim(),
             group_size: 4,
-            message: inqMsg,
+            message: inqMsg.trim(),
           }),
         }
       );
@@ -183,7 +265,19 @@ export default function GuideStudioPage() {
   }
 
   if (!authLoading && (!user || !isGuideRole(user.role))) {
-    return (
+    const orderedPlanBPois = [...pois].sort((a, b) => {
+    if (!liveWeather?.has_rain_warning) return 0;
+    return Number(isOutdoorCategory(a.category)) - Number(isOutdoorCategory(b.category));
+  });
+  const meetingHourMatch = meetingTime.trim().match(/^(\d{1,2}):/);
+  const meetingHour = meetingHourMatch ? meetingHourMatch[1].padStart(2, "0") : "";
+  const matchingRainSlot = meetingHour
+    ? liveWeather?.slots.find((s) => s.is_rain_warning && s.time.startsWith(`${meetingHour}:`))
+    : undefined;
+  const firstRainSlot = matchingRainSlot || liveWeather?.slots.find((s) => s.is_rain_warning);
+  const inqDay = inqWeather?.days?.[0];
+
+  return (
       <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
         <span className="material-symbols-outlined text-4xl text-tertiary">verified_user</span>
         <h1 className="mt-3 font-headline-sm text-on-tertiary-fixed">
@@ -210,8 +304,20 @@ export default function GuideStudioPage() {
       )
     : 0;
 
+  const orderedPlanBPois = [...pois].sort((a, b) => {
+    if (!liveWeather?.has_rain_warning) return 0;
+    return Number(isOutdoorCategory(a.category)) - Number(isOutdoorCategory(b.category));
+  });
+  const meetingHourMatch = meetingTime.trim().match(/^(\d{1,2}):/);
+  const meetingHour = meetingHourMatch ? meetingHourMatch[1].padStart(2, "0") : "";
+  const matchingRainSlot = meetingHour
+    ? liveWeather?.slots.find((s) => s.is_rain_warning && s.time.startsWith(`${meetingHour}:`))
+    : undefined;
+  const firstRainSlot = matchingRainSlot || liveWeather?.slots.find((s) => s.is_rain_warning);
+  const inqDay = inqWeather?.days?.[0];
+
   return (
-    <div className="flex max-w-[1440px] w-full mx-auto min-h-[calc(100vh-4rem)]">
+    <div className="flex w-full min-h-[calc(100vh-4rem)]">
       {/* Left Sidebar (240px — exact Stitch) */}
       <aside className="w-60 shrink-0 hidden lg:flex flex-col bg-surface-container-lowest border-r border-outline-variant p-4 justify-between">
         <div className="space-y-1">
@@ -295,52 +401,95 @@ export default function GuideStudioPage() {
         {/* Create Template Drawer */}
         {showCreateTpl && (
           <form
+            noValidate
             onSubmit={handlePublishTemplate}
             className="bg-surface-container-lowest border border-primary-container rounded-xl p-5 space-y-3"
           >
             <h2 className="font-headline-sm text-on-surface">
               Xuất bản Lịch trình Thổ địa (100% Gold POI)
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input
-                type="text"
-                required
-                value={tplTitle}
-                onChange={(e) => setTplTitle(e.target.value)}
-                placeholder="Tên lịch trình (VD: Hội An Phố cổ 1 ngày)"
-                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
-              />
-              <select
-                value={provinceCode}
-                onChange={(e) => setProvinceCode(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
-              >
-                {provinces.map((p) => (
-                  <option key={p.id} value={p.unit_code}>
-                    {p.unit_code} — {p.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedPoiId}
-                onChange={(e) => setSelectedPoiId(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
-              >
-                {pois.map((p) => (
-                  <option key={p.destination_id} value={p.destination_id}>
-                    {p.canonical_name}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+              <div>
+                <input
+                  type="text"
+                  aria-label="Tên lịch trình thổ địa"
+                  value={tplTitle}
+                  onChange={(e) => {
+                    setTplTitle(e.target.value);
+                    if (tplErrors.title) setTplErrors((prev) => ({ ...prev, title: undefined }));
+                  }}
+                  aria-invalid={Boolean(tplErrors.title)}
+                  placeholder="Tên lịch trình (VD: Hội An Phố cổ 1 ngày)"
+                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
+                    tplErrors.title ? "border-error" : "border-outline-variant"
+                  }`}
+                />
+                <FieldError message={tplErrors.title} className="mt-1 text-xs font-medium text-error" />
+              </div>
+              <div>
+                <select
+                  aria-label="Tỉnh thành lịch trình"
+                  value={provinceCode}
+                  onChange={(e) => {
+                    setProvinceCode(e.target.value);
+                    if (tplErrors.provinceCode) {
+                      setTplErrors((prev) => ({ ...prev, provinceCode: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(tplErrors.provinceCode)}
+                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
+                    tplErrors.provinceCode ? "border-error" : "border-outline-variant"
+                  }`}
+                >
+                  {provinces.map((p) => (
+                    <option key={p.id} value={p.unit_code}>
+                      {p.unit_code} — {p.name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={tplErrors.provinceCode} className="mt-1 text-xs font-medium text-error" />
+              </div>
+              <div>
+                <select
+                  aria-label="Điểm khởi hành"
+                  value={selectedPoiId}
+                  onChange={(e) => {
+                    setSelectedPoiId(e.target.value);
+                    if (tplErrors.poiId) setTplErrors((prev) => ({ ...prev, poiId: undefined }));
+                  }}
+                  aria-invalid={Boolean(tplErrors.poiId)}
+                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
+                    tplErrors.poiId ? "border-error" : "border-outline-variant"
+                  }`}
+                >
+                  <option value="">-- Chọn điểm khởi hành --</option>
+                  {pois.map((p) => (
+                    <option key={p.destination_id} value={p.destination_id}>
+                      {p.canonical_name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={tplErrors.poiId} className="mt-1 text-xs font-medium text-error" />
+              </div>
             </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={tplDesc}
-                onChange={(e) => setTplDesc(e.target.value)}
-                placeholder="Mô tả kinh nghiệm bản địa..."
-                className="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
-              />
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <input
+                  type="text"
+                  aria-label="Mô tả kinh nghiệm bản địa"
+                  value={tplDesc}
+                  onChange={(e) => {
+                    setTplDesc(e.target.value);
+                    if (tplErrors.desc) setTplErrors((prev) => ({ ...prev, desc: undefined }));
+                  }}
+                  aria-invalid={Boolean(tplErrors.desc)}
+                  placeholder="Mô tả kinh nghiệm bản địa..."
+                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
+                    tplErrors.desc ? "border-error" : "border-outline-variant"
+                  }`}
+                />
+                <FieldError message={tplErrors.desc} className="mt-1 text-xs font-medium text-error" />
+              </div>
               <button
                 type="submit"
                 className="px-5 h-10 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold hover:bg-tertiary"
@@ -446,58 +595,120 @@ export default function GuideStudioPage() {
             </div>
           </div>
 
-          <form onSubmit={handlePushLivePlanB} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5">
+          <div className="pt-4">
+            <HourlyWeatherStrip
+              weather={liveWeather}
+              loading={liveWeatherLoading}
+              highlightTime={meetingTime}
+            />
+          </div>
+
+          <form noValidate onSubmit={handlePushLivePlanB} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
             <div className="lg:col-span-7 space-y-3">
-              <label className="block font-body-sm font-semibold text-on-surface">
-                ID Live Itinerary (từ bản clone của khách)
-              </label>
-              <input
-                type="text"
-                required
-                value={liveItinId}
-                onChange={(e) => setLiveItinId(e.target.value)}
-                placeholder="UUID Live Itinerary..."
-                className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface font-mono-sm"
-              />
-              <label className="block font-body-sm font-semibold text-on-surface">
-                Điểm thay thế Plan B (Gold DB)
-              </label>
-              <select
-                value={planBPoiId}
-                onChange={(e) => setPlanBPoiId(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
-              >
-                {pois.map((p) => (
-                  <option key={p.destination_id} value={p.destination_id}>
-                    {p.canonical_name} (Tỉnh {p.province_code})
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label className="block font-body-sm font-semibold text-on-surface mb-1">
+                  ID Live Itinerary (từ bản clone của khách)
+                </label>
+                <input
+                  type="text"
+                  aria-label="ID Live Itinerary"
+                  value={liveItinId}
+                  onChange={(e) => {
+                    setLiveItinId(e.target.value);
+                    if (planBErrors.liveItinId) {
+                      setPlanBErrors((prev) => ({ ...prev, liveItinId: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(planBErrors.liveItinId)}
+                  placeholder="UUID Live Itinerary..."
+                  className={`w-full h-10 px-3 rounded-lg border bg-surface font-mono-sm ${
+                    planBErrors.liveItinId ? "border-error" : "border-outline-variant"
+                  }`}
+                />
+                <FieldError message={planBErrors.liveItinId} className="mt-1 text-xs font-medium text-error" />
+              </div>
+              <div>
+                <label className="block font-body-sm font-semibold text-on-surface mb-1">
+                  Điểm thay thế Plan B (Gold DB)
+                </label>
+                <select
+                  aria-label="Điểm thay thế Plan B"
+                  value={planBPoiId}
+                  onChange={(e) => {
+                    setPlanBPoiId(e.target.value);
+                    if (planBErrors.planBPoiId) {
+                      setPlanBErrors((prev) => ({ ...prev, planBPoiId: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(planBErrors.planBPoiId)}
+                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
+                    planBErrors.planBPoiId ? "border-error" : "border-outline-variant"
+                  }`}
+                >
+                  <option value="">-- Chọn điểm thay thế --</option>
+                  {orderedPlanBPois.map((p) => (
+                    <option key={p.destination_id} value={p.destination_id}>
+                      {liveWeather?.has_rain_warning && !isOutdoorCategory(p.category) ? "[Trong nhà] " : ""}
+                      {p.canonical_name} (Tỉnh {p.province_code})
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={planBErrors.planBPoiId} className="mt-1 text-xs font-medium text-error" />
+              </div>
             </div>
 
             <div className="lg:col-span-5 space-y-3 bg-surface-container-low border border-outline-variant rounded-xl p-4">
               <h3 className="font-body-md font-semibold text-on-surface">Điều phối nhanh</h3>
-              <input
-                type="text"
-                value={pickupLabel}
-                onChange={(e) => setPickupLabel(e.target.value)}
-                placeholder="Ghim tọa độ cổng đón..."
-                className="w-full h-10 px-3 rounded-lg bg-white border border-outline-variant font-mono-sm"
-              />
-              <div className="flex items-center gap-2">
+              {firstRainSlot && (
+                <div className="rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/70 px-3 py-2 text-[12px] font-medium text-on-tertiary-fixed-variant">
+                  Dự báo mưa {firstRainSlot.precip_prob_pct ?? ""}% lúc {firstRainSlot.time} quanh điểm đón — Nên chuyển sang điểm trong nhà.
+                </div>
+              )}
+              <div>
                 <input
                   type="text"
-                  value={meetingTime}
-                  onChange={(e) => setMeetingTime(e.target.value)}
-                  placeholder="15:30"
-                  className="w-28 h-10 px-3 rounded-lg bg-white border border-outline-variant font-mono-sm"
+                  aria-label="Ghim tọa độ cổng đón"
+                  value={pickupLabel}
+                  onChange={(e) => {
+                    setPickupLabel(e.target.value);
+                    if (planBErrors.pickupLabel) {
+                      setPlanBErrors((prev) => ({ ...prev, pickupLabel: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(planBErrors.pickupLabel)}
+                  placeholder="Ghim tọa độ cổng đón..."
+                  className={`w-full h-10 px-3 rounded-lg bg-white border font-mono-sm ${
+                    planBErrors.pickupLabel ? "border-error" : "border-outline-variant"
+                  }`}
                 />
-                <button
-                  type="submit"
-                  className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
-                >
-                  Đổi Plan B &amp; Đồng bộ ngay
-                </button>
+                <FieldError message={planBErrors.pickupLabel} className="mt-1 text-xs font-medium text-error" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label="Giờ hẹn đón"
+                    value={meetingTime}
+                    onChange={(e) => {
+                      setMeetingTime(e.target.value);
+                      if (planBErrors.meetingTime) {
+                        setPlanBErrors((prev) => ({ ...prev, meetingTime: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(planBErrors.meetingTime)}
+                    placeholder="15:30"
+                    className={`w-28 h-10 px-3 rounded-lg bg-white border font-mono-sm ${
+                      planBErrors.meetingTime ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
+                  >
+                    Đổi Plan B &amp; Đồng bộ ngay
+                  </button>
+                </div>
+                <FieldError message={planBErrors.meetingTime} className="text-xs font-medium text-error" />
               </div>
             </div>
           </form>
@@ -563,27 +774,77 @@ export default function GuideStudioPage() {
                 Micro-tour • Non-OTA (Không qua cổng thanh toán)
               </p>
             </div>
-            <form onSubmit={handleMicroTourInquiry} className="space-y-2.5 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={inqProvince}
-                  onChange={(e) => setInqProvince(e.target.value)}
-                  className="h-9 px-3 rounded-lg border border-outline-variant bg-white font-mono-sm"
-                />
-                <input
-                  type="date"
-                  value={inqDate}
-                  onChange={(e) => setInqDate(e.target.value)}
-                  className="h-9 px-3 rounded-lg border border-outline-variant bg-white font-mono-sm"
-                />
+            <form noValidate onSubmit={handleMicroTourInquiry} className="space-y-2.5 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+              <div className="grid grid-cols-2 gap-2 items-start">
+                <div>
+                  <input
+                    type="text"
+                    aria-label="Mã tỉnh Micro-tour"
+                    value={inqProvince}
+                    onChange={(e) => {
+                      setInqProvince(e.target.value);
+                      if (inqErrors.province) setInqErrors((prev) => ({ ...prev, province: undefined }));
+                    }}
+                    aria-invalid={Boolean(inqErrors.province)}
+                    placeholder="Mã tỉnh (vd: 48)"
+                    className={`w-full h-9 px-3 rounded-lg border bg-white font-mono-sm ${
+                      inqErrors.province ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <FieldError message={inqErrors.province} className="mt-1 text-[11px] font-medium text-error" />
+                </div>
+                <div>
+                  <input
+                    type="date"
+                    aria-label="Ngày dự kiến Micro-tour"
+                    value={inqDate}
+                    onChange={(e) => {
+                      setInqDate(e.target.value);
+                      if (inqErrors.date) setInqErrors((prev) => ({ ...prev, date: undefined }));
+                    }}
+                    aria-invalid={Boolean(inqErrors.date)}
+                    className={`w-full h-9 px-3 rounded-lg border bg-white font-mono-sm ${
+                      inqErrors.date ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <FieldError message={inqErrors.date} className="mt-1 text-[11px] font-medium text-error" />
+                </div>
               </div>
-              <textarea
-                rows={2}
-                value={inqMsg}
-                onChange={(e) => setInqMsg(e.target.value)}
-                className="w-full p-2.5 rounded-lg border border-outline-variant bg-white text-body-sm"
-              />
+              {inqWeather && (
+                <div className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-mono-sm text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[15px] text-primary-container">
+                    {inqDay?.is_rain_warning ? "rainy" : "partly_cloudy_day"}
+                  </span>
+                  {inqDay ? (
+                    <span>
+                      {inqDate} (Tỉnh {inqProvince}): {inqDay.condition_label},{" "}
+                      {inqDay.temp_min_c !== null && inqDay.temp_max_c !== null
+                        ? `${Math.round(inqDay.temp_min_c)}–${Math.round(inqDay.temp_max_c)}°C`
+                        : "—"}
+                      {inqDay.precip_prob_pct !== null ? ` • ${inqDay.precip_prob_pct}% mưa` : ""}
+                    </span>
+                  ) : (
+                    <span>{inqWeather.message || "Chưa có dữ liệu dự báo cho ngày này."}</span>
+                  )}
+                </div>
+              )}
+              <div>
+                <textarea
+                  rows={2}
+                  aria-label="Nội dung yêu cầu Micro-tour"
+                  value={inqMsg}
+                  onChange={(e) => {
+                    setInqMsg(e.target.value);
+                    if (inqErrors.message) setInqErrors((prev) => ({ ...prev, message: undefined }));
+                  }}
+                  aria-invalid={Boolean(inqErrors.message)}
+                  placeholder="Nhập mô tả yêu cầu Micro-tour..."
+                  className={`w-full p-2.5 rounded-lg border bg-white text-body-sm ${
+                    inqErrors.message ? "border-error" : "border-outline-variant"
+                  }`}
+                />
+                <FieldError message={inqErrors.message} className="mt-1 text-[11px] font-medium text-error" />
+              </div>
               <button
                 type="submit"
                 className="w-full py-2 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"

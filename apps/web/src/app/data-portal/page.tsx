@@ -5,6 +5,8 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { isAdminRole, useAuth } from "@/lib/auth";
 import { Footer } from "@/components/Footer";
+import { FieldError } from "@/components/FieldError";
+import { validateJsonObject, validateUuid } from "@/lib/validation";
 
 interface ProvinceCoverage {
   province_code: string;
@@ -54,11 +56,14 @@ export default function DataPortalPage() {
   const [provinces, setProvinces] = useState<ProvinceCoverage[]>([]);
   const [runs, setRuns] = useState<PipelineRunRow[]>([]);
   const [quarantine, setQuarantine] = useState<QuarantineRow[]>([]);
+  const [corrections, setCorrections] = useState<Record<string, string>>({});
   const [provinceSearch, setProvinceSearch] = useState("");
   const [lineageId, setLineageId] = useState("");
   const [lineageResult, setLineageResult] = useState<LineageResult | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lineageError, setLineageError] = useState<string | undefined>(undefined);
+  const [quarantineErrors, setQuarantineErrors] = useState<Record<string, string | undefined>>({});
 
   const loadPortal = useCallback(async () => {
     if (!token || !isAdminRole(user?.role)) return;
@@ -85,15 +90,29 @@ export default function DataPortalPage() {
 
   async function handleResolveQuarantine(qid: string, resolution: "APPROVED_REPLAY" | "DISCARDED") {
     setToast(null);
+    setError(null);
     try {
-      await apiFetch(`/api/v1/quarantine/${qid}/resolve`, {
+      let correctedPayload: Record<string, unknown> | undefined;
+      if (resolution === "APPROVED_REPLAY") {
+        const jsonErr = validateJsonObject(corrections[qid] || "", "dữ liệu đã xác minh (JSON)");
+        if (jsonErr) {
+          setQuarantineErrors((prev) => ({ ...prev, [qid]: jsonErr }));
+          setError(jsonErr);
+          return;
+        }
+        correctedPayload = JSON.parse((corrections[qid] || "").trim()) as Record<string, unknown>;
+      }
+      setQuarantineErrors((prev) => ({ ...prev, [qid]: undefined }));
+      const result = await apiFetch<{ status: string }>(`/api/v1/quarantine/${qid}/resolve`, {
         method: "POST",
-        body: JSON.stringify({ resolution, note: "Resolved via /data-portal" }),
+        body: JSON.stringify({ resolution, corrected_payload: correctedPayload, note: "Reviewed via /data-portal" }),
       });
-      setToast(`Đã xử lý Quarantine ${qid.slice(0, 8)} → ${resolution}`);
+      setToast(result.status === "APPROVED_REPLAY"
+        ? "Đã xếp hàng kiểm định lại dữ liệu đã sửa."
+        : result.status === "REPLAYED" ? "Dữ liệu đã qua kiểm định lại." : "Đã loại bỏ bản ghi khỏi hàng đợi.");
       await loadPortal();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Lỗi resolve Quarantine.");
+      setError(err instanceof ApiError ? err.message : err instanceof SyntaxError ? "JSON chưa hợp lệ." : "Không thể xử lý bản ghi.");
     }
   }
 
@@ -101,6 +120,12 @@ export default function DataPortalPage() {
     e.preventDefault();
     setError(null);
     setLineageResult(null);
+    const idErr = validateUuid(lineageId, "UUID điểm đến");
+    if (idErr) {
+      setLineageError(idErr);
+      return;
+    }
+    setLineageError(undefined);
     try {
       const res = await apiFetch<LineageResult>(
         `/api/v1/destinations/${lineageId.trim()}/lineage`
@@ -147,7 +172,7 @@ export default function DataPortalPage() {
 
   return (
     <>
-      <div className="flex max-w-[1440px] w-full mx-auto min-h-[calc(100vh-4rem)]">
+      <div className="flex w-full min-h-[calc(100vh-4rem)]">
         {/* Left Sidebar (220px — exact Stitch) */}
         <aside className="w-[220px] shrink-0 hidden lg:flex flex-col bg-surface-container-lowest border-r border-outline-variant px-3 justify-between py-4">
           <div className="space-y-1">
@@ -408,21 +433,31 @@ export default function DataPortalPage() {
                   </div>
                 </div>
 
-                <form onSubmit={handleLookupLineage} className="flex gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={lineageId}
-                    onChange={(e) => setLineageId(e.target.value)}
-                    placeholder="Tra cứu UUID destination_id..."
-                    className="flex-1 h-9 px-3 rounded-lg border border-outline-variant bg-surface font-mono-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 h-9 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
-                  >
-                    Truy vết
-                  </button>
+                <form noValidate onSubmit={handleLookupLineage} className="space-y-1">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      aria-label="UUID điểm đến"
+                      value={lineageId}
+                      onChange={(e) => {
+                        setLineageId(e.target.value);
+                        if (lineageError) setLineageError(undefined);
+                      }}
+                      aria-invalid={Boolean(lineageError)}
+                      aria-describedby={lineageError ? "lineage-id-error" : undefined}
+                      placeholder="Tra cứu UUID destination_id..."
+                      className={`flex-1 h-9 px-3 rounded-lg border bg-surface font-mono-sm ${
+                        lineageError ? "border-error" : "border-outline-variant"
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 h-9 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
+                    >
+                      Truy vết
+                    </button>
+                  </div>
+                  <FieldError id="lineage-id-error" message={lineageError} className="text-xs font-medium text-error" />
                 </form>
 
                 {lineageResult && (
@@ -463,22 +498,49 @@ export default function DataPortalPage() {
                           </span>
                         </div>
                         {qid && (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleResolveQuarantine(qid, "APPROVED_REPLAY")}
-                              className="px-3 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold"
-                            >
-                              Duyệt &amp; Replay
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleResolveQuarantine(qid, "DISCARDED")}
-                              className="px-3 py-1.5 rounded-lg border border-outline-variant bg-white text-body-sm font-semibold"
-                            >
-                              Bỏ qua
-                            </button>
-                          </div>
+                          <form
+                            noValidate
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              void handleResolveQuarantine(qid, "APPROVED_REPLAY");
+                            }}
+                            className="space-y-2"
+                          >
+                            <label className="block text-body-sm text-on-surface-variant">
+                              Dữ liệu đã xác minh (JSON)
+                              <textarea
+                                value={corrections[qid] || ""}
+                                onChange={(event) => {
+                                  setCorrections((previous) => ({ ...previous, [qid]: event.target.value }));
+                                  if (quarantineErrors[qid]) {
+                                    setQuarantineErrors((prev) => ({ ...prev, [qid]: undefined }));
+                                  }
+                                }}
+                                aria-invalid={Boolean(quarantineErrors[qid])}
+                                placeholder={'{"latitude":16.06,"longitude":108.22}'}
+                                className={`mt-1 block w-full rounded-lg border bg-surface p-2 font-mono-sm ${
+                                  quarantineErrors[qid] ? "border-error" : "border-outline-variant"
+                                }`}
+                                rows={3}
+                              />
+                            </label>
+                            <FieldError message={quarantineErrors[qid]} className="text-xs font-medium text-error" />
+                            <div className="flex gap-2">
+                              <button
+                                type="submit"
+                                className="px-3 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold"
+                              >
+                                Duyệt &amp; Replay
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleResolveQuarantine(qid, "DISCARDED")}
+                                className="px-3 py-1.5 rounded-lg border border-outline-variant bg-white text-body-sm font-semibold"
+                              >
+                                Bỏ qua
+                              </button>
+                            </div>
+                          </form>
                         )}
                       </div>
                     );

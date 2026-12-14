@@ -3,8 +3,18 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Plus, Users, Wallet } from "lucide-react";
 import { ApiError, apiFetch, formatVnd } from "@/lib/api";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateInt,
+  validateOneOf,
+  validateRequiredText,
+} from "@/lib/validation";
 
 const CATEGORIES = ["ACCOMMODATION", "FOOD", "ACTIVITY", "TRANSPORT"] as const;
+const CATEGORY_LABELS = { ACCOMMODATION: "Lưu trú", FOOD: "Ăn uống", ACTIVITY: "Hoạt động", TRANSPORT: "Di chuyển" };
+const ALERT_LABELS = { OK: "Trong ngân sách", WARNING_80_PERCENT: "Sắp hết ngân sách", BUDGET_EXCEEDED: "Đã chạm hạn mức" };
 
 const BUDGET_ALERT_STYLES = {
   OK: { card: "border-outline-variant bg-surface", fill: "bg-primary" },
@@ -70,6 +80,11 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   const [expenseAmount, setExpenseAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const [limitErrors, setLimitErrors] = useState<FieldErrors<string>>({});
+  const [budgetItemErrors, setBudgetItemErrors] = useState<FieldErrors<"category" | "title" | "amount">>({});
+  const [memberError, setMemberError] = useState<string | undefined>(undefined);
+  const [groupExpenseErrors, setGroupExpenseErrors] = useState<FieldErrors<"payerId" | "title" | "amount">>({});
+
   const loadFinance = useCallback(async () => {
     try {
       const [bRes, mRes, sRes] = await Promise.all([
@@ -102,13 +117,23 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   async function handleSaveLimits(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const nextErrors: FieldErrors<string> = {};
+    for (const cat of CATEGORIES) {
+      const msg = validateInt(limits[cat] ?? "", `hạn mức ${CATEGORY_LABELS[cat].toLowerCase()}`, { min: 0 });
+      if (msg) nextErrors[cat] = msg;
+    }
+    if (hasValidationErrors(nextErrors)) {
+      setLimitErrors(nextErrors);
+      return;
+    }
+    setLimitErrors({});
     try {
       await apiFetch(`/api/v1/finance/trips/${tripId}/budgets`, {
         method: "PUT",
         body: JSON.stringify({
           budgets: CATEGORIES.map((cat) => ({
             category: cat,
-            limit_vnd: Math.max(0, parseInt(limits[cat] || "0", 10) || 0),
+            limit_vnd: Number((limits[cat] ?? "0").trim()),
           })),
         }),
       });
@@ -121,17 +146,23 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   async function handleAddBudgetItem(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const amount = parseInt(itemAmount, 10);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Số tiền chi tiêu phải là số nguyên dương (VND).");
+    const nextErrors: FieldErrors<"category" | "title" | "amount"> = {
+      category: validateOneOf(itemCat, CATEGORIES, "danh mục"),
+      title: validateRequiredText(itemTitle, "tên khoản chi", { min: 1, max: 200 }),
+      amount: validateInt(itemAmount, "số tiền chi tiêu", { min: 1 }),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setBudgetItemErrors(nextErrors);
       return;
     }
+    setBudgetItemErrors({});
+    const amount = Number(itemAmount.trim());
     try {
       await apiFetch(`/api/v1/finance/trips/${tripId}/budget-items`, {
         method: "POST",
         body: JSON.stringify({
           category: itemCat,
-          title: itemTitle,
+          title: itemTitle.trim(),
           amount_vnd: amount,
         }),
       });
@@ -146,10 +177,22 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   async function handleAddMember(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    let nextErr = validateRequiredText(newMemberName, "tên thành viên", { min: 1, max: 120 });
+    if (!nextErr) {
+      const normalized = newMemberName.trim().toLowerCase();
+      if (members.some((m) => m.display_name.trim().toLowerCase() === normalized)) {
+        nextErr = "Thành viên này đã có trong nhóm.";
+      }
+    }
+    if (nextErr) {
+      setMemberError(nextErr);
+      return;
+    }
+    setMemberError(undefined);
     try {
       await apiFetch(`/api/v1/finance/trips/${tripId}/members`, {
         method: "POST",
-        body: JSON.stringify({ display_name: newMemberName }),
+        body: JSON.stringify({ display_name: newMemberName.trim() }),
       });
       setNewMemberName("");
       await loadFinance();
@@ -161,17 +204,29 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   async function handleAddGroupExpense(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const amount = parseInt(expenseAmount, 10);
-    if (!payerId || !Number.isFinite(amount) || amount <= 0) {
-      setError("Vui lòng chọn người trả và nhập số tiền VND > 0.");
+    const payerError =
+      members.length === 0
+        ? "Vui lòng thêm ít nhất 1 thành viên trước khi chia tiền."
+        : !payerId || !members.some((m) => m.id === payerId)
+          ? "Vui lòng chọn người trả tiền."
+          : undefined;
+    const nextErrors: FieldErrors<"payerId" | "title" | "amount"> = {
+      payerId: payerError,
+      title: validateRequiredText(expenseTitle, "nội dung chi", { min: 1, max: 200 }),
+      amount: validateInt(expenseAmount, "số tiền chia nhóm", { min: 1 }),
+    };
+    if (hasValidationErrors(nextErrors)) {
+      setGroupExpenseErrors(nextErrors);
       return;
     }
+    setGroupExpenseErrors({});
+    const amount = Number(expenseAmount.trim());
     try {
       await apiFetch(`/api/v1/finance/trips/${tripId}/group-expenses`, {
         method: "POST",
         body: JSON.stringify({
           payer_member_id: payerId,
-          title: expenseTitle,
+          title: expenseTitle.trim(),
           amount_vnd: amount,
           split_mode: "EQUAL",
           participant_member_ids: members.map((m) => m.id),
@@ -210,7 +265,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-headline-sm text-on-surface">
             <Wallet className="h-4 w-4 text-primary" />
-            Ngân sách chuyến đi M6 (VND • Cảnh báo 80% / 100%)
+            Ngân sách chuyến đi
           </h2>
           {budgets && (
             <span className="font-mono-md text-on-surface-variant">
@@ -220,25 +275,36 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
           )}
         </div>
 
-        <form onSubmit={handleSaveLimits} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <form noValidate onSubmit={handleSaveLimits} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {
             const info = budgets?.categories?.find((c) => c.category === cat);
             const status = info?.alert_status ?? "OK";
             const alertStyle = BUDGET_ALERT_STYLES[status] ?? BUDGET_ALERT_STYLES.OK;
             const filledPercent = Math.min(info?.utilization_pct ?? 0, 100);
+            const limitErr = limitErrors[cat];
             return (
               <div key={cat} className={`rounded-xl border p-3 ${alertStyle.card}`}>
                 <div className="flex flex-wrap items-center justify-between gap-x-2 text-body-sm font-bold">
-                  <span>{cat}</span>
-                  <span className="font-mono-sm">{status}</span>
+                  <span>{CATEGORY_LABELS[cat]}</span>
+                  <span className="font-mono-sm">{ALERT_LABELS[status]}</span>
                 </div>
                 <input
                   type="number"
-                  min={0}
-                  value={limits[cat] || "0"}
-                  onChange={(e) => setLimits((prev) => ({ ...prev, [cat]: e.target.value }))}
-                  className="font-mono-sm mt-2 w-full rounded-lg border border-outline-variant bg-white px-2.5 py-1.5"
+                  step="any"
+                  inputMode="numeric"
+                  aria-label={`Hạn mức ${CATEGORY_LABELS[cat]}`}
+                  aria-invalid={Boolean(limitErr)}
+                  aria-describedby={limitErr ? `limit-${cat}-error` : undefined}
+                  value={limits[cat] ?? ""}
+                  onChange={(e) => {
+                    setLimits((prev) => ({ ...prev, [cat]: e.target.value }));
+                    if (limitErr) setLimitErrors((prev) => ({ ...prev, [cat]: undefined }));
+                  }}
+                  className={`font-mono-sm mt-2 w-full rounded-lg border bg-white px-2.5 py-1.5 ${
+                    limitErr ? "border-error" : "border-outline-variant"
+                  }`}
                 />
+                <FieldError id={`limit-${cat}-error`} message={limitErr} className="mt-1 text-[11px] font-medium text-error" />
                 {info && (
                   <>
                     <p className="mt-1 text-[11px] text-on-surface-variant">
@@ -246,7 +312,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                     </p>
                     <div
                       role="progressbar"
-                      aria-label={`Ngân sách ${cat}`}
+                      aria-label={`Ngân sách ${CATEGORY_LABELS[cat]}`}
                       aria-valuenow={filledPercent}
                       aria-valuetext={`${info.utilization_pct}%`}
                       className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-highest"
@@ -262,49 +328,94 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             type="submit"
             className="rounded-xl bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:bg-on-primary-fixed-variant"
           >
-            Lưu hạn mức M6
+            Lưu hạn mức
           </button>
         </form>
 
         <form
+          noValidate
           onSubmit={handleAddBudgetItem}
-          className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant pt-4"
+          className="mt-4 space-y-2 border-t border-outline-variant pt-4"
         >
-          <select
-            value={itemCat}
-            onChange={(e) => setItemCat(e.target.value)}
-            className="rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            required
-            value={itemTitle}
-            onChange={(e) => setItemTitle(e.target.value)}
-            placeholder="Tên khoản chi (vd: Bữa tối hải sản)..."
-            className="min-w-[200px] flex-1 rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
-          />
-          <input
-            type="number"
-            required
-            min={1}
-            value={itemAmount}
-            onChange={(e) => setItemAmount(e.target.value)}
-            placeholder="Số tiền VND"
-            className="font-mono-sm w-36 rounded-lg border border-outline-variant bg-white px-3 py-2"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 rounded-lg bg-tertiary-container px-4 py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
-          >
-            <Plus className="h-4 w-4" />
-            Ghi chi tiêu
-          </button>
+          <div className="flex flex-wrap items-start gap-2">
+            <div>
+              <select
+                aria-label="Danh mục khoản chi"
+                value={itemCat}
+                onChange={(e) => {
+                  setItemCat(e.target.value);
+                  if (budgetItemErrors.category) {
+                    setBudgetItemErrors((prev) => ({ ...prev, category: undefined }));
+                  }
+                }}
+                aria-invalid={Boolean(budgetItemErrors.category)}
+                className="rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={budgetItemErrors.category} className="mt-1 text-[11px] font-medium text-error" />
+            </div>
+            <div className="min-w-[200px] flex-1">
+              <input
+                type="text"
+                aria-label="Tên khoản chi"
+                value={itemTitle}
+                onChange={(e) => {
+                  setItemTitle(e.target.value);
+                  if (budgetItemErrors.title) {
+                    setBudgetItemErrors((prev) => ({ ...prev, title: undefined }));
+                  }
+                }}
+                aria-invalid={Boolean(budgetItemErrors.title)}
+                aria-describedby={budgetItemErrors.title ? "budget-item-title-error" : undefined}
+                placeholder="Tên khoản chi (vd: Bữa tối hải sản)..."
+                className={`w-full rounded-lg border bg-white px-3 py-2 text-body-sm ${
+                  budgetItemErrors.title ? "border-error" : "border-outline-variant"
+                }`}
+              />
+              <FieldError
+                id="budget-item-title-error"
+                message={budgetItemErrors.title}
+                className="mt-1 text-[11px] font-medium text-error"
+              />
+            </div>
+            <div className="w-36">
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="Số tiền khoản chi (VND)"
+                value={itemAmount}
+                onChange={(e) => {
+                  setItemAmount(e.target.value);
+                  if (budgetItemErrors.amount) {
+                    setBudgetItemErrors((prev) => ({ ...prev, amount: undefined }));
+                  }
+                }}
+                aria-invalid={Boolean(budgetItemErrors.amount)}
+                aria-describedby={budgetItemErrors.amount ? "budget-item-amount-error" : undefined}
+                placeholder="Số tiền VND"
+                className={`font-mono-sm w-full rounded-lg border bg-white px-3 py-2 ${
+                  budgetItemErrors.amount ? "border-error" : "border-outline-variant"
+                }`}
+              />
+              <FieldError
+                id="budget-item-amount-error"
+                message={budgetItemErrors.amount}
+                className="mt-1 text-[11px] font-medium text-error"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 rounded-lg bg-tertiary-container px-4 py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
+            >
+              <Plus className="h-4 w-4" />
+              Ghi chi tiêu
+            </button>
+          </div>
         </form>
       </section>
 
@@ -313,17 +424,16 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-headline-sm text-on-surface">
             <Users className="h-4 w-4 text-primary" />
-            Chia tiền nhóm &amp; Bù trừ Zero-Sum M8 (Non-OTA)
+            Chia tiền trong nhóm
           </h2>
           {settlements && (
             <span className="font-mono-sm rounded-full bg-primary-fixed px-3 py-1 font-semibold text-on-primary-fixed-variant">
-              Zero-Sum Check: {settlements.zero_sum_balance_vnd} ₫
+              Chênh lệch: {settlements.zero_sum_balance_vnd} ₫
             </span>
           )}
         </div>
         <p className="mt-1 text-body-sm text-on-surface-variant">
-          {settlements?.non_ota_notice ||
-            "TripMind chỉ tính toán bù trừ tối ưu <= N-1 giao dịch, không giữ hay chuyển tiền hộ."}
+          TripMind gợi ý các khoản thanh toán giữa thành viên. Ứng dụng không giữ hoặc chuyển tiền hộ.
         </p>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -331,21 +441,31 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             <h3 className="text-body-md font-bold text-on-surface">
               Thành viên ({members.length})
             </h3>
-            <form onSubmit={handleAddMember} className="flex gap-2">
-              <input
-                type="text"
-                required
-                value={newMemberName}
-                onChange={(e) => setNewMemberName(e.target.value)}
-                placeholder="Tên thành viên..."
-                className="flex-1 rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary"
-              >
-                Thêm
-              </button>
+            <form noValidate onSubmit={handleAddMember} className="space-y-1">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  aria-label="Tên thành viên"
+                  value={newMemberName}
+                  onChange={(e) => {
+                    setNewMemberName(e.target.value);
+                    if (memberError) setMemberError(undefined);
+                  }}
+                  aria-invalid={Boolean(memberError)}
+                  aria-describedby={memberError ? "add-member-error" : undefined}
+                  placeholder="Tên thành viên..."
+                  className={`flex-1 rounded-lg border bg-white px-3 py-1.5 text-body-sm ${
+                    memberError ? "border-error" : "border-outline-variant"
+                  }`}
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary"
+                >
+                  Thêm
+                </button>
+              </div>
+              <FieldError id="add-member-error" message={memberError} className="text-[11px] font-medium text-error" />
             </form>
             <div className="space-y-1.5">
               {(settlements?.member_balances || []).map((mb) => (
@@ -371,43 +491,92 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             <h3 className="text-body-md font-bold text-on-surface">
               Thêm khoản chi chung (Chia đều)
             </h3>
-            <form onSubmit={handleAddGroupExpense} className="space-y-2">
-              <select
-                value={payerId}
-                onChange={(e) => setPayerId(e.target.value)}
-                className="w-full rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
-              >
-                <option value="">-- Chọn người trả tiền --</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.display_name}
-                  </option>
-                ))}
-              </select>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  required
-                  value={expenseTitle}
-                  onChange={(e) => setExpenseTitle(e.target.value)}
-                  placeholder="Nội dung chi..."
-                  className="flex-1 rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-body-sm"
+            <form noValidate onSubmit={handleAddGroupExpense} className="space-y-2">
+              <div>
+                <select
+                  aria-label="Người trả tiền"
+                  value={payerId}
+                  onChange={(e) => {
+                    setPayerId(e.target.value);
+                    if (groupExpenseErrors.payerId) {
+                      setGroupExpenseErrors((prev) => ({ ...prev, payerId: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(groupExpenseErrors.payerId)}
+                  aria-describedby={groupExpenseErrors.payerId ? "group-payer-error" : undefined}
+                  className={`w-full rounded-lg border bg-white px-3 py-1.5 text-body-sm ${
+                    groupExpenseErrors.payerId ? "border-error" : "border-outline-variant"
+                  }`}
+                >
+                  <option value="">-- Chọn người trả tiền --</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.display_name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError
+                  id="group-payer-error"
+                  message={groupExpenseErrors.payerId}
+                  className="mt-1 text-[11px] font-medium text-error"
                 />
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={expenseAmount}
-                  onChange={(e) => setExpenseAmount(e.target.value)}
-                  placeholder="VND"
-                  className="font-mono-sm w-28 rounded-lg border border-outline-variant bg-white px-2.5 py-1.5"
-                />
+              </div>
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    aria-label="Nội dung chi chung"
+                    value={expenseTitle}
+                    onChange={(e) => {
+                      setExpenseTitle(e.target.value);
+                      if (groupExpenseErrors.title) {
+                        setGroupExpenseErrors((prev) => ({ ...prev, title: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(groupExpenseErrors.title)}
+                    aria-describedby={groupExpenseErrors.title ? "group-title-error" : undefined}
+                    placeholder="Nội dung chi..."
+                    className={`w-full rounded-lg border bg-white px-3 py-1.5 text-body-sm ${
+                      groupExpenseErrors.title ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <FieldError
+                    id="group-title-error"
+                    message={groupExpenseErrors.title}
+                    className="mt-1 text-[11px] font-medium text-error"
+                  />
+                </div>
+                <div className="w-28">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số tiền chi chung (VND)"
+                    value={expenseAmount}
+                    onChange={(e) => {
+                      setExpenseAmount(e.target.value);
+                      if (groupExpenseErrors.amount) {
+                        setGroupExpenseErrors((prev) => ({ ...prev, amount: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(groupExpenseErrors.amount)}
+                    aria-describedby={groupExpenseErrors.amount ? "group-amount-error" : undefined}
+                    placeholder="VND"
+                    className={`font-mono-sm w-full rounded-lg border bg-white px-2.5 py-1.5 ${
+                      groupExpenseErrors.amount ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <FieldError
+                    id="group-amount-error"
+                    message={groupExpenseErrors.amount}
+                    className="mt-1 text-[11px] font-medium text-error"
+                  />
+                </div>
               </div>
               <button
                 type="submit"
                 className="w-full rounded-lg bg-tertiary-container py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
               >
-                Chia đều &amp; Tính bù trừ
+                Chia đều chi phí
               </button>
             </form>
 

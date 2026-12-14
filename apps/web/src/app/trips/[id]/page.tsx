@@ -6,8 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
   apiFetch,
+  DailyWeatherResponse,
   DestinationItem,
   formatVnd,
+  formatTransportMode,
+  getDateForDayNumber,
+  isOutdoorCategory,
   loadOfflineTrip,
   saveOfflineTrip,
   TripDetail,
@@ -15,6 +19,18 @@ import {
 } from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
 import { TripFinancePanel } from "@/components/TripFinancePanel";
+import { DailyWeatherStrip } from "@/components/WeatherStrip";
+import { FieldError } from "@/components/FieldError";
+import {
+  FieldErrors,
+  hasValidationErrors,
+  validateInt,
+  validateOptionalText,
+  validateTimeHHMM,
+} from "@/lib/validation";
+
+type StopField = "planned_time" | "duration_minutes" | "note";
+type EditableTripStop = TripStop & { durationDraft?: string };
 
 export default function TripDetailPage() {
   const params = useParams<{ id: string }>();
@@ -22,33 +38,52 @@ export default function TripDetailPage() {
   const tripId = params.id;
 
   const [trip, setTrip] = useState<TripDetail | null>(null);
-  const [stops, setStops] = useState<TripStop[]>([]);
+  const [stops, setStops] = useState<EditableTripStop[]>([]);
   const [goldPool, setGoldPool] = useState<DestinationItem[]>([]);
   const [searchPoi, setSearchPoi] = useState("");
+  const [searchPoiError, setSearchPoiError] = useState<string | undefined>(undefined);
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [stopErrors, setStopErrors] = useState<Record<number, FieldErrors<StopField>>>({});
   const [activeWorkspace, setActiveWorkspace] = useState<"builder" | "finance">("builder");
   const [saving, setSaving] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [offlineSaved, setOfflineSaved] = useState(false);
+  const [weather, setWeather] = useState<DailyWeatherResponse | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [selectedWeatherDate, setSelectedWeatherDate] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loadWeather = useCallback(async () => {
+    setWeatherLoading(true);
+    try {
+      const w = await apiFetch<DailyWeatherResponse>(`/api/v1/trips/${tripId}/weather`);
+      setWeather(w);
+    } catch {
+      // Weather is non-blocking; keep existing or offline snapshot
+    } finally {
+      setWeatherLoading(false);
+    }
+  }, [tripId]);
 
   const loadTrip = useCallback(async () => {
     try {
       const data = await apiFetch<TripDetail>(`/api/v1/trips/${tripId}`);
       setTrip(data);
       setStops(data.stops || []);
+      void loadWeather();
     } catch (err) {
-      const offline = loadOfflineTrip<TripDetail>(tripId);
+      const offline = loadOfflineTrip<TripDetail & { weather?: DailyWeatherResponse | null }>(tripId);
       if (offline) {
         setTrip(offline.data);
         setStops(offline.data.stops || []);
-        setNotice(`Đang mở bản lưu Offline (${offline.savedAt})`);
+        if (offline.data.weather) setWeather(offline.data.weather);
+        setNotice(`Đang mở bản đã lưu (${offline.savedAt})`);
       } else {
         setError(err instanceof ApiError ? err.message : "Không thể tải tuyến đi.");
       }
     }
-  }, [tripId]);
+  }, [tripId, loadWeather]);
 
   const loadGoldPool = useCallback(async (queryText: string) => {
     try {
@@ -84,6 +119,7 @@ export default function TripDetailPage() {
         stop_order: prev.length + 1,
         planned_time: "09:00",
         duration_minutes: 60,
+        durationDraft: "60",
         note: "",
       },
     ]);
@@ -98,32 +134,82 @@ export default function TripDetailPage() {
       copy.splice(target, 0, item);
       return copy.map((s, idx) => ({ ...s, stop_order: idx + 1 }));
     });
+    setStopErrors({});
   }
 
   function removeStop(index: number) {
     setStops((prev) =>
       prev.filter((_, i) => i !== index).map((s, idx) => ({ ...s, stop_order: idx + 1 }))
     );
+    setStopErrors({});
     if (editingIdx === index) setEditingIdx(null);
   }
 
-  function updateStopField(index: number, patch: Partial<TripStop>) {
+  function updateStopField(index: number, patch: Partial<EditableTripStop>) {
     setStops((prev) => prev.map((s, idx) => (idx === index ? { ...s, ...patch } : s)));
   }
 
+  function validateSingleStop(stop: EditableTripStop): FieldErrors<StopField> {
+    const durationRaw = stop.durationDraft ?? String(stop.duration_minutes ?? "");
+    return {
+      planned_time: validateTimeHHMM(stop.planned_time || "", "giờ dự kiến", false),
+      duration_minutes: validateInt(durationRaw, "thời lượng", { min: 5, max: 1440 }),
+      note: validateOptionalText(stop.note || "", "ghi chú cá nhân", 500),
+    };
+  }
+
+  function handleApplyStopEdit(index: number) {
+    const targetStop = stops[index];
+    if (!targetStop) return;
+    const errs = validateSingleStop(targetStop);
+    if (hasValidationErrors(errs)) {
+      setStopErrors((prev) => ({ ...prev, [index]: errs }));
+      return;
+    }
+    setStopErrors((prev) => {
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
+    const parsedDuration = Number((targetStop.durationDraft ?? String(targetStop.duration_minutes)).trim());
+    updateStopField(index, {
+      planned_time: (targetStop.planned_time || "").trim() || null,
+      duration_minutes: parsedDuration,
+      durationDraft: String(parsedDuration),
+      note: (targetStop.note || "").trim() || "",
+    });
+    setEditingIdx(null);
+  }
+
   async function saveStops() {
-    setSaving(true);
     setError(null);
     setNotice(null);
+    const allErrors: Record<number, FieldErrors<StopField>> = {};
+    let firstInvalidIdx: number | null = null;
+    stops.forEach((s, idx) => {
+      const errs = validateSingleStop(s);
+      if (hasValidationErrors(errs)) {
+        allErrors[idx] = errs;
+        if (firstInvalidIdx === null) firstInvalidIdx = idx;
+      }
+    });
+    if (firstInvalidIdx !== null) {
+      setStopErrors(allErrors);
+      setEditingIdx(firstInvalidIdx);
+      setError("Vui lòng kiểm tra lại thông tin điểm dừng chưa hợp lệ.");
+      return;
+    }
+    setStopErrors({});
+    setSaving(true);
     try {
       const payload = {
         stops: stops.map((s, idx) => ({
           destination_id: s.destination_id,
           day_number: s.day_number || 1,
           stop_order: idx + 1,
-          planned_time: s.planned_time || null,
-          duration_minutes: s.duration_minutes || 60,
-          note: s.note || null,
+          planned_time: (s.planned_time || "").trim() || null,
+          duration_minutes: Number((s.durationDraft ?? String(s.duration_minutes)).trim()),
+          note: (s.note || "").trim() || null,
         })),
       };
       const res = await apiFetch<{
@@ -148,7 +234,8 @@ export default function TripDetailPage() {
           : prev
       );
       setEditingIdx(null);
-      setNotice("Đã lưu thứ tự điểm dừng & tính lại tuyến đường Valhalla.");
+      setNotice("Đã lưu thứ tự điểm dừng và tính lại tuyến đường.");
+      void loadWeather();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không thể lưu điểm dừng.");
     } finally {
@@ -188,7 +275,8 @@ export default function TripDetailPage() {
               }
             : prev
         );
-        setNotice("Đã hoán đổi sang điểm Plan B gần nhất từ Gold DB.");
+        setNotice("Đã đổi sang điểm đến thay thế gần nhất.");
+        void loadWeather();
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không tìm thấy điểm Plan B trong bán kính.");
@@ -221,7 +309,7 @@ export default function TripDetailPage() {
     <div className="flex flex-col min-h-[calc(100vh-4rem)] bg-surface">
       {/* SUB-HEADER (Stitch Trip Editor Header) */}
       <div className="bg-surface-container-lowest border-b border-outline-variant sticky top-16 z-30">
-        <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/trips"
@@ -235,7 +323,7 @@ export default function TripDetailPage() {
               </h1>
               {trip && (
                 <p className="font-mono-sm text-mono-sm text-on-surface-variant">
-                  {trip.start_date} → {trip.end_date} • {trip.transport_mode} •{" "}
+                  {trip.start_date} → {trip.end_date} • {formatTransportMode(trip.transport_mode)} •{" "}
                   {trip.total_distance_km} km • {trip.total_duration_minutes} phút
                 </p>
               )}
@@ -253,7 +341,7 @@ export default function TripDetailPage() {
                     : "text-on-surface-variant"
                 }`}
               >
-                Lộ trình Valhalla
+                Lộ trình
               </button>
               <button
                 type="button"
@@ -264,20 +352,20 @@ export default function TripDetailPage() {
                     : "text-on-surface-variant"
                 }`}
               >
-                Ngân sách M6 &amp; Chia tiền M8
+                Ngân sách và chia tiền
               </button>
             </div>
 
             <label className="inline-flex items-center gap-2 cursor-pointer select-none px-2">
-              <span className="text-body-sm text-on-surface-variant">Lưu Offline</span>
+              <span className="text-body-sm text-on-surface-variant">Lưu để xem khi mất mạng</span>
               <input
                 type="checkbox"
                 checked={offlineSaved}
                 onChange={(e) => {
                   setOfflineSaved(e.target.checked);
                   if (e.target.checked && trip) {
-                    saveOfflineTrip(tripId, { ...trip, stops });
-                    setNotice("Đã lưu bản Offline vào trình duyệt.");
+                    saveOfflineTrip(tripId, { ...trip, stops, weather });
+                    setNotice("Đã lưu lịch trình để xem khi mất mạng.");
                   }
                 }}
                 className="sr-only peer"
@@ -317,7 +405,7 @@ export default function TripDetailPage() {
       </div>
 
       {/* Notices */}
-      <div className="max-w-[1600px] w-full mx-auto px-4 lg:px-6 pt-3 space-y-2">
+      <div className="w-full px-4 md:px-8 pt-3 space-y-2">
         {error && (
           <div className="rounded-xl border border-error bg-error-container p-3 text-body-sm text-on-error-container">
             {error}
@@ -344,36 +432,58 @@ export default function TripDetailPage() {
         </div>
       ) : (
         /* 3-COLUMN WORKSPACE (26% - 44% - 30%) */
-        <div className="flex-1 w-full max-w-[1600px] mx-auto px-4 lg:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="flex-1 w-full px-4 md:px-8 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* CỘT TRÁI (3 cols ~ 25%): GỢI Ý ĐIỂM ĐẾN GOLD DB */}
           <section className="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-sm flex flex-col lg:h-[calc(100vh-180px)] lg:sticky lg:top-[140px] overflow-hidden">
             <div className="p-4 border-b border-outline-variant space-y-3 shrink-0">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-body-md font-bold text-on-surface">Gợi ý điểm đến Gold</h2>
+                <h2 className="text-body-md font-bold text-on-surface">Gợi ý điểm đến</h2>
                 <span className="font-mono-sm text-primary bg-primary-fixed px-2 py-0.5 rounded">
-                  {goldPool.length} POI
+                  {goldPool.length} địa điểm
                 </span>
               </div>
               <form
+                noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const msg = validateOptionalText(searchPoi, "từ khóa tìm kiếm", 120);
+                  if (msg) {
+                    setSearchPoiError(msg);
+                    return;
+                  }
+                  setSearchPoiError(undefined);
                   void loadGoldPool(searchPoi);
                 }}
-                className="flex gap-1.5"
+                className="space-y-1"
               >
-                <input
-                  type="text"
-                  value={searchPoi}
-                  onChange={(e) => setSearchPoi(e.target.value)}
-                  placeholder="Tìm địa điểm Gold..."
-                  className="flex-1 h-9 px-3 rounded-lg bg-white border border-outline-variant text-body-sm"
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    aria-label="Tìm địa điểm gợi ý"
+                    value={searchPoi}
+                    onChange={(e) => {
+                      setSearchPoi(e.target.value);
+                      if (searchPoiError) setSearchPoiError(undefined);
+                    }}
+                    aria-invalid={Boolean(searchPoiError)}
+                    aria-describedby={searchPoiError ? "search-poi-error" : undefined}
+                    placeholder="Tìm địa điểm..."
+                    className={`flex-1 h-9 px-3 rounded-lg bg-white border text-body-sm ${
+                      searchPoiError ? "border-error" : "border-outline-variant"
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    className="h-9 px-3 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
+                  >
+                    Tìm
+                  </button>
+                </div>
+                <FieldError
+                  id="search-poi-error"
+                  message={searchPoiError}
+                  className="text-[11px] font-medium text-error"
                 />
-                <button
-                  type="submit"
-                  className="h-9 px-3 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
-                >
-                  Tìm
-                </button>
               </form>
             </div>
 
@@ -400,12 +510,8 @@ export default function TripDetailPage() {
                       </button>
                     </div>
                     <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      Tỉnh {poi.province_code} • {poi.category} •{" "}
                       {formatVnd(poi.estimated_ticket_price_vnd)}
                     </p>
-                    <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed-variant text-[10px] font-mono-sm">
-                      DQ {poi.data_quality_score}/100
-                    </div>
                   </div>
                 </div>
               ))}
@@ -421,9 +527,16 @@ export default function TripDetailPage() {
               <span className="font-mono-md">{trip?.total_distance_km || 0} km</span>
               <span>•</span>
               <span>
-                {trip?.total_duration_minutes || 0} phút ({trip?.transport_mode || "CAR"})
+                {trip?.total_duration_minutes || 0} phút ({formatTransportMode(trip?.transport_mode || "CAR")})
               </span>
             </div>
+
+            <DailyWeatherStrip
+              weather={weather}
+              loading={weatherLoading}
+              selectedDate={selectedWeatherDate}
+              onSelectDate={setSelectedWeatherDate}
+            />
 
             {stops.length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-8 text-center text-on-surface-variant">
@@ -434,13 +547,25 @@ export default function TripDetailPage() {
                 {stops.map((stop, idx) => {
                   const isEditing = editingIdx === idx;
                   const seg = trip?.route_segments?.[idx];
+                  const stopDate = getDateForDayNumber(trip?.start_date, stop.day_number || 1);
+                  const stopWeather = stopDate
+                    ? weather?.days?.find((d) => d.date === stopDate)
+                    : undefined;
+                  const showOutdoorRainAlert = Boolean(
+                    stopWeather?.is_rain_warning && isOutdoorCategory(stop.category)
+                  );
+                  const isFilteredDimmed = Boolean(
+                    selectedWeatherDate && stopDate && selectedWeatherDate !== stopDate
+                  );
                   return (
-                    <div key={`${stop.destination_id}-${idx}`}>
+                    <div key={`${stop.destination_id}-${idx}`} className={isFilteredDimmed ? "opacity-55" : ""}>
                       <div
                         className={`bg-surface-container-lowest rounded-2xl p-4 shadow-sm transition-all ${
                           isEditing
                             ? "border-2 border-primary-container"
-                            : "border border-outline-variant"
+                            : showOutdoorRainAlert
+                              ? "border border-tertiary-fixed-dim"
+                              : "border border-outline-variant"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -453,9 +578,14 @@ export default function TripDetailPage() {
                                 <span className="font-mono-sm font-semibold text-on-primary-fixed-variant bg-primary-fixed px-2 py-0.5 rounded-md">
                                   {stop.planned_time || "09:00"} ({stop.duration_minutes}p)
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-[11px] font-medium">
-                                  DQ {stop.data_quality_score}/100
-                                </span>
+                                {showOutdoorRainAlert && stopWeather && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-tertiary-fixed border border-tertiary-fixed-dim text-on-tertiary-fixed-variant font-mono-sm text-[11px] font-semibold">
+                                    <span className="material-symbols-outlined text-[13px]">rainy</span>
+                                    <span>
+                                      Dự báo mưa {stopWeather.precip_prob_pct ?? ""}%
+                                    </span>
+                                  </span>
+                                )}
                               </div>
                               <h3 className="text-body-md font-bold text-on-surface mt-1">
                                 {stop.canonical_name}
@@ -472,7 +602,11 @@ export default function TripDetailPage() {
                             <button
                               type="button"
                               onClick={() => handlePlanBSwap(stop.destination_id)}
-                              className="px-2.5 py-1 rounded-lg bg-tertiary-fixed border border-tertiary-fixed-dim text-on-tertiary-fixed-variant text-[11px] font-semibold"
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                                showOutdoorRainAlert
+                                  ? "bg-tertiary-container text-on-tertiary hover:bg-tertiary"
+                                  : "bg-tertiary-fixed border border-tertiary-fixed-dim text-on-tertiary-fixed-variant"
+                              }`}
                             >
                               Đổi Plan B
                             </button>
@@ -512,7 +646,14 @@ export default function TripDetailPage() {
                         </div>
 
                         {isEditing && (
-                          <div className="mt-3.5 pt-3.5 border-t border-primary-fixed bg-primary-fixed/30 -mx-4 -mb-4 px-4 pb-4 rounded-b-2xl space-y-3">
+                          <form
+                            noValidate
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleApplyStopEdit(idx);
+                            }}
+                            className="mt-3.5 pt-3.5 border-t border-primary-fixed bg-primary-fixed/30 -mx-4 -mb-4 px-4 pb-4 rounded-b-2xl space-y-3"
+                          >
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <label className="block text-[11px] font-semibold text-on-surface-variant uppercase mb-1">
@@ -520,12 +661,28 @@ export default function TripDetailPage() {
                                 </label>
                                 <input
                                   type="text"
+                                  aria-label="Giờ dự kiến"
                                   value={stop.planned_time || ""}
-                                  onChange={(e) =>
-                                    updateStopField(idx, { planned_time: e.target.value })
-                                  }
+                                  onChange={(e) => {
+                                    updateStopField(idx, { planned_time: e.target.value });
+                                    if (stopErrors[idx]?.planned_time) {
+                                      setStopErrors((prev) => ({
+                                        ...prev,
+                                        [idx]: { ...prev[idx], planned_time: undefined },
+                                      }));
+                                    }
+                                  }}
+                                  aria-invalid={Boolean(stopErrors[idx]?.planned_time)}
                                   placeholder="09:00"
-                                  className="w-full h-9 px-2.5 rounded-lg border border-outline-variant bg-white font-mono-sm"
+                                  className={`w-full h-9 px-2.5 rounded-lg border bg-white font-mono-sm ${
+                                    stopErrors[idx]?.planned_time
+                                      ? "border-error"
+                                      : "border-outline-variant"
+                                  }`}
+                                />
+                                <FieldError
+                                  message={stopErrors[idx]?.planned_time}
+                                  className="mt-1 text-[11px] font-medium text-error"
                                 />
                               </div>
                               <div>
@@ -533,15 +690,36 @@ export default function TripDetailPage() {
                                   Thời lượng (phút)
                                 </label>
                                 <input
-                                  type="number"
-                                  min={10}
-                                  value={stop.duration_minutes}
-                                  onChange={(e) =>
+                                  type="text"
+                                  inputMode="numeric"
+                                  aria-label="Thời lượng (phút)"
+                                  value={stop.durationDraft ?? String(stop.duration_minutes)}
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    const parsed = Number(raw.trim());
                                     updateStopField(idx, {
-                                      duration_minutes: parseInt(e.target.value, 10) || 60,
-                                    })
-                                  }
-                                  className="w-full h-9 px-2.5 rounded-lg border border-outline-variant bg-white font-mono-sm"
+                                      durationDraft: raw,
+                                      ...(Number.isInteger(parsed) && parsed >= 5 && parsed <= 1440
+                                        ? { duration_minutes: parsed }
+                                        : {}),
+                                    });
+                                    if (stopErrors[idx]?.duration_minutes) {
+                                      setStopErrors((prev) => ({
+                                        ...prev,
+                                        [idx]: { ...prev[idx], duration_minutes: undefined },
+                                      }));
+                                    }
+                                  }}
+                                  aria-invalid={Boolean(stopErrors[idx]?.duration_minutes)}
+                                  className={`w-full h-9 px-2.5 rounded-lg border bg-white font-mono-sm ${
+                                    stopErrors[idx]?.duration_minutes
+                                      ? "border-error"
+                                      : "border-outline-variant"
+                                  }`}
+                                />
+                                <FieldError
+                                  message={stopErrors[idx]?.duration_minutes}
+                                  className="mt-1 text-[11px] font-medium text-error"
                                 />
                               </div>
                             </div>
@@ -551,13 +729,37 @@ export default function TripDetailPage() {
                               </label>
                               <input
                                 type="text"
+                                aria-label="Ghi chú cá nhân"
                                 value={stop.note || ""}
-                                onChange={(e) => updateStopField(idx, { note: e.target.value })}
+                                onChange={(e) => {
+                                  updateStopField(idx, { note: e.target.value });
+                                  if (stopErrors[idx]?.note) {
+                                    setStopErrors((prev) => ({
+                                      ...prev,
+                                      [idx]: { ...prev[idx], note: undefined },
+                                    }));
+                                  }
+                                }}
+                                aria-invalid={Boolean(stopErrors[idx]?.note)}
                                 placeholder="Gửi xe, vé cổng sau..."
-                                className="w-full h-9 px-3 rounded-lg border border-outline-variant bg-white text-body-sm"
+                                className={`w-full h-9 px-3 rounded-lg border bg-white text-body-sm ${
+                                  stopErrors[idx]?.note ? "border-error" : "border-outline-variant"
+                                }`}
+                              />
+                              <FieldError
+                                message={stopErrors[idx]?.note}
+                                className="mt-1 text-[11px] font-medium text-error"
                               />
                             </div>
-                          </div>
+                            <div className="flex justify-end">
+                              <button
+                                type="submit"
+                                className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-body-sm font-semibold"
+                              >
+                                Áp dụng
+                              </button>
+                            </div>
+                          </form>
                         )}
                       </div>
 

@@ -9,35 +9,35 @@ const HOTSPOTS = [
   {
     name: "Đà Nẵng – Hội An",
     adminUnit: "48",
-    fallbackCount: "180+ POI",
+    fallbackCount: "Khám phá địa điểm",
     colSpan: "md:col-span-3 h-72",
     img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAIwJAd1XcudoQ8nXwlaMcLs89I31tyCacDwaoHBObEaj-FXB0727bue1qteku7juBFsFBsCpBq89lsCYMR3xLAG1-Wg1SwV19HLhiDpV-OxE5sSqlMzA_kwFyMRI6hjFs9lvP5xlYtARW7ADhlsDJjRgOcVA0dQEIeZgzh6BcOMEGhCCmkMfRbwhO_N98FSNw1RsuO7fFy1Jdr7aXh2od4NMLHKmUHIqx3kYPFUKwngOTErXLho7_FGrTW4yUFdk8",
   },
   {
     name: "Hà Nội",
     adminUnit: "01",
-    fallbackCount: "175+ POI",
+    fallbackCount: "Khám phá địa điểm",
     colSpan: "md:col-span-3 h-72",
     img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCq--CCUAX3QOSCxCburrbaJ41SOL-yetbRaY0PeLqRJ1Ew1-aB0WaISEk-AbGeImTlTbSz0bBJSVmxzF00s0_PHLp1wGhISRkr9QVYxeC3pTf7Ff93ANnJuBBdueV82xw2eB1LYGetLHoUUYaO_oU1bpAwtUTW8ofVYUphqcMQpAV1ClVCvcjyg0hFzrYwNHS-zkWsBwcqPB170BwbDSgHIWSh4mzXs1XyxCLCprLLwRiupLS2yBPBmoBALc6kORE",
   },
   {
     name: "Đà Lạt - Lâm Đồng",
     adminUnit: "68",
-    fallbackCount: "140+ POI",
+    fallbackCount: "Khám phá địa điểm",
     colSpan: "md:col-span-2 h-64",
     img: "https://lh3.googleusercontent.com/aida-public/AB6AXuARMJPrBYMjyFiKWFrUuUdFlcuhPxNaB3QMRkeNo99YaBcCirR9EfIVJMIKuFbwOyBWuxelgkK1rsH4HOJW3LaGmKGOT2FDChhTg9fSe0mJNk0uO6alIedlt1XX2xpot1fx3zBcqwCMuqmCn60HAxg3JVhcH8Kl8Df3ce9bLyTrFt48ZDGXQLdcgk8sAS41XHayJQo0XPD3ET7avWWiAXwohte4OERLPRee5J9ZWYZaMPWFSoGrTolytogXsTIAoGw",
   },
   {
     name: "TP. Hồ Chí Minh",
     adminUnit: "79",
-    fallbackCount: "185+ POI",
+    fallbackCount: "Khám phá địa điểm",
     colSpan: "md:col-span-2 h-64",
     img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBLoKBeiJWxjyD14elkTAWIY004tjFTX3BIumgyJP4LDUuSk_boPyU7OWcbkykMS0KXB21cptudm8UYbQEGlbTu4qFi7HdITDx5bBog__yuArpHsbHLaaKGUPy3ytIy-gIKebWAXp7bS0vXlx93j3gFsJN5E0ZLXTm-xTA5kDFCvkweP7PehRAaP1q8ti_PJNRYjEhgDMZNAJbdR-VMSgNODjfJZGpXyE6bpVtk0JChfPWUcjGMIt-S-g-e4mQeQDE",
   },
   {
     name: "Đảo Phú Quốc - An Giang",
     adminUnit: "91",
-    fallbackCount: "115+ POI",
+    fallbackCount: "Khám phá địa điểm",
     colSpan: "md:col-span-2 h-64",
     img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCdJ5gMLSyzKfg_kWm4hQeFEn92qfMB8dBHur_K59i_sDOg34adxcBmcjB0zqbsZVCdtAag04A3gCsdqwDTpHrZrgfNQKP4dveOkwbeaZY203LfrlkMGm8J0As5UNaQCRxpSRsVnjrPDu9SrNVKzpMFZcEMywedlm5hgcl2gJ1SBDy2jtEjl8Bt05eAdo20z_-NN8o8vfktYmvSXy12dkJsgRLQ6UoOUi3HXhU0V4TeVlc5b72AsWVpoH61TxUuZg0",
   },
@@ -70,32 +70,32 @@ export default function LandingPage() {
                   <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                   <circle cx="12" cy="10" r="3" />
                 </svg>
-                34 tỉnh thành • NQ 202/2025
+                Khám phá 34 tỉnh, thành phố
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-mono-sm font-mono-sm text-on-surface-variant">
                 <svg className="text-tertiary-container" fill="none" height="13" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="13">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
-                {totalPois !== null ? `${totalPois} POI Gold xác thực` : "5 điểm nóng Golden Seed"}
+                {totalPois !== null ? `${totalPois.toLocaleString("vi-VN")} địa điểm` : "Khám phá điểm đến"}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-mono-sm font-mono-sm text-on-surface-variant">
                 <svg className="text-primary" fill="none" height="13" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="13">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
                   <path d="m9 12 2 2 4-4" />
                 </svg>
-                Non-OTA minh bạch
+                Kết nối trải nghiệm địa phương
               </span>
             </div>
 
             {/* Headline */}
             <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
-              Lập lịch trình du lịch Việt Nam 0% ảo giác, từ dữ liệu sạch 34 tỉnh
+              Khám phá Việt Nam và lên lịch trình theo cách của bạn
             </h1>
 
             {/* Subheadline */}
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
-              Kết hợp kho dữ liệu POI đã xác thực tọa độ, tự động chuyển đổi phương án Plan B khi
-              thời tiết xấu và kết nối trực tiếp với mạng lưới Thổ địa bản địa.
+              Tìm điểm tham quan, quán ăn và trải nghiệm địa phương. Sắp xếp chuyến đi theo sở thích
+              và tìm phương án thay thế khi thời tiết thay đổi.
             </p>
 
             {/* Action Buttons */}
@@ -131,13 +131,11 @@ export default function LandingPage() {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-primary-container" />
                   <span className="font-headline-sm text-headline-sm text-on-surface">
-                    Tuyến Đà Nẵng – Hội An
+                    Khám phá điểm đến
                   </span>
                 </div>
                 <span className="font-mono-sm text-mono-sm text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded">
-                  {featuredPoi
-                    ? `${featuredPoi.latitude.toFixed(4)}° N, ${featuredPoi.longitude.toFixed(4)}° E`
-                    : "16.0544° N, 108.2022° E"}
+                  Chọn nơi bạn muốn đến
                 </span>
               </div>
 
@@ -154,7 +152,7 @@ export default function LandingPage() {
                     <circle cx="18" cy="5" r="3" />
                   </svg>
                   <span className="font-mono-sm text-mono-sm text-on-surface">
-                    Valhalla 18 phút • 12.4 km
+                    Xem đường đi trên bản đồ
                   </span>
                 </div>
               </div>
@@ -164,25 +162,20 @@ export default function LandingPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-body-md text-body-md font-semibold text-on-surface">
                       {featuredPoi
-                        ? `${featuredPoi.canonical_name} → Phố cổ Hội An`
-                        : "Ngũ Hành Sơn → Phố cổ Hội An"}
+                        ? featuredPoi.canonical_name
+                        : "Khám phá Đà Nẵng – Hội An"}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-mono-sm text-mono-sm">
                       <svg fill="none" height="12" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="12">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                         <polyline points="22 4 12 14.01 9 11.01" />
                       </svg>
-                      Verified
+                      Gợi ý khám phá
                     </span>
                   </div>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Tọa độ chuẩn xác • Giờ mở cửa xác minh Gold DB
+                    Chọn điểm đến và thêm vào lịch trình của bạn.
                   </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="px-2.5 py-1 rounded-md bg-surface-container-lowest border border-outline-variant font-mono-md text-mono-md text-primary font-semibold">
-                    DQ {featuredPoi ? `${featuredPoi.data_quality_score}/100` : "96/100"}
-                  </span>
                 </div>
               </div>
             </div>
@@ -195,15 +188,14 @@ export default function LandingPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <span className="font-mono-sm text-mono-sm text-primary uppercase tracking-wider">
-              Golden Seed Dataset
+              Điểm đến nổi bật
             </span>
             <h2 className="font-headline-md text-headline-md text-on-surface mt-1">
-              5 Điểm nóng du lịch đã chuẩn hóa
+              Tìm cảm hứng cho chuyến đi tiếp theo
             </h2>
           </div>
           <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
-            Dữ liệu POI được kiểm định thực địa, sẵn sàng cho thuật toán định tuyến và gợi ý lịch
-            trình.
+            Từ phố cổ và bãi biển đến những quán ăn địa phương, chọn nơi phù hợp với chuyến đi của bạn.
           </p>
         </div>
 
