@@ -26,6 +26,7 @@ from app.modules.guide_affiliate.router import router as guide_affiliate_router
 from app.modules.health.router import router as health_router
 from app.modules.rag.router import router as rag_router
 from app.modules.trips.router import router as trips_router
+from app.modules.weather.router import router as weather_router
 
 
 def create_app() -> FastAPI:
@@ -97,6 +98,7 @@ def create_app() -> FastAPI:
     app.include_router(guide_affiliate_router)
     app.include_router(rag_router)
     app.include_router(trips_router)
+    app.include_router(weather_router)
     return app
 
 
