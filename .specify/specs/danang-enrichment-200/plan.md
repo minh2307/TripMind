@@ -1,0 +1,28 @@
+# Đà Nẵng enrichment implementation plan
+
+Goal: enrich and compare exactly 200 existing Đà Nẵng destinations, publish them locally, and commit milestones.
+Architecture: a bounded CLI gathers and freezes evidence; pure selection/matching/profile helpers produce reviewed derived payloads; existing Silver/Gold/serving handles publication.
+Tech stack: existing Python 3.12/httpx/psycopg/Iceberg/dbt and Next.js/Playwright. No dependencies or schema migration.
+Spec: .specify/specs/danang-enrichment-200/spec.md
+Constraints: retain immutable source evidence and IDs; use approved sources; preserve uncertain operational fields and unrelated records; no technical source labels on traveler UI.
+Review focus: explicit Q-ID can identify a person; nearby similarly named records can be different; discovery truncation must fail; stale frozen inputs must not publish; rerun must not duplicate ingestion/publication.
+
+### Task 1: Bounded evidence and profile preparation
+Files: pipelines/tripmind_de/destination_enrichment.py; scripts/enrich_destinations.py; tests/unit/test_destination_enrichment.py.
+Interface: select_targets(destinations, source_rows, count); reconcile(target, source, entities); build_enriched_record(target, source, comparison); prepare(conn, settings, root, count).
+- [ ] Write fail-first tests for deterministic balanced selection, mismatch/ambiguity, no invented facts and envelope validation.
+- [ ] Implement helpers and a rate-limited cached Wikidata discovery/entity collector using approved registry and contact User-Agent. Freeze baseline IDs/fields, checksum inputs and persist a complete report.
+- [ ] Run focused tests and real --prepare-only entrypoint, inspect evidence; commit.
+
+### Task 2: Safe publication and traveler presentation
+Files: Silver transform; CLI publish; destination API; explore page; unit and Playwright regression tests.
+Interface: validated_enrichment_description(payload, source_identity); publish(conn, settings, root); existing destination description API field.
+- [ ] Fail-first Silver tests prove only valid derived envelopes supply descriptions, prior descriptions win and prices/hours/identity remain intact.
+- [ ] Add preflight frozen-input checks, guarded Bronze ingestion and ordinary pinned Silver/Gold/serving publication with checkpointed retries. Block unexpected IDs/non-target changes before serving.
+- [ ] Return description in list API; display description and safe Vietnamese hours labels. Test malformed/unknown hours and no internal metadata rendering.
+- [ ] Run make verify and web checks/browser tests; inspect diff; commit.
+
+### Task 3: Live publication and proof
+- [ ] Inspect all 200 selection/report rows, accepted matches and review reasons; publish frozen plan via CLI.
+- [ ] Verify all target API details, national ID preservation, non-target fields, release gates and live UI. Record exact field coverage and limitations in results.csv and verification.md.
+- [ ] Commit final evidence; report commits and observed outcomes. No push/PR requested for this work.
