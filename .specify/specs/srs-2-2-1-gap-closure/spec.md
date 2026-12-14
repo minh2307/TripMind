@@ -192,6 +192,16 @@ BRL-GUIDE-001, UC-008/010..012, TC-APP-001/002.
   phải được định nghĩa rõ trước thay đổi link cũ.
 - **D04:** Chốt nguồn/geometry chính thức và ToS/licensing cho Wikidata/portal,
   tải dataset chỉ khi nguồn đã duyệt; không chạy crawl toàn quốc trong audit này.
+  **Đã chốt 2026-12-12:** HDX COD-AB v01 (2026-02-18), 34/3.317,
+  CC BY-IGO 3.0, attribution Cục Đo đạc, Bản đồ và TTĐL VN / FAO / OCHA HDX,
+  không ngụ ý chứng thực. NSO và thanglequoc/vietnamese-provinces-database
+  v5.2.0/v2.4.1 (MIT metadata/crosswalk) đối soát inventory 34/3.321;
+  geometry thiếu phải ghi log/quarantine, không bịa polygon. Geofabrik ODbL
+  chỉ bổ sung khi cần, không crawl toàn quốc. Wikidata CC0 structured data,
+  pin ingest/snapshot timestamp, User-Agent app/version/contact, <=4 req/s,
+  timeout<=60s, API<=50 items/request; ảnh Commons cần license riêng nếu lấy.
+  NSO tham chiếu giới hạn; sapnhap.bando.com.vn và csdl.vietnamtourism.gov.vn
+  chỉ QA thủ công, tuyệt đối không tự scrape.
 - **D05:** 'Tức thì' Live chưa có số SLA; giữ bounded refresh/push có test hai client,
   ghi bound dùng trong test và chốt trước nghiệm thu. Không tự hứa push khi chỉ GET.
 - **D06:** Net commission/Last-Click cần input conversion/settlement đã xác thực từ
