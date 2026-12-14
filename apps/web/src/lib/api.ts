@@ -69,6 +69,40 @@ export function formatVnd(amount: number | null | undefined): string {
   return `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 }
 
+export function formatOpeningHours(value: Record<string, unknown> | null | undefined): string {
+  const unknown = "Chưa có thông tin";
+  const days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  const labels = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
+  if (!Array.isArray(value?.rules) || !value.rules.length || value.rules.length > 32) return unknown;
+  const result: string[] = [];
+  for (const rule of value.rules) {
+    if (!rule || !Array.isArray(rule.days) || !rule.days.length || rule.days.length > 7
+      || rule.days.some((day: unknown) => typeof day !== "string" || !days.includes(day))) return unknown;
+    const indices: number[] = rule.days.map((day: string) => days.indexOf(day));
+    if (new Set(indices).size !== indices.length) return unknown;
+    const continuous = indices.every((day, index) => !index || day === indices[index - 1] + 1);
+    const dayText = continuous && indices.length === 7 ? "Hằng ngày"
+      : continuous && indices.length > 1 ? `${labels[indices[0]]}–${labels[indices[indices.length - 1]]}`
+      : indices.map((day) => labels[day]).join(", ");
+    if (rule.state === "closed") {
+      result.push(`${dayText}: Đóng cửa`);
+      continue;
+    }
+    if (rule.state !== "open" || !Array.isArray(rule.intervals) || !rule.intervals.length || rule.intervals.length > 8) return unknown;
+    const intervals: string[] = [];
+    for (const interval of rule.intervals) {
+      if (!interval || typeof interval.start !== "string" || typeof interval.end !== "string"
+        || !/^([01]\d|2[0-3]):[0-5]\d$/.test(interval.start)
+        || !/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(interval.end)
+        || typeof interval.ends_next_day !== "boolean") return unknown;
+      intervals.push(interval.start === "00:00" && interval.end === "24:00" ? "Mở cả ngày"
+        : `${interval.start}–${interval.end}${interval.ends_next_day ? " (ngày hôm sau)" : ""}`);
+    }
+    result.push(`${dayText}: ${intervals.join(", ")}`);
+  }
+  return result.join("; ");
+}
+
 export function formatTransportMode(mode: string): string {
   return ({ CAR: "Ô tô", MOTORCYCLE: "Xe máy", WALKING: "Đi bộ" } as Record<string, string>)[mode] || "Di chuyển";
 }

@@ -173,7 +173,73 @@ def test_prepared_files_cannot_be_modified_after_freezing(tmp_path):
 
 def test_bridge_is_not_a_ridge_and_mountain_attractions_can_have_culture_category():
     bridge = entity(instance="Q12280", description="bridge in Vietnam")
-    assert enrich.reconcile(target(), source(wikidata="Q123"), [bridge])["status"] == "MATCHED"
+    assert enrich.reconcile(target(), source(wikidata="Q123", tourism="attraction"), [bridge])["status"] == "MATCHED"
     mountain = entity(instance="Q46831", description="group of mountains near Da Nang, Vietnam")
-    assert enrich.reconcile(target(), source(wikidata="Q123"), [mountain])["status"] == "MATCHED"
+    assert enrich.reconcile(target(), source(wikidata="Q123", tourism="attraction"), [mountain])["status"] == "MATCHED"
     assert enrich.reconcile(target(category="FOOD"), source(wikidata="Q123"), [mountain])["status"] == "REVIEW_REQUIRED"
+
+
+def test_publication_refuses_changed_non_target_fields_or_missing_national_ids():
+    from pipelines.tripmind_de.enrichment_job import validate_publication_scope
+
+    a = target(description=None, data_quality_score=55)
+    b = target("two", record="node/2", description="Existing description", data_quality_score=60)
+    record = enrich.build_enriched_record(a, source(), enrich.reconcile(a, source(), []), [])
+    updated = {
+        **a,
+        "description": record["raw_payload"]["tripmind_enrichment"]["description"],
+        "data_quality_score": 60,
+    }
+    validate_publication_scope([a, b], [updated, b], [record])
+    with pytest.raises(ValueError, match="scope"):
+        validate_publication_scope([a, b], [updated, {**b, "description": "Unexpected edit"}], [record])
+    with pytest.raises(ValueError, match="IDs"):
+        validate_publication_scope([a, b], [updated], [record])
+    with pytest.raises(ValueError, match="scope"):
+        validate_publication_scope([a, b], [{**updated, "estimated_ticket_price_vnd": 0}, b], [record])
+
+
+def test_museum_never_matches_a_temple_complex_even_with_explicit_identity():
+    temple = entity(instance="Q44539", description="Buddhist temple complex in Da Nang")
+    assert enrich.reconcile(target(), source(wikidata="Q123"), [temple])["status"] == "REVIEW_REQUIRED"
+    unknown = entity(instance="Q999999999", description="place in Vietnam")
+    assert enrich.reconcile(target(), source(wikidata="Q123"), [unknown])["status"] == "REVIEW_REQUIRED"
+
+
+def test_publication_holds_serving_lock_before_reading_baseline_and_unlocks_on_failure(monkeypatch, tmp_path):
+    from pipelines.tripmind_de import enrichment_job
+
+    class Connection:
+        locked = False
+
+        def cursor(self):
+            return self
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def execute(self, sql):
+            if "pg_advisory_unlock(731991)" in sql:
+                self.locked = False
+            if "pg_advisory_lock(731991)" in sql:
+                self.locked = True
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+    connection = Connection()
+
+    def preflight(root):
+        assert connection.locked, "preflight is exposed to a concurrent publisher"
+        raise ValueError("abort without publishing")
+
+    monkeypatch.setattr(enrichment_job, "load_prepared", preflight)
+    with pytest.raises(ValueError, match="abort"):
+        enrichment_job.publish(connection, None, tmp_path)
+    assert not connection.locked

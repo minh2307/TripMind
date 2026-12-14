@@ -8,7 +8,7 @@ from pathlib import Path
 
 import psycopg
 
-from pipelines.tripmind_de.enrichment_job import prepare
+from pipelines.tripmind_de.enrichment_job import prepare, publish
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
@@ -16,7 +16,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(".data/danang-enrichment/pilot"))
     parser.add_argument("--count", type=int, default=200)
-    parser.add_argument("--prepare-only", action="store_true", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--prepare-only", action="store_true")
+    mode.add_argument("--publish", action="store_true", help="Publish the frozen, reviewed preparation")
     args = parser.parse_args()
     settings = get_pipeline_settings()
     with psycopg.connect(settings.database_url) as conn:
@@ -25,7 +27,9 @@ def main():
             if not cur.fetchone()[0]:
                 raise RuntimeError("A province publication is already running")
         conn.commit()
-        result = prepare(conn, settings, args.root, args.count)
+        result = (
+            prepare(conn, settings, args.root, args.count) if args.prepare_only else publish(conn, settings, args.root)
+        )
     print(json.dumps(result, ensure_ascii=False))
 
 
