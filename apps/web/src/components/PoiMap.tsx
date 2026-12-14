@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 
 export interface MapPoint {
@@ -32,30 +32,36 @@ export function PoiMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const [mapFailed, setMapFailed] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: "© OpenStreetMap contributors",
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: {
+          version: 8,
+          sources: {
+            osm: {
+              type: "raster",
+              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              attribution: "© OpenStreetMap contributors",
+            },
           },
+          layers: [{ id: "osm-tiles", type: "raster", source: "osm" }],
         },
-        layers: [{ id: "osm-tiles", type: "raster", source: "osm" }],
-      },
-      center: [108.2022, 16.0544],
-      zoom: 5.5,
-    });
-
-    map.addControl(new maplibregl.NavigationControl(), "top-right");
-    mapRef.current = map;
+        center: [108.2022, 16.0544],
+        zoom: 5.5,
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      mapRef.current = map;
+    } catch {
+      setMapFailed(true);
+      return;
+    }
 
     return () => {
       markersRef.current.forEach((m) => m.remove());
@@ -143,6 +149,19 @@ export function PoiMap({
       map.fitBounds(bounds, { padding: 56, maxZoom: 13, duration: 500 });
     }
   }, [points, selectedId, onSelect, showRouteLine]);
+
+  if (mapFailed) {
+    return (
+      <div
+        className={
+          className ??
+          `w-full overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low ${heightClass} flex items-center justify-center p-6 text-center text-body-sm text-on-surface-variant`
+        }
+      >
+        Trình duyệt chưa hỗ trợ hiển thị bản đồ WebGL. Bạn vẫn có thể xem và chỉnh sửa đầy đủ các điểm dừng bên cạnh.
+      </div>
+    );
+  }
 
   return (
     <div
