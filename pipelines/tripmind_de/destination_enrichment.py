@@ -350,3 +350,54 @@ def validated_enrichment_description(payload, source_name, source_record_id, des
     if not isinstance(description, str) or not 20 <= len(description.strip()) <= 1500:
         raise ValueError("Enrichment description is missing or too long")
     return description.strip()
+
+
+def build_reviewed_records(targets, sources, reviews, previous_report):
+    """Apply curated factual summaries without treating supporting links as source mappings."""
+    pending = {r["destination_id"] for r in previous_report if r["comparison"]["status"] != "MATCHED"}
+    by_review = {r["destination_id"]: r for r in reviews}
+    if len(by_review) != len(reviews) or set(by_review) != pending:
+        raise ValueError("Reviewed follow-up requires exact pending destination coverage")
+    by_source = {(r["source_name"], r["source_record_id"]): r for r in sources}
+    if not pending <= {t["id"] for t in targets}:
+        raise ValueError("Review coverage is outside the frozen targets")
+    records = []
+    for target in targets:
+        source = by_source[(target["primary_source"], target["primary_source_record_id"])]
+        record = {k: source[k] for k in (
+            "source_name", "source_record_id", "province_code", "raw_name", "latitude", "longitude", "source_updated_at"
+        )} | {"raw_payload": copy.deepcopy(source_payload(source))}
+        payload = record["raw_payload"]
+        description = validated_enrichment_description(payload, source["source_name"], source["source_record_id"], target["id"])
+        if description is None or description != target.get("description"):
+            raise ValueError("Current serving description differs from the frozen source profile")
+        review = by_review.get(target["id"])
+        if review:
+            if review.get("name") != target["canonical_name"] or review.get("wikidata_match_accepted"):
+                raise ValueError("Review cannot change destination identity or accept a Wikidata match")
+            text = review.get("description")
+            if text is not None:
+                citations = review.get("sources", [])
+                if (
+                    not isinstance(text, str) or not 20 <= len(text.strip()) <= 1500
+                    or re.search(r"https?://|[<>]", text)
+                    or not review.get("identity_basis") or not review.get("reviewed_at")
+                    or not citations or review.get("decision") not in {
+                        "PLACE_CORROBORATED", "PERSON_LINK_REJECTED_PLACE_CORROBORATED",
+                        "REGIONAL_CONTEXT_ONLY_COORDINATE_CONFLICT_RETAINED",
+                        "PLACE_CORROBORATED_WIKIDATA_COORDINATES_STILL_MISSING",
+                    }
+                    or any(c.get("kind") not in {"OFFICIAL_HERITAGE", "OFFICIAL_TOURISM", "OFFICIAL_BUSINESS", "OFFICIAL_MUSEUM", "NEWS"}
+                           or not re.fullmatch(r"https://[^\s]+", c.get("url", "")) or not c.get("facts") for c in citations)
+                ):
+                    raise ValueError("Reviewed description requires identity-supported factual citations")
+                profile = payload["tripmind_enrichment"]
+                profile["description"] = text.strip()
+                profile["field_evidence"]["description"] = {
+                    "decision": "CURATED_FACTUAL_PARAPHRASE", "review": {
+                        k: review[k] for k in ("decision", "identity_basis", "reviewed_at", "sources")
+                    },
+                    "counts_as_ingested_source": False,
+                }
+        records.append(record)
+    return records
