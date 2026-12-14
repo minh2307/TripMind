@@ -109,3 +109,34 @@ test("traveler screens hide technical provenance in cards, planning, answers and
   await expect(page.getByText("Bạn có thể ghé Địa điểm 1.", { exact: true })).toBeVisible();
   await expect(page.getByText(jargon)).toHaveCount(0);
 });
+
+test("enriched descriptions and weekly hours use plain traveler language", async ({ page }) => {
+  await setupExplore(page, 1);
+  await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, {
+    total: 1, items: [{ ...destination(1),
+      description: "Bảo tàng tại Phường Hải Châu, Đà Nẵng.",
+      opening_hours_json: { raw: "Mo-Fr 08:00-17:00; Sa-Su off", timezone: "Asia/Ho_Chi_Minh", rules: [
+        { days: ["Mo", "Tu", "We", "Th", "Fr"], state: "open", intervals: [{ start: "08:00", end: "17:00", ends_next_day: false }] },
+        { days: ["Sa", "Su"], state: "closed", intervals: [] },
+      ] },
+      tripmind_enrichment: { source_name: "WIKIDATA_WIKIPEDIA", comparison: "MATCHED" },
+    }],
+  }));
+  await page.goto("/explore");
+  const card = page.locator("article").first();
+  await expect(card.getByText("Bảo tàng tại Phường Hải Châu, Đà Nẵng.", { exact: true })).toBeVisible();
+  await expect(card.getByText(/Thứ Hai–Thứ Sáu: 08:00–17:00/)).toBeVisible();
+  await expect(card.getByText(/Thứ Bảy–Chủ nhật: Đóng cửa/)).toBeVisible();
+  await expect(card.getByText(/Mo-Fr|Sa-Su|WIKIDATA|OSM_|MATCHED|Bronze|Silver|Gold/)).toHaveCount(0);
+});
+
+test("unsupported opening hours remain unknown instead of showing technical expressions", async ({ page }) => {
+  await setupExplore(page, 1);
+  await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, {
+    total: 1, items: [{ ...destination(1), opening_hours_json: { raw: "sunrise-sunset; PH off" } }],
+  }));
+  await page.goto("/explore");
+  const card = page.locator("article").first();
+  await expect(card.getByText("Giờ mở cửa: Chưa có thông tin", { exact: true })).toBeVisible();
+  await expect(card.getByText(/sunrise|sunset|PH off|Miễn phí/)).toHaveCount(0);
+});

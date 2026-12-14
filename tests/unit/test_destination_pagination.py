@@ -16,9 +16,9 @@ class SearchDatabase:
             id TEXT, canonical_name TEXT, category TEXT, location TEXT, province_code TEXT,
             administrative_unit_id TEXT, opening_hours_json TEXT, estimated_ticket_price_vnd INTEGER,
             verification_status TEXT, data_quality_score INTEGER, primary_source TEXT,
-            is_stale BOOLEAN, updated_at TEXT, serving_active BOOLEAN)""")
+            is_stale BOOLEAN, updated_at TEXT, serving_active BOOLEAN, description TEXT)""")
         self.connection.executemany("""INSERT INTO destinations VALUES (?, 'Same cafe', 'FOOD', '', '48',
-            NULL, NULL, NULL, 'UNVERIFIED', 55, 'OSM', FALSE, '2026-12-14', TRUE)""", [(value,) for value in identifiers])
+            NULL, NULL, NULL, 'UNVERIFIED', 55, 'OSM', FALSE, '2026-12-14', TRUE, 'Quán cà phê tại Đà Nẵng.')""", [(value,) for value in identifiers])
 
     def execute(self, sql, params):
         # Translate only PostgreSQL parameter/cast syntax; SQLite executes the real ordering.
@@ -43,6 +43,7 @@ def test_destination_pages_are_stable_across_physical_row_order():
             response = search_destinations(request, q=None, admin_unit=None, category=None,
                 min_dq_score=None, page=page, page_size=5, _caller=None)
             assert response["total"] == 20
+            assert all(row.get("description") == "Quán cà phê tại Đà Nẵng." for row in response["items"])
             pages.append([row["destination_id"] for row in response["items"]])
         assert {identifier for batch in pages for identifier in batch} == set(identifiers)
         results.append(pages)

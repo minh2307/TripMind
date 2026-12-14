@@ -154,6 +154,14 @@ def prepare(conn, settings, root, count=200):
         )
     files = {
         "baseline.json": baseline,
+        "source-state.json": [
+            {
+                "source_name": r["source_name"],
+                "source_record_id": r["source_record_id"],
+                "payload_checksum": r["payload_checksum"],
+            }
+            for r in rows
+        ],
         "targets.json": selected,
         "records.json": records,
         "report.json": report,
@@ -176,3 +184,156 @@ def prepare(conn, settings, root, count=200):
     }
     save_json(root / "manifest.json", manifest)
     return manifest
+
+
+def validate_publication_scope(before, after, records):
+    previous = {r["id"]: r for r in before}
+    observed = {r["id"]: r for r in after}
+    if len(previous) != len(before) or len(observed) != len(after) or set(previous) != set(observed):
+        raise ValueError("Publication must preserve all existing national IDs")
+    descriptions = {
+        r["raw_payload"]["tripmind_enrichment"]["destination_id"]: r["raw_payload"]["tripmind_enrichment"][
+            "description"
+        ]
+        for r in records
+    }
+    for identifier, old in previous.items():
+        expected = dict(old)
+        if identifier in descriptions:
+            expected["description"] = descriptions[identifier]
+            expected["data_quality_score"] = min(
+                100, old["data_quality_score"] + (5 if not old.get("description") else 0)
+            )
+        if expected != observed[identifier]:
+            raise ValueError(f"Publication changed fields outside the frozen enrichment scope: {identifier}")
+
+
+def _record_checksum(record):
+    return compute_payload_checksum(
+        {
+            key: record[key]
+            for key in (
+                "source_name",
+                "source_record_id",
+                "province_code",
+                "raw_name",
+                "latitude",
+                "longitude",
+                "raw_payload",
+            )
+        }
+    )
+
+
+def publish(conn, settings, root):
+    # Same key as serving sync; keep baseline checks and its transaction serialized.
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_lock(731991)")
+    conn.commit()
+    try:
+        return _publish_locked(conn, settings, root)
+    finally:
+        conn.rollback()
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_unlock(731991)")
+        conn.commit()
+
+
+def _publish_locked(conn, settings, root):
+    from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
+    from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
+    from pipelines.tripmind_de.gold_serving_sync import sync_gold_to_postgis
+    from pipelines.tripmind_de.silver_transform_dq import run_silver_transform_and_dq
+
+    root = Path(root)
+    manifest = load_prepared(root)
+    before = json.loads((root / "baseline.json").read_text())
+    records = json.loads((root / "records.json").read_text())
+    if len(records) != manifest["count"] or len({r["source_record_id"] for r in records}) != manifest["count"]:
+        raise ValueError("Prepared batch count or identities changed")
+    enforce_tos_gate(conn, OSM)
+    enforce_tos_gate(conn, WIKI)
+    catalog = get_iceberg_catalog(settings)
+    frozen = {
+        (r["source_name"], r["source_record_id"]): r["payload_checksum"]
+        for r in json.loads((root / "source-state.json").read_text())
+    }
+    current = {
+        (r["source_name"], r["source_record_id"]): r["payload_checksum"]
+        for r in newest_source_rows(read_table_rows(catalog, "bronze.raw_poi_events"))
+    }
+    planned = {(r["source_name"], r["source_record_id"]): _record_checksum(r) for r in records}
+    if set(frozen) != set(current) or any(
+        value not in {frozen[key], planned.get(key)} for key, value in current.items()
+    ):
+        raise ValueError("Bronze source state changed outside the frozen enrichment batch")
+    current_serving = serving_baseline(conn)
+    if current_serving != before:
+        # A crash after the serving transaction can safely retry its cache/RAG effects.
+        if not (root / "release.json").exists():
+            raise ValueError("Serving baseline changed since enrichment preparation")
+        validate_publication_scope(before, current_serving, records)
+    if (root / "result.json").exists():
+        validate_publication_scope(before, current_serving, records)
+        return json.loads((root / "result.json").read_text())
+    if not (root / "bronze.json").exists():
+        save_json(root / "bronze.json", ingest_bronze_batch(conn, settings, OSM, records, "48", replay=True))
+    if not (root / "silver.json").exists():
+        save_json(root / "silver.json", run_silver_transform_and_dq(conn, settings))
+    silver = json.loads((root / "silver.json").read_text())
+    if silver["quarantined_count"]:
+        raise ValueError("Current Silver quarantine is not empty")
+    incoming = read_table_rows(
+        catalog, "silver.destinations", snapshot_id=silver["silver_snapshots"]["silver.destinations"]
+    )
+    baseline_by_id = {r["id"]: r for r in before}
+    projected = []
+    for row in incoming:
+        old = baseline_by_id.get(row["destination_id"])
+        if old is None:
+            raise ValueError("Publication must preserve all existing national IDs")
+        projected_row = {
+            key: row.get({"id": "destination_id", "administrative_unit_id": "admin_unit_id"}.get(key, key))
+            for key in old
+        }
+        projected_row["opening_hours_json"] = (
+            json.loads(row["opening_hours_json"]) if row.get("opening_hours_json") else None
+        )
+        projected_row["locality"] = old["locality"]
+        projected_row["is_stale"] = row["verification_status"] == "STALE"
+        projected.append(projected_row)
+    validate_publication_scope(before, projected, records)
+    if not (root / "release.json").exists():
+        release = run_dbt_gold_marts(
+            conn,
+            settings,
+            dbt_bin=str(settings.repo_root / ".venv/bin/dbt"),
+            source_snapshots=silver["source_snapshots"],
+            silver_snapshots=silver["silver_snapshots"],
+            dq_evidence=silver["dq_evidence"],
+            schema_evidence=silver["schema_evidence"],
+        )
+        save_json(root / "release.json", release)
+    release = json.loads((root / "release.json").read_text())
+    serving = sync_gold_to_postgis(conn, settings, release_id=release["release_id"])
+    save_json(root / "serving.json", serving)
+    if serving["status"] != "SUCCESS":
+        raise ValueError("Serving cache/RAG synchronization requires retry")
+    after = serving_baseline(conn)
+    validate_publication_scope(before, after, records)
+    target_ids = {r["raw_payload"]["tripmind_enrichment"]["destination_id"] for r in records}
+    target_rows = [r for r in after if r["id"] in target_ids]
+    result = {
+        "status": "SUCCESS",
+        "release_id": release["release_id"],
+        "target_count": len(target_rows),
+        "national_destinations": len(after),
+        "non_target_business_fields_unchanged": True,
+        "with_description": sum(bool(r["description"]) for r in target_rows),
+        "with_hours": sum(bool(r["opening_hours_json"]) for r in target_rows),
+        "with_ticket_price": sum(r["estimated_ticket_price_vnd"] is not None for r in target_rows),
+        "comparison_counts": manifest["comparison_counts"],
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    save_json(root / "result.json", result)
+    return result

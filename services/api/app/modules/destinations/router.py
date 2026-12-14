@@ -149,6 +149,7 @@ def search_destinations(
             ST_X(d.location::geometry) AS longitude,
             d.province_code,
             d.administrative_unit_id::text AS administrative_unit_id,
+            d.description,
             d.opening_hours_json,
             d.estimated_ticket_price_vnd,
             d.verification_status,

@@ -134,7 +134,7 @@ def place_kind(source):
     return "điểm tham quan"
 
 
-def _compatible(entity, category):
+def _compatible(entity, category, source):
     instances = {v.get("id") for v in entity_values(entity, "P31") if isinstance(v, dict)}
     desc = normalize_vi_text(" ".join(v.get("value", "") for v in entity.get("descriptions", {}).values()))
     if instances & {"Q5", "Q515", "Q532", "Q3957", "Q27686", "Q486972", "Q4167410", "Q107390", "Q7930989"}:
@@ -146,13 +146,52 @@ def _compatible(entity, category):
         "BEACH": ("beach", "bai bien", "bai tam"),
         "FOOD": ("restaurant", "cafe", "coffee", "nha hang", "quan an", "quan ca phe"),
     }
+    details = {
+        "MUSEUM": ("museum", "bao tang"),
+        "GALLERY": ("gallery", "trung bay"),
+        "BRIDGE": ("bridge", "cay cau"),
+        "TEMPLE": ("temple", "pagoda", "chua", "sanctuary"),
+        "MONUMENT": ("statue", "monument", "memorial", "tuong", "di tich", "heritage", "ruins", "citadel"),
+        "PARK": ("theme park", "amusement park", "zoo", "aquarium"),
+    }
     recognized = next(
-        (key for key, tokens in kinds.items() if any(re.search(r"\b" + re.escape(t) + r"s?\b", desc) for t in tokens)),
+        (
+            key
+            for key, tokens in (details | kinds).items()
+            if any(re.search(r"\b" + re.escape(t) + r"s?\b", desc) for t in tokens)
+        ),
         None,
     )
-    if recognized and recognized != category and not (category == "CULTURE" and recognized in {"MOUNTAIN", "BEACH"}):
+    class_kinds = {
+        "Q33506": "MUSEUM",
+        "Q12280": "BRIDGE",
+        "Q1068842": "BRIDGE",
+        "Q1825472": "BRIDGE",
+        "Q8502": "MOUNTAIN",
+        "Q46831": "MOUNTAIN",
+        "Q40080": "BEACH",
+        "Q1779653": "MONUMENT",
+    }
+    recognized = recognized or next((class_kinds[q] for q in sorted(instances) if q in class_kinds), None)
+    if recognized is None:
         return False
-    return category not in kinds or recognized == category
+    expected_kind = {
+        "bảo tàng": {"MUSEUM"},
+        "phòng trưng bày": {"MUSEUM", "GALLERY"},
+        "di tích": {"MONUMENT"},
+        "công trình tưởng niệm": {"MONUMENT"},
+        "khu phế tích": {"MONUMENT"},
+        "khu vui chơi": {"PARK"},
+        "vườn thú": {"PARK"},
+        "thủy cung": {"PARK"},
+    }.get(place_kind(source))
+    if expected_kind and recognized not in expected_kind:
+        return False
+    if category in kinds and recognized != category:
+        return False
+    if category in kinds:
+        return recognized == category
+    return recognized != "FOOD"
 
 
 def reconcile(target, source, entities):
@@ -182,7 +221,7 @@ def reconcile(target, source, entities):
         labels += [v.get("value", "") for values in entity.get("aliases", {}).values() for v in values]
         similarity = max((name_similarity(a, b) for a in names if a for b in labels if b), default=0)
         explicit_match = qid == explicit
-        if not _compatible(entity, target["category"]):
+        if not _compatible(entity, target["category"], source):
             if explicit_match or (distance <= 150 and similarity >= 0.92):
                 review.append({"entity_id": qid, "reason": "PLACE_TYPE_MISMATCH"})
             continue
@@ -289,7 +328,7 @@ def build_enriched_record(target, source, comparison, entities):
     } | {"raw_payload": payload}
 
 
-def validated_enrichment_description(payload, source_name, source_record_id, destination_id):
+def validated_enrichment_description(payload, source_name, source_record_id, destination_id, *, approved_sources=None):
     profile = payload.get("tripmind_enrichment")
     if profile is None:
         return None
@@ -305,6 +344,8 @@ def validated_enrichment_description(payload, source_name, source_record_id, des
     original = {k: v for k, v in payload.items() if k != "tripmind_enrichment"}
     if compute_payload_checksum(original) != profile.get("source_payload_checksum"):
         raise ValueError("Enrichment source checksum changed")
+    if profile.get("wikidata_entity") and approved_sources is not None and WIKI not in approved_sources:
+        return None
     description = profile.get("description")
     if not isinstance(description, str) or not 20 <= len(description.strip()) <= 1500:
         raise ValueError("Enrichment description is missing or too long")
