@@ -1,4 +1,4 @@
-contract_version: "1.0.0"
+contract_version: "1.1.0"
 id: "contract.silver.destination"
 domain: "tourism_poi"
 owner: "data-engineering@tripmind.vn"
@@ -46,6 +46,10 @@ schema:
       type: "string"
       nullable: true
       description: "Must be NULL if unverified; never fabricated"
+    - name: "description"
+      type: "string"
+      nullable: true
+      description: "Description from current source versions; historical values remain in Bronze"
     - name: "estimated_ticket_price_vnd"
       type: "bigint"
       nullable: true
@@ -59,6 +63,9 @@ schema:
       nullable: false
       range: [0, 100]
     - name: "primary_source"
+      type: "string"
+      nullable: false
+    - name: "primary_source_record_id"
       type: "string"
       nullable: false
     - name: "pipeline_run_id"

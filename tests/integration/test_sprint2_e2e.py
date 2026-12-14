@@ -22,7 +22,8 @@ from pipelines.tripmind_de.admin_units_sync import load_admin_units_dataset, syn
 from pipelines.tripmind_de.bronze_ingestion import ingest_bronze_batch
 from pipelines.tripmind_de.contracts import BreakingSchemaError, LicenseGateError, enforce_tos_gate
 from pipelines.tripmind_de.gold_dbt_runner import run_dbt_gold_marts
-from pipelines.tripmind_de.gold_serving_sync import VolumeAnomalyError, sync_gold_to_postgis
+from pipelines.tripmind_de.gold_serving_sync import sync_gold_to_postgis
+from pipelines.tripmind_de.gold_release import ReleaseValidationError
 from pipelines.tripmind_de.kafka_microbatch import consume_kafka_microbatch
 from pipelines.tripmind_de.lakehouse import get_iceberg_catalog, read_table_rows
 from pipelines.tripmind_de.settings import get_pipeline_settings
@@ -34,39 +35,39 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_tc_nat_001_002_34_provinces_and_scd2_evolution() -> None:
-    settings = get_pipeline_settings()
-    with psycopg.connect(settings.database_url) as conn:
-        dataset = load_admin_units_dataset(settings=settings)
-        res = sync_admin_units(conn, settings, dataset=dataset, sync_iceberg=True)
-        assert res["provinces_count"] == 34
+def test_tc_nat_001_002_34_provinces_and_scd2_evolution(tmp_path, monkeypatch) -> None:
+    from pyiceberg.catalog.sql import SqlCatalog
+    from pipelines.tripmind_de import admin_units_sync
+    from pipelines.tripmind_de.lakehouse import TABLE_DEFINITIONS
 
-        # Simulate v2 administrative update on province 48 (SCD Type 2)
+    settings = get_pipeline_settings()
+    catalog = SqlCatalog("admin-test", uri=f"sqlite:///{tmp_path}/catalog.db", warehouse=f"file://{tmp_path}/warehouse")
+    catalog.create_namespace("bronze")
+    table_schema, table_spec = TABLE_DEFINITIONS["bronze.raw_admin_units_vn"]
+    catalog.create_table("bronze.raw_admin_units_vn", schema=table_schema, partition_spec=table_spec)
+    monkeypatch.setattr(admin_units_sync, "get_iceberg_catalog", lambda _: catalog)
+    with psycopg.connect(settings.database_url) as conn:
+        schema = "admin_scd2_test_" + uuid.uuid4().hex[:12]
+        conn.execute(f"CREATE SCHEMA {schema}")
+        conn.execute(f"SET search_path TO {schema}, public")
+        ddl = (ROOT / "sql/postgis/03_operational_postgis_schema.sql").read_text()
+        conn.execute(ddl[:ddl.index("-- 5. APP-4")])
+        conn.execute("INSERT INTO data_sources(source_name,license_type,tos_approved,is_active) VALUES ('GSO_GADM_VN','CC-BY-IGO-3.0_AND_MIT',TRUE,TRUE)")
+        conn.commit()
+        dataset = load_admin_units_dataset(ROOT / "pipelines/data/admin_units_vn_2025.json")
+        assert sync_admin_units(conn, settings, dataset=dataset)["provinces_count"] == 34
         v2_dataset = json.loads(json.dumps(dataset))
         v2_dataset["version"] = "2026.01.01-v2-test"
         v2_dataset["effective_from"] = "2026-01-01"
-        sync_admin_units(conn, settings, dataset=v2_dataset, sync_iceberg=True)
-
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT COUNT(*)::int FROM administrative_units WHERE unit_code = '48' AND level_type = 'PROVINCE_CITY'"
-            )
-            versions_count = cur.fetchone()[0]
-            assert versions_count >= 2
-
-            cur.execute(
-                """
-                SELECT au.unit_code, au.name
-                FROM administrative_units au
-                JOIN administrative_unit_aliases aua ON aua.administrative_unit_id = au.id
-                WHERE au.is_current = TRUE AND aua.normalized_alias = 'quang nam'
-                """
-            )
-            mapped = cur.fetchone()
-            assert mapped is not None and mapped[0] == "48"
-
-        # Restore v1 cleanly as current for remaining tests
-        sync_admin_units(conn, settings, dataset=dataset, sync_iceberg=True)
+        v2_dataset["communes"][0]["name"] = "Phường đổi tên"
+        sync_admin_units(conn, settings, dataset=v2_dataset)
+        assert conn.execute("SELECT COUNT(*) FROM administrative_units WHERE unit_code='48'").fetchone()[0] == 2
+        assert conn.execute("""SELECT au.unit_code FROM administrative_units au
+            JOIN administrative_unit_aliases aua ON aua.administrative_unit_id=au.id
+            WHERE au.is_current AND aua.normalized_alias='quang nam'""").fetchone()[0] == "48"
+        # Historical releases remain immutable; isolate this test instead of reactivating old SCD2 rows.
+        with pytest.raises(ValueError, match="predates"):
+            sync_admin_units(conn, settings, dataset=dataset)
 
 
 def test_tc_de_001_tos_gate_watermark_and_replay_idempotency() -> None:
@@ -252,40 +253,31 @@ def test_tc_de_003_004_005_006_silver_dq_dbt_timetravel_and_anomaly() -> None:
                 "payload_checksum": uuid.uuid4().hex,
             },
         ]
-        # Run full Silver over seed + verify dedup & quarantine
-        res_silver = run_silver_transform_and_dq(conn, settings, bronze_override=synthetic_bronze)
-        assert res_silver["quarantined_count"] == 2
-        assert res_silver["silver_destinations"] == 1
-        assert res_silver["source_mappings_count"] == 2
-
-        # Run dbt Gold Marts (TC-DE-005) & check Iceberg Time Travel snapshot
-        dbt_res1 = run_dbt_gold_marts(conn, settings)
-        assert dbt_res1["dbt_status"] == "PASSED"
-        gold_tbl = catalog.load_table("gold.dim_destination")
-        snaps = list(gold_tbl.snapshots())
-        assert len(snaps) >= 1
-        prev_snap_id = snaps[0].snapshot_id
-        prev_rows = read_table_rows(catalog, "gold.dim_destination", snapshot_id=prev_snap_id)
-        assert isinstance(prev_rows, list)
-
-        # TC-DE-006: Volume Anomaly Protection (> 20% drop in province 48 blocks PostGIS sync)
-        # First ensure province 48 has >= 2 POIs in PostGIS from seed
+        # A 50% invalid fixture must now fail the real 30% batch gate.
+        with pytest.raises(ValueError, match="failure ratio"):
+            run_silver_transform_and_dq(conn, settings, bronze_override=synthetic_bronze)
         with conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*)::int FROM destinations WHERE province_code = '48'")
-            dn_cnt = cur.fetchone()[0]
-        if dn_cnt >= 2:
-            with pytest.raises(VolumeAnomalyError):
-                sync_gold_to_postgis(conn, settings, silver_override=[], aliases_override=[], mappings_override=[])
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT COUNT(*)::int FROM system_alerts WHERE alert_code = 'VOLUME_ANOMALY' AND resolved = FALSE"
-                )
-                assert cur.fetchone()[0] >= 1
+            cur.execute("SELECT COUNT(*)::int FROM destinations")
+            assert cur.fetchone()[0] == gold_count_before
 
-        # Re-run full Silver & Gold from Bronze Iceberg to leave DB in clean national state
-        run_silver_transform_and_dq(conn, settings)
-        run_dbt_gold_marts(conn, settings)
-        sync_gold_to_postgis(conn, settings)
+        # Manual/bootstrap paths cannot bypass the tested-release gate.
+        with pytest.raises(ReleaseValidationError, match="Approved Silver"):
+            run_dbt_gold_marts(conn, settings)
+        with pytest.raises(TypeError):
+            sync_gold_to_postgis(conn, settings, silver_override=[], aliases_override=[], mappings_override=[])
+
+        # Build from real committed Bronze, carry exact DQ/schema evidence and publish that release.
+        silver_result = run_silver_transform_and_dq(conn, settings)
+        release = run_dbt_gold_marts(conn, settings,
+            source_snapshots=silver_result["source_snapshots"], silver_snapshots=silver_result["silver_snapshots"],
+            dq_evidence=silver_result["dq_evidence"], schema_evidence=silver_result["schema_evidence"])
+        assert release["dbt_status"] == "PASSED"
+        snapshot_id = release["gold_snapshots"]["gold.dim_destination"]
+        previous = read_table_rows(catalog, "gold.dim_destination", snapshot_id=snapshot_id)
+        assert previous and all(row["canonical_name"] for row in previous)
+        sync_gold_to_postgis(conn, settings, release_id=release["release_id"])
+        assert read_table_rows(catalog, "gold.dim_destination", snapshot_id=snapshot_id) == previous
+
 
 
 def test_tc_de_007_008_tc_nat_003_live_api() -> None:

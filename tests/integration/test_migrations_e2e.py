@@ -66,14 +66,14 @@ def test_upgrade_head_current_and_guarded_downgrade_base(migration_db: str) -> N
         [sys.executable, "-m", "alembic", "-c", str(ROOT / "alembic.ini"), "current"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     )
-    assert "0002_live_share_lifetime (head)" in current.stdout
+    assert "0005_pipeline_attempts (head)" in current.stdout
     with psycopg.connect(migration_db) as connection:
         connection.execute("INSERT INTO users(display_name) VALUES ('downgrade sentinel')")
     with pytest.raises(CommandError, match="allow_destructive=1"):
         command.downgrade(config(), "base")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT display_name FROM users").fetchone()[0] == "downgrade sentinel"
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0002_live_share_lifetime"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0005_pipeline_attempts"
     command.downgrade(config("allow_destructive=1"), "base")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT to_regclass('public.users')").fetchone()[0] is None
@@ -89,7 +89,7 @@ def test_explicit_adoption_preserves_rows_and_schema(migration_db: str) -> None:
     command.upgrade(config("adopt_existing=1"), "head")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT display_name FROM users").fetchone()[0] == "adoption sentinel"
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0002_live_share_lifetime"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0005_pipeline_attempts"
         assert connection.execute("SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'tripmind_check_%'").fetchone()[0] == 0
 
 

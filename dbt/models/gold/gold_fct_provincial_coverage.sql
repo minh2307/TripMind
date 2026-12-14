@@ -8,7 +8,7 @@ WITH quarantine_by_prov AS (
     GROUP BY 1
 )
 SELECT
-    CAST(strftime(CURRENT_DATE, '%Y%m%d') AS INTEGER) AS date_key,
+    CAST(strftime(CAST('{{ var('processing_date', '1970-01-01') }}' AS DATE), '%Y%m%d') AS INTEGER) AS date_key,
     au.admin_unit_sk AS province_unit_sk,
     au.unit_code AS province_code,
     au.name AS province_name,

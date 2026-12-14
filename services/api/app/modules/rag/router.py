@@ -82,7 +82,7 @@ def query_rag_knowledge(
                    (1 - (c.embedding <=> %s::vector))::float AS similarity
             FROM knowledge_rag_chunks c
             JOIN destinations d ON d.id = c.destination_id
-            WHERE c.province_code = %s
+            WHERE c.province_code = %s AND d.serving_active = TRUE
             ORDER BY c.embedding <=> %s::vector ASC
             LIMIT %s
             """,
@@ -100,6 +100,7 @@ def query_rag_knowledge(
                    (1 - (c.embedding <=> %s::vector))::float AS similarity
             FROM knowledge_rag_chunks c
             JOIN destinations d ON d.id = c.destination_id
+            WHERE d.serving_active = TRUE
             ORDER BY c.embedding <=> %s::vector ASC
             LIMIT %s
             """,

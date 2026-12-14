@@ -49,6 +49,14 @@ def test_parse_preserves_osm_metadata_and_distinguishes_element_types():
     assert records[0]["raw_payload"] == payload()["elements"][0]
 
 
+def test_english_name_is_retained_when_local_name_is_blank():
+    data = payload()
+    data["elements"][0]["tags"] = {"name": "  ", "name:en": "Ganesa"}
+    record = osm.parse_overpass_response(data, "48")[0]
+    assert record["raw_name"] == "Ganesa"
+    assert record["raw_payload"] == data["elements"][0]
+
+
 @pytest.mark.parametrize(
     "response",
     [

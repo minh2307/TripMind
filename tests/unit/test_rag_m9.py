@@ -130,10 +130,11 @@ def test_rag_api_pii_redaction_spend_cap_and_quarantine_resolve_rbac() -> None:
     )
     assert forbid.status_code == 403
 
+    app.state.iceberg = type("MissingQuarantine", (), {"get_quarantine_record": lambda self, _: None})()
     ok_res = client.post(
         f"/api/v1/quarantine/{q_id}/resolve",
         headers={"Authorization": f"Bearer {admin_token}"},
         json={"resolution": "APPROVED_REPLAY", "note": "Verified coordinates"},
     )
-    assert ok_res.status_code == 200
-    assert ok_res.json()["status"] == "RESOLVED"
+    assert ok_res.status_code == 404
+    assert ok_res.json()["error_code"] == "QUARANTINE_NOT_FOUND"

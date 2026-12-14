@@ -5,11 +5,18 @@ owner: "data-engineering@tripmind.vn"
 status: "active"
 source:
   name: "WIKIDATA_WIKIPEDIA"
-  license_type: "CC0_AND_CC_BY_SA"
+  license_type: "CC0-1.0"
   tos_approved: true
-  rate_limit_rpm: 60
+  rate_limit_rpm: 240
   ingestion_mode: "incremental_watermark"
   watermark_column: "modified_at"
+  terms_url: "https://www.wikidata.org/wiki/Wikidata:Data_access"
+  scope: "Structured Wikidata entities only; no Wikipedia article text"
+  request_policy:
+    max_ids: 50
+    timeout_seconds: 60
+    user_agent: "WIKIDATA_USER_AGENT requires app/version/contact"
+    snapshot_timestamp: true
 storage:
   layer: "bronze"
   format: "iceberg"

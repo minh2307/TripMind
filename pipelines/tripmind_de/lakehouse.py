@@ -63,6 +63,7 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(8, "legacy_aliases", ListType(9, StringType(), element_required=False), required=False),
             NestedField(10, "version", StringType(), required=True),
             NestedField(11, "collected_at", TimestampType(), required=True),
+            NestedField(12, "dataset_checksum", StringType(), required=False),
         ),
         PartitionSpec(
             PartitionField(10, 1000, IdentityTransform(), "version"),
@@ -116,6 +117,21 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
         ),
         PartitionSpec(PartitionField(2, 1000, DayTransform(), "event_day")),
     ),
+    "bronze.stream_pipeline_triggers": (
+        Schema(
+            NestedField(1, "event_id", StringType(), required=True),
+            NestedField(2, "event_time", TimestampType(), required=True),
+            NestedField(3, "schema_version", StringType(), required=True),
+            NestedField(4, "source_name", StringType(), required=True),
+            NestedField(5, "province_code", StringType(), required=False),
+            NestedField(6, "trigger_reason", StringType(), required=True),
+            NestedField(7, "ingested_at", TimestampType(), required=True),
+            NestedField(8, "source_snapshot_id", LongType(), required=False),
+            NestedField(9, "start_date", StringType(), required=False),
+            NestedField(10, "end_date", StringType(), required=False),
+        ),
+        PartitionSpec(PartitionField(2, 1000, DayTransform(), "event_day")),
+    ),
     "silver.destinations": (
         Schema(
             NestedField(1, "destination_id", StringType(), required=True),
@@ -134,6 +150,7 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(14, "primary_source_record_id", StringType(), required=True),
             NestedField(15, "pipeline_run_id", StringType(), required=True),
             NestedField(16, "updated_at", TimestampType(), required=True),
+            NestedField(17, "description", StringType(), required=False),
         ),
         PartitionSpec(PartitionField(7, 1000, IdentityTransform(), "province_code")),
     ),
@@ -158,6 +175,8 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(6, "bronze_object_uri", StringType(), required=True),
             NestedField(7, "collected_at", TimestampType(), required=True),
             NestedField(8, "pipeline_run_id", StringType(), required=True),
+            NestedField(9, "ingestion_id", StringType(), required=False),
+            NestedField(10, "payload_checksum", StringType(), required=False),
         ),
         PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "source_name")),
     ),
@@ -189,20 +208,55 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(7, "verification_status", StringType(), required=True),
             NestedField(8, "is_stale", BooleanType(), required=True),
             NestedField(9, "updated_at", TimestampType(), required=True),
+            NestedField(10, "normalized_name", StringType(), required=False),
+            NestedField(11, "latitude", DoubleType(), required=False),
+            NestedField(12, "longitude", DoubleType(), required=False),
+            NestedField(13, "admin_unit_sk", StringType(), required=False),
+            NestedField(14, "opening_hours_json", StringType(), required=False),
+            NestedField(15, "estimated_ticket_price_vnd", LongType(), required=False),
+            NestedField(16, "primary_source", StringType(), required=False),
+            NestedField(17, "description", StringType(), required=False),
         ),
         PartitionSpec(PartitionField(5, 1000, IdentityTransform(), "province_code")),
     ),
-    "gold.fct_provincial_coverage": (
+    "gold.dim_administrative_unit": (
+        Schema(
+            NestedField(1, "admin_unit_sk", StringType(), required=True),
+            NestedField(2, "admin_unit_id", StringType(), required=True),
+            NestedField(3, "unit_code", StringType(), required=True),
+            NestedField(4, "name", StringType(), required=True),
+            NestedField(5, "normalized_name", StringType(), required=True),
+            NestedField(6, "level_type", StringType(), required=True),
+            NestedField(7, "sub_type", StringType(), required=True),
+            NestedField(8, "parent_code", StringType(), required=False),
+            NestedField(9, "version", StringType(), required=True),
+            NestedField(10, "legal_reference", StringType(), required=False),
+            NestedField(11, "effective_from", DateType(), required=True),
+            NestedField(12, "effective_to", DateType(), required=False),
+            NestedField(13, "is_current", BooleanType(), required=True),
+        ),
+        PartitionSpec(),
+    ),
+    "gold.dim_data_source": (
+        Schema(
+            NestedField(1, "source_sk", StringType(), required=True),
+            NestedField(2, "source_name", StringType(), required=True),
+            NestedField(3, "license_type", StringType(), required=True),
+            NestedField(4, "tos_approved", BooleanType(), required=True),
+            NestedField(5, "is_active", BooleanType(), required=True),
+        ),
+        PartitionSpec(),
+    ),
+    "gold.dim_date": (
         Schema(
             NestedField(1, "date_key", IntegerType(), required=True),
-            NestedField(2, "province_unit_sk", StringType(), required=True),
-            NestedField(3, "province_code", StringType(), required=True),
-            NestedField(4, "province_name", StringType(), required=True),
-            NestedField(5, "total_pois", IntegerType(), required=True),
-            NestedField(6, "avg_dq_score", DoubleType(), required=True),
-            NestedField(7, "quarantine_count", IntegerType(), required=True),
+            NestedField(2, "full_date", DateType(), required=True),
+            NestedField(3, "year", IntegerType(), required=True),
+            NestedField(4, "quarter", IntegerType(), required=True),
+            NestedField(5, "month", IntegerType(), required=True),
+            NestedField(6, "day_of_week", IntegerType(), required=True),
         ),
-        PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "province_code")),
+        PartitionSpec(),
     ),
     "gold.dim_affiliate_partner": (
         Schema(
@@ -216,10 +270,61 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
         ),
         PartitionSpec(PartitionField(4, 1000, IdentityTransform(), "service_group")),
     ),
+    "gold.fct_provincial_coverage": (
+        Schema(
+            NestedField(1, "date_key", IntegerType(), required=True),
+            NestedField(2, "province_unit_sk", StringType(), required=True),
+            NestedField(3, "province_code", StringType(), required=True),
+            NestedField(4, "province_name", StringType(), required=True),
+            NestedField(5, "total_pois", IntegerType(), required=True),
+            NestedField(6, "avg_dq_score", DoubleType(), required=True),
+            NestedField(7, "quarantine_count", IntegerType(), required=True),
+            NestedField(8, "pct_has_hours", DoubleType(), required=True),
+            NestedField(9, "pct_has_price", DoubleType(), required=True),
+            NestedField(10, "pct_stale", DoubleType(), required=True),
+        ),
+        PartitionSpec(PartitionField(3, 1000, IdentityTransform(), "province_code")),
+    ),
+    "gold.fct_poi_snapshot_daily": (
+        Schema(
+            NestedField(1, "date_key", IntegerType(), required=True),
+            NestedField(2, "destination_sk", StringType(), required=True),
+            NestedField(3, "admin_unit_sk", StringType(), required=True),
+            NestedField(4, "source_sk", StringType(), required=True),
+            NestedField(5, "dq_score", IntegerType(), required=True),
+            NestedField(6, "has_opening_hours", BooleanType(), required=True),
+            NestedField(7, "has_ticket_price", BooleanType(), required=True),
+            NestedField(8, "is_stale", BooleanType(), required=True),
+        ),
+        PartitionSpec(PartitionField(1, 1000, IdentityTransform(), "date_key")),
+    ),
+    "gold.fct_data_quality_run": (
+        Schema(
+            NestedField(1, "run_id", StringType(), required=True),
+            NestedField(2, "date_key", IntegerType(), required=True),
+            NestedField(3, "layer", StringType(), required=True),
+            NestedField(4, "records_in", IntegerType(), required=True),
+            NestedField(5, "records_passed", IntegerType(), required=True),
+            NestedField(6, "records_quarantined", IntegerType(), required=True),
+            NestedField(7, "schema_drift_detected", BooleanType(), required=True),
+            NestedField(8, "executed_at", TimestampType(), required=True),
+        ),
+        PartitionSpec(PartitionField(2, 1000, IdentityTransform(), "date_key")),
+    ),
+    "gold.fct_search_demand_daily": (
+        Schema(
+            NestedField(1, "date_key", IntegerType(), required=True),
+            NestedField(2, "admin_unit_sk", StringType(), required=False),
+            NestedField(3, "category", StringType(), required=True),
+            NestedField(4, "search_count", IntegerType(), required=True),
+            NestedField(5, "zero_result_count", IntegerType(), required=True),
+        ),
+        PartitionSpec(PartitionField(1, 1000, IdentityTransform(), "date_key")),
+    ),
     "gold.fct_affiliate_attribution_daily": (
         Schema(
             NestedField(1, "date_key", IntegerType(), required=True),
-            NestedField(2, "admin_unit_sk", StringType(), required=True),
+            NestedField(2, "admin_unit_sk", StringType(), required=False),
             NestedField(3, "partner_sk", StringType(), required=True),
             NestedField(4, "service_group", StringType(), required=True),
             NestedField(5, "attribution_type", StringType(), required=True),
@@ -231,6 +336,17 @@ TABLE_DEFINITIONS: dict[str, tuple[Schema, PartitionSpec]] = {
             NestedField(11, "platform_share_vnd", LongType(), required=True),
         ),
         PartitionSpec(PartitionField(1, 1000, IdentityTransform(), "date_key")),
+    ),
+    "gold.release_manifests": (
+        Schema(
+            NestedField(1, "release_id", StringType(), required=True),
+            NestedField(2, "run_id", StringType(), required=True),
+            NestedField(3, "processing_date", DateType(), required=True),
+            NestedField(4, "status", StringType(), required=True),
+            NestedField(5, "manifest_json", StringType(), required=True),
+            NestedField(6, "created_at", TimestampType(), required=True),
+        ),
+        PartitionSpec(),
     ),
 }
 
@@ -281,7 +397,24 @@ def ensure_lakehouse_tables(settings: PipelineSettings) -> list[str]:
             catalog.create_table(identifier=table_id, schema=schema, partition_spec=spec)
             created.append(table_id)
         except TableAlreadyExistsError:
+            table = catalog.load_table(table_id)
+            additions = [
+                field for field in schema.fields if field.name not in {existing.name for existing in table.schema().fields}]
+            optional = [field for field in schema.fields if not field.required and
+                        field.name in {existing.name for existing in table.schema().fields} and
+                        table.schema().find_field(field.name).required]
+            if additions or optional:
+                with table.update_schema() as update:
+                    for field in optional:
+                        update.make_column_optional(field.name)
+                    for field in additions:
+                        # Existing snapshots predate additive fields; make their historical values nullable.
+                        update.add_column(field.name, field.field_type, required=False)
             created.append(table_id)
+        table = catalog.load_table(table_id)
+        if table.current_snapshot() is None:
+            # Empty inputs are real, committed snapshots, never guessed latest/zero sentinel IDs.
+            table.overwrite(pa.Table.from_pylist([], schema=table.schema().as_arrow()))
     return created
 
 
