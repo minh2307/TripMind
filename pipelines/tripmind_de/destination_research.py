@@ -1,0 +1,604 @@
+"""Bounded, resumable public research; only identity-grounded factual templates publish."""
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import json
+import re
+import socket
+import time
+import xml.etree.ElementTree as ET
+from collections import Counter
+from datetime import datetime, timezone
+from difflib import SequenceMatcher
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit
+from urllib.robotparser import RobotFileParser
+
+import httpx
+
+from pipelines.tripmind_de.destination_enrichment import source_payload
+from pipelines.tripmind_de.province_crawl import save_json
+from pipelines.tripmind_de.text_utils import compute_payload_checksum, haversine_meters, normalize_vi_text
+
+POLICY_VERSION = 2
+USER_AGENT = 'TripMindAI-Research/0.1 (public destination fact verification)'
+# Explicit publishers, not a blanket trust in .gov.vn or search-result titles.
+PUBLISHERS = {
+    'danangfantasticity.com': ('danang-government', 'OFFICIAL_TOURISM'),
+    'danang.gov.vn': ('danang-government', 'OFFICIAL_TOURISM'),
+    'hoianheritage.danang.gov.vn': ('danang-government', 'OFFICIAL_HERITAGE'),
+    'hoianheritage.net': ('danang-government', 'OFFICIAL_HERITAGE'),
+    'hoianworldheritage.org.vn': ('danang-government', 'OFFICIAL_HERITAGE'),
+    'baodanang.vn': ('danang-press', 'NEWS'),
+    'baoquangnam.vn': ('danang-press', 'NEWS'),
+    'bvhttdl.gov.vn': ('culture-ministry', 'OFFICIAL_HERITAGE'),
+    'dsvh.gov.vn': ('culture-ministry', 'OFFICIAL_HERITAGE'),
+    'vietnamtourism.gov.vn': ('culture-ministry', 'OFFICIAL_TOURISM'),
+    'vietnam.travel': ('culture-ministry', 'OFFICIAL_TOURISM'),
+    'vnexpress.net': ('vnexpress', 'NEWS'),
+    'tuoitre.vn': ('tuoitre', 'NEWS'),
+    'thanhnien.vn': ('thanhnien', 'NEWS'),
+    'dantri.com.vn': ('dantri', 'NEWS'),
+    'vietnamplus.vn': ('vna', 'NEWS'),
+    'vnanet.vn': ('vna', 'NEWS'),
+}
+EXCLUDED_HOSTS = {'dt.gov.vn', 'facebook.com', 'fb.com', 'instagram.com', 'youtube.com',
+                  'mapcarta.com', 'tripadvisor.com', 'business.site', 'share.google', 'heyzine.com'}
+# Patterns are predicates on subject-scoped text; output is original Vietnamese, never an article excerpt.
+FACTS = [
+    ('WHITE_SAND', {'BEACH'}, r'cat trang|white sand', 'Bãi biển có bờ cát trắng.'),
+    ('CORAL', {'BEACH'}, r'ran san ho|coral reef', 'Khu vực có rạn san hô.'),
+    ('SOURDOUGH', {'FOOD'}, r'sourdough|banh mi men tu nhien', 'Có bánh mì làm bằng men tự nhiên.'),
+    ('WOOD_FIRED_PIZZA', {'FOOD'}, r'wood[ -]fired pizza|pizza nuong (?:bang )?lo cui', 'Có pizza nướng bằng lò củi.'),
+    ('VIETNAMESE_FOOD', {'FOOD'}, r'mon viet nam|vietnamese (?:food|cuisine|dishes)', 'Thực đơn có các món Việt Nam.'),
+    ('JAPANESE_FOOD', {'FOOD'}, r'mon nhat ban|japanese (?:food|cuisine|dishes)', 'Thực đơn có các món Nhật Bản.'),
+    ('FRENCH_FOOD', {'FOOD'}, r'am thuc phap|french cuisine', 'Thực đơn có các món Pháp.'),
+    ('EGG_COFFEE', {'FOOD'}, r'ca phe trung|egg coffee', 'Có phục vụ cà phê trứng.'),
+    ('CRAFT_BEER', {'FOOD'}, r'bia thu cong|craft beer', 'Có phục vụ bia thủ công.'),
+    ('POTTERY', {'CULTURE'}, r'nghe gom|gom thanh ha|pottery (?:craft|village)', 'Không gian giới thiệu nghề làm gốm.'),
+    ('CHAM_BRICK', {'CULTURE'}, r'kien truc cham|cham architecture', 'Công trình mang kiến trúc Chăm.'),
+    ('THREE_D_ART', {'CULTURE', 'ENTERTAINMENT'}, r'tranh 3d|3d (?:art|paintings)', 'Trưng bày tranh 3D tạo hiệu ứng thị giác.'),
+    ('COTU_CULTURE', {'CULTURE'}, r'van hoa co tu|co tu culture', 'Địa điểm gắn với văn hóa Cơ Tu.'),
+]
+
+
+def host(url):
+    return (urlsplit(url).hostname or '').lower().removeprefix('www.')
+
+
+def public_url(url):
+    parsed = urlsplit(url)
+    if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
+            or parsed.port not in (None, 443) or re.search(r'[\s\\]', url)):
+        raise ValueError('Only public HTTPS URLs without credentials are allowed')
+    hostname = parsed.hostname.lower()
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        if '.' not in hostname or hostname.endswith(('.localhost', '.local', '.internal')):
+            raise ValueError('Non-public host') from None
+    else:
+        if not address.is_global:
+            raise ValueError('Non-public IP address')
+    return urlunsplit((parsed.scheme, parsed.netloc.lower(), parsed.path or '/', parsed.query, ''))
+
+
+def publisher(url, source):
+    hostname = host(url)
+    if any(hostname == h or hostname.endswith('.' + h) for h in EXCLUDED_HOSTS):
+        return None
+    if hostname in PUBLISHERS:
+        return PUBLISHERS[hostname]
+    website = source_payload(source).get('tags', {}).get('website', '')
+    if website.startswith('https://') and hostname == host(website):
+        return ('operator:' + hostname, 'OFFICIAL_BUSINESS')
+    return None
+
+
+class _Document(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.title, self.blocks, self.links, self.structured = [], [], [], []
+        self.buffer, self.script = [], []
+        self.block_scope = 0
+
+    def flush(self):
+        text = re.sub(r'\s+', ' ', ''.join(self.buffer)).strip()
+        if text:
+            self.blocks.append((self.block_scope, text[:4000]))
+        self.buffer = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        ignored = bool(self.stack and self.stack[-1][1]) or tag in {
+            'style', 'noscript', 'nav', 'header', 'footer', 'aside', 'form', 'iframe', 'svg'
+        } or bool(re.search(r'related|recommend|sidebar|breadcrumb|cookie|newsletter', attrs.get('class', '') + ' ' + attrs.get('id', ''), re.I))
+        if tag == 'script':
+            ignored = True
+        scope = 2 if tag == 'article' else 1 if tag == 'main' else (self.stack[-1][2] if self.stack else 0)
+        if tag in {'p', 'li', 'div', 'section', 'article', 'main', 'br', 'h1', 'h2', 'h3', 'h4'}:
+            self.flush()
+        self.block_scope = scope
+        if tag == 'a' and not ignored and attrs.get('href'):
+            self.links.append(attrs['href'])
+        if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
+            self.stack.append((tag, ignored, scope, attrs.get('type') == 'application/ld+json'))
+
+    def handle_endtag(self, tag):
+        if tag in {'p', 'li', 'div', 'section', 'article', 'main', 'h1', 'h2', 'h3', 'h4'}:
+            self.flush()
+        if tag == 'script' and self.script:
+            try:
+                self.structured.append(json.loads(''.join(self.script)))
+            except ValueError:
+                pass
+            self.script = []
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                self.stack = self.stack[:index]
+                break
+        self.block_scope = self.stack[-1][2] if self.stack else 0
+
+    def handle_data(self, data):
+        if self.stack and self.stack[-1][0] == 'title':
+            self.title.append(data)
+        elif self.stack and self.stack[-1][0] == 'script' and self.stack[-1][3]:
+            self.script.append(data)
+        elif not self.stack or not self.stack[-1][1]:
+            self.buffer.append(data)
+
+
+def parse_document(html):
+    parser = _Document()
+    parser.feed(html)
+    parser.flush()
+    scope = max((level for level, _ in parser.blocks), default=0)
+    blocks = list(dict.fromkeys(text for level, text in parser.blocks if level == scope))
+    entities = []
+
+    def walk(value):
+        if isinstance(value, dict):
+            if value.get('@type'):
+                entities.append(value)
+            for child in value.values():
+                if isinstance(child, (dict, list)):
+                    walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+    for structured in parser.structured:
+        walk(structured)
+    return {'title': ' '.join(parser.title).strip(), 'blocks': blocks[:400], 'entities': entities[:100],
+            'links': list(dict.fromkeys(parser.links))[:300]}
+
+
+def _contains(text, name):
+    text, name = normalize_vi_text(text), normalize_vi_text(name)
+    return bool(name) and re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', text) is not None
+
+
+def _names(target, source):
+    tags = source_payload(source).get('tags', {})
+    names = [target['canonical_name'], tags.get('name:vi', ''), tags.get('name:en', '')]
+    if target['category'] == 'BEACH':
+        names += [re.sub(r'^bai bien ', 'bien ', normalize_vi_text(n)) for n in names]
+        core = re.sub(r'^(bai bien|bien)\s+', '', normalize_vi_text(target['canonical_name']))
+        if len(core.split()) >= 2:
+            names.append(core + ' beach')
+    return [n for n in names if len(normalize_vi_text(n)) >= 5]
+
+
+def _address(tags):
+    street = re.sub(r'^(duong|d\.)\s+', '', normalize_vi_text(tags.get('addr:street', '')))
+    number = normalize_vi_text(tags.get('addr:housenumber', ''))
+    return number, street
+
+
+def _page_identity(target, source, document, kind):
+    names = _names(target, source)
+    if not any(_contains(document['title'], n) for n in names):
+        return False, False, None
+    blocks = document.get('blocks', [])
+    text = ' '.join(blocks)
+    normalized = normalize_vi_text(text)
+    tags = source_payload(source).get('tags', {})
+    number, street = _address(tags)
+    exact_address = bool(number and street and re.search(
+        r'(?<![\w/])' + re.escape(number) + r'\s*[,–-]?\s*(?:duong\s+)?' + re.escape(street) + r'(?!\w)', normalized))
+    matching_entities = [e for e in document.get('entities', []) if any(_contains(str(e.get('name', '')), n) for n in names)]
+    nearby = False
+    for entity in matching_entities:
+        types = entity.get('@type', [])
+        types = types if isinstance(types, list) else [types]
+        if set(types) & {'Person', 'Hotel', 'City', 'AdministrativeArea'}:
+            return False, False, 'PLACE_TYPE_CONFLICT'
+        geo = entity.get('geo')
+        if isinstance(geo, dict):
+            try:
+                latitude, longitude = float(geo['latitude']), float(geo['longitude'])
+                distance = haversine_meters(target['latitude'], target['longitude'], latitude, longitude)
+                if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+                    raise ValueError('Invalid coordinates')
+            except (KeyError, TypeError, ValueError):
+                return False, False, 'INVALID_COORDINATES'
+            if distance > 500:
+                return False, False, 'COORDINATE_CONFLICT'
+            nearby = nearby or distance <= 150
+        address = entity.get('address')
+        if isinstance(address, dict) and number and street:
+            address_text = normalize_vi_text(str(address.get('streetAddress', '')))
+            if address_text and not (_contains(address_text, street) and re.match(re.escape(number) + r'(?!\w|/)', address_text)):
+                return False, False, 'ADDRESS_CONFLICT'
+    # A stated different house number on the same mapped street is a branch conflict.
+    if number and street:
+        numbers = re.findall(r'(?<![\w/])([0-9]+[a-z]?(?:[/–-][0-9a-z]+)*)\s*[,–-]?\s*(?:duong\s+)?' + re.escape(street) + r'(?!\w)', normalized)
+        if any(n != number for n in numbers):
+            return False, False, 'ADDRESS_OR_MULTIPLE_BRANCH_CONFLICT'
+        # A chain's other address must not lend branch-specific facts to this point.
+        stated_streets = re.findall(r'(?<![\w/])\d+[a-z]?(?:[/–-]\d+)*\s+(?:duong\s+)?((?:[A-ZĐ][\wÀ-ỹ]*\s+){1,4}[A-ZĐ][\wÀ-ỹ]*)', text)
+        if any(not _contains(s, street) for s in stated_streets):
+            return False, False, 'MULTIPLE_BRANCH_ADDRESSES'
+        branch_addresses = re.findall(r'\b(?:tai|dia chi|address|at)\s*:?\s*(\d+[a-z]?(?:[/–-]\d+)*\s+(?:[a-z]+\s+){1,4}[a-z]+)', normalized)
+        if any(not re.match(re.escape(number) + r'(?![\w/])', a) or not _contains(a, street) for a in branch_addresses):
+            return False, False, 'MULTIPLE_BRANCH_ADDRESSES'
+    subject_blocks = [b for b in blocks if any(_contains(b, n) for n in names)]
+    operation_blocks = blocks if kind == 'OFFICIAL_BUSINESS' else subject_blocks
+    if any(re.search(r'dong cua|ngung hoat dong|tam nghi|chuyen dia chi|chuyen den|di doi|closed|relocated|moved to', normalize_vi_text(b)) for b in operation_blocks):
+        return False, False, 'OPERATION_CONFLICT'
+    if target['category'] == 'FOOD':
+        type_ok = bool(re.search(r'\b(restaurant|cafe|coffee|bakery|pizzeria|eatery|nha hang|quan an|ca phe|banh mi|bar)\b', normalize_vi_text(document['title'] + ' ' + ' '.join(subject_blocks))))
+        return type_ok and (exact_address or nearby), kind == 'OFFICIAL_BUSINESS' and (exact_address or nearby), None
+    locality = re.sub(r'^(phuong|xa|thi tran)\s+', '', normalize_vi_text(target['locality']))
+    type_pattern = {
+        'BEACH': r'\b(bien|beach)\b', 'MOUNTAIN': r'\b(nui|dinh|mountain|peak|ridge)\b',
+        'CULTURE': r'\b(bao tang|museum|di tich|tuong|memorial|thap|tower|temple|dinh|nghia trang|gallery|lang|gom|cong vien)\b',
+        'ENTERTAINMENT': r'\b(park|cong vien|khu vui choi|art|tranh)\b',
+    }.get(target['category'], r'(?!)')
+    named_locality = any(_contains(b, locality) for b in subject_blocks)
+    type_ok = bool(re.search(type_pattern, normalize_vi_text(document['title'] + ' ' + ' '.join(subject_blocks))))
+    return type_ok and (exact_address or nearby or named_locality), kind == 'OFFICIAL_BUSINESS' and (exact_address or nearby), None
+
+
+def _supporting_sentence(block, names, pattern, target, source):
+    """Accept a closed predicate grammar; co-occurrence is not semantic grounding."""
+    normalized = normalize_vi_text(block)
+    tags = source_payload(source).get('tags', {})
+    number, street = _address(tags)
+    locations = [target['locality'], re.sub(r'^(Phường|Xã) ', '', target['locality']),
+                 tags.get('addr:city', ''), tags.get('addr:province', '')]
+    if 'Đà Nẵng' in target['description']:
+        locations.append('Đà Nẵng')
+    if number and street:
+        locations.append(number + ' ' + street)
+    alternatives = '|'.join(re.escape(normalize_vi_text(v)) for v in sorted(locations, key=len, reverse=True) if v)
+    location = r'(?:\s*[,–-]?\s*(?:(?:tai|o|thuoc|nam tai|nam o)\s+)?(?:' + alternatives + r')(?!\w)\s*[,–-]?\s*)'
+    predicate = r'(?:la (?:nha hang|quan ca phe|tiem banh)\s+)?(?:co|co phuc vu|phuc vu|so huu|noi bat voi|voi|has|features|serves|offers)\s+(?:(?:cac|nhieu|nhung|bo|dai|bai|bread made with)\s+){0,2}'
+    for sentence in re.split(r'[.!?;\n]+', normalized):
+        sentence = sentence.strip()
+        match = re.search(pattern, sentence)
+        if not match or re.search(r'\b(khong|chua|ngung|tung|truoc day|da tung|not|no|without|formerly|used to|discontinued|stopped)\b', sentence):
+            continue
+        # Unknown trailing clauses can change ownership, time or polarity: leave them for review.
+        suffix = sentence[match.end():].strip()
+        suffix = re.sub(r'^(?:min(?: trai dai)?|trai dai)\b', '', suffix).strip()
+        if suffix and not re.fullmatch(location + r'{1,3}', suffix):
+            continue
+        for name in names:
+            subject = re.search(r'(?<!\w)' + re.escape(normalize_vi_text(name)) + r'(?!\w)', sentence)
+            if not subject or subject.end() > match.start() or sentence[:subject.start()].strip() not in {'', 'tai', 'o'}:
+                continue
+            bridge = sentence[subject.end():match.start()]
+            if re.fullmatch(location + r'{0,3}\s*[,–-]?\s*' + predicate, bridge):
+                return sentence.strip()
+    return None
+
+
+def evaluate(target, source, previous, pages):
+    result = {'destination_id': target['id'], 'name': target['canonical_name'], 'description': None,
+              'decision': 'CANDIDATE_ONLY', 'identity_basis': 'No independently grounded new fact.',
+              'wikidata_match_accepted': False, 'sources': [], 'automation_policy': POLICY_VERSION}
+    if previous.get('decision') == 'IDENTITY_OR_OPERATION_REVIEW':
+        return {**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': previous['identity_basis']}
+    votes, conflicts = {}, []
+    names = _names(target, source)
+    for document in pages:
+        group = publisher(document['url'], source)
+        if document.get('status') != 'OK' or not group:
+            continue
+        group_id, kind = group
+        text = normalize_vi_text(' '.join(document.get('blocks', [])))
+        if re.search(r'so lieu minh hoa|demo(?:nstration)? data|sample data|openstreetmap|map data.*osm', text):
+            continue
+        identity, operator, conflict = _page_identity(target, source, document, kind)
+        if conflict:
+            conflicts.append({'url': document['url'], 'reason': conflict})
+        if re.search(r'\b(?:nguon|source)\s*:|\b(?:trich tu|dan lai|according to|courtesy|reprinted|theo cong|theo bao)\b', text) or any(
+                other in text for other in PUBLISHERS if other != host(document['url'])):
+            continue
+        if not identity:
+            continue
+        for fact, categories, pattern, sentence in FACTS:
+            if target['category'] not in categories or re.search(pattern, normalize_vi_text(target['description'])):
+                continue
+            for block in document.get('blocks', []):
+                sentence_text = _supporting_sentence(block, names, pattern, target, source)
+                if sentence_text is None:
+                    continue
+                votes.setdefault(fact, []).append({'url': document['url'], 'kind': kind, 'publisher': group_id,
+                    'operator_exact_identity': operator, 'facts': [sentence], 'access': 'PAGE_READ',
+                    'retrieved_at': document['retrieved_at'], 'page_checksum': compute_payload_checksum(document),
+                    'subject_text': sentence_text, 'sentence': sentence})
+                break
+    if conflicts:
+        return {**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': 'New source conflicts require human review.', 'conflicts': conflicts}
+    for fact, evidence in votes.items():
+        independent = []
+        for candidate in evidence:
+            if any(candidate['publisher'] == old['publisher'] or SequenceMatcher(None, candidate['subject_text'], old['subject_text']).ratio() >= .82 for old in independent):
+                continue
+            independent.append(candidate)
+        strong = next((e for e in evidence if e['operator_exact_identity']), None)
+        accepted = [strong] if strong else independent[:2] if len(independent) >= 2 else []
+        if accepted:
+            sources = [{k: v for k, v in e.items() if k not in {'subject_text', 'sentence', 'operator_exact_identity'}} for e in accepted]
+            return {**result, 'decision': 'PLACE_CORROBORATED', 'description': target['description'].rstrip() + ' ' + accepted[0]['sentence'],
+                    'identity_basis': 'Exact mapped operator identity.' if strong else 'Matching subject/type/locality and two independent publishers.',
+                    'reviewed_at': max(e['retrieved_at'] for e in accepted), 'sources': sources, 'fact_id': fact}
+    return result
+
+
+def pending_scope(targets, previous_reviews, ledger):
+    targets_by_id = {t['id']: t for t in targets}
+    prior = {r['destination_id']: r for r in previous_reviews}
+    candidates = {r['destination_id']: r for r in ledger}
+    if len(prior) != len(previous_reviews) or len(candidates) != len(ledger):
+        raise ValueError('Duplicate destination identities')
+    pending = {identifier for identifier, row in prior.items() if row.get('description') is None}
+    if not pending <= candidates.keys() or not prior.keys() <= targets_by_id.keys():
+        raise ValueError('Research must cover exactly the previous unresolved identities')
+    if any(identifier not in targets_by_id or row['name'] != targets_by_id[identifier]['canonical_name'] for identifier, row in candidates.items()):
+        raise ValueError('Candidate identity differs from frozen targets')
+    if any(prior[i]['name'] != targets_by_id[i]['canonical_name'] for i in prior):
+        raise ValueError('Previous review identity differs from frozen targets')
+    return [candidates[i] for i in sorted(pending)]
+
+
+class Collector:
+    def __init__(self, root, client, resolve=None, sleep=time.sleep, search_api_key=None):
+        self.root, self.client, self.sleep = Path(root), client, sleep
+        self.resolve = resolve or (lambda hostname: [r[4][0] for r in socket.getaddrinfo(hostname, 443, type=socket.SOCK_STREAM)])
+        self.last_request = 0
+        self.robots = {}
+        self.search_api_key = search_api_key
+
+    def _path(self, kind, value):
+        return self.root / kind / (hashlib.sha256(value.encode()).hexdigest() + '.json')
+
+    def _read(self, path):
+        if not path.exists():
+            return None
+        envelope = json.loads(path.read_text())
+        if compute_payload_checksum(envelope['value']) != envelope['checksum']:
+            raise ValueError('Research cache checksum changed')
+        return envelope['value']
+
+    def _save(self, path, value):
+        save_json(path, {'value': value, 'checksum': compute_payload_checksum(value)})
+        return value
+
+    def _get(self, url, *, robots=False):
+        for _ in range(5):
+            url = public_url(url)
+            addresses = self.resolve(urlsplit(url).hostname)
+            if not addresses or any(not ipaddress.ip_address(a).is_global for a in addresses):
+                raise ValueError('DNS resolved to non-public address')
+            if not robots and not self._allowed(url):
+                raise PermissionError('ROBOTS_DENIED')
+            self.sleep(max(0, 1.0 - (time.monotonic() - self.last_request)))
+            self.last_request = time.monotonic()
+            with self.client.stream('GET', url, follow_redirects=False, headers={'User-Agent': USER_AGENT}, timeout=15) as response:
+                if response.is_redirect:
+                    url = urljoin(url, response.headers['location'])
+                    continue
+                chunks, size = [], 0
+                for chunk in response.iter_bytes():
+                    size += len(chunk)
+                    if size > 2_000_000:
+                        raise ValueError('Page exceeds research size limit')
+                    chunks.append(chunk)
+                return response.status_code, str(response.url), response.headers.get('content-type', ''), b''.join(chunks).decode(response.encoding or 'utf-8', errors='replace')
+        raise ValueError('Too many redirects')
+
+    def _allowed(self, url):
+        origin = urlunsplit(('https', urlsplit(url).netloc, '', '', ''))
+        if origin not in self.robots:
+            path = self._path('robots', origin)
+            value = self._read(path)
+            if value is None:
+                try:
+                    status, _, _, text = self._get(origin + '/robots.txt', robots=True)
+                    value = {'origin': origin, 'status': status, 'text': text, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
+                except (httpx.HTTPError, ValueError, OSError):
+                    value = {'origin': origin, 'status': 0, 'text': ''}
+                self._save(path, value)
+            if value.get('origin') != origin:
+                raise ValueError('Robots cache identity differs from request')
+            parser = RobotFileParser()
+            parser.parse(value['text'].splitlines() if value['status'] == 200 else ['User-agent: *', 'Disallow: /'] if value['status'] not in {404, 410} else [])
+            self.robots[origin] = parser
+        return self.robots[origin].can_fetch(USER_AGENT, url)
+
+    def fetch(self, url):
+        url = public_url(url)
+        path = self._path('pages', url)
+        cached = self._read(path)
+        if cached is not None:
+            if cached.get('requested_url') != url:
+                raise ValueError('Page cache identity differs from request')
+            return cached
+        result = {'url': url, 'requested_url': url, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
+        try:
+            status, final, content_type, text = self._get(url)
+            result.update(url=final, http_status=status)
+            if status != 200 or 'html' not in content_type:
+                result['status'] = 'HTTP_ERROR' if status != 200 else 'UNSUPPORTED_CONTENT'
+            else:
+                result.update(parse_document(text), status='OK')
+        except PermissionError:
+            result['status'] = 'ROBOTS_DENIED'
+        except (httpx.HTTPError, ValueError, OSError) as error:
+            result.update(status='FETCH_FAILED', error_type=type(error).__name__)
+        return self._save(path, result)
+
+    def search(self, query):
+        path = self._path('searches', ('brave:' if self.search_api_key else 'bing:') + query)
+        cached = self._read(path)
+        if cached is not None:
+            if cached.get('query') != query:
+                raise ValueError('Search cache identity differs from request')
+            return cached
+        result = {'query': query, 'retrieved_at': datetime.now(timezone.utc).isoformat(), 'candidates': []}
+        try:
+            if self.search_api_key:
+                # API authentication stays in a header; no redirects or credential-bearing URLs.
+                self.sleep(max(0, 1.0 - (time.monotonic() - self.last_request)))
+                self.last_request = time.monotonic()
+                response = self.client.get('https://api.search.brave.com/res/v1/web/search',
+                    params={'q': query, 'count': 10}, headers={'X-Subscription-Token': self.search_api_key, 'User-Agent': USER_AGENT},
+                    timeout=15, follow_redirects=False)
+                response.raise_for_status()
+                rows = response.json().get('web', {}).get('results', [])
+                result['candidates'] = [{'title': r['title'], 'url': r['url']} for r in rows[:10]]
+                result['status'] = 'OK'
+                return self._save(path, result)
+            status, _, _, text = self._get('https://www.bing.com/search?' + urlencode({'format': 'rss', 'q': query}))
+            if status != 200 or '<!DOCTYPE' in text.upper() or '<!ENTITY' in text.upper():
+                raise ValueError('Search did not return safe RSS')
+            rss = ET.fromstring(text)
+            if rss.tag != 'rss':
+                raise ValueError('Search did not return RSS')
+            result['candidates'] = [{'title': i.findtext('title', ''), 'url': i.findtext('link', '')} for i in rss.findall('./channel/item')[:10]]
+            result['status'] = 'OK'
+        except (httpx.HTTPError, ValueError, OSError, PermissionError, ET.ParseError, KeyError, TypeError) as error:
+            result.update(status='SEARCH_FAILED', error_type=type(error).__name__)
+        return self._save(path, result)
+
+
+def load_research(root, previous_manifest):
+    root = Path(root)
+    manifest = json.loads((root / 'manifest.json').read_text())
+    if (manifest['policy_version'] != POLICY_VERSION
+            or manifest['previous_manifest_checksum'] != compute_payload_checksum(previous_manifest)):
+        raise ValueError('Research belongs to a different previous preparation or policy')
+    for name, checksum in manifest['files'].items():
+        path = root / name
+        if not path.resolve().is_relative_to(root.resolve()) or compute_payload_checksum(json.loads(path.read_text())) != checksum:
+            raise ValueError('Research evidence checksum changed')
+    return manifest
+
+
+def collect_research(previous_root, ledger, root, collector, progress=print, discovery=None):
+    from pipelines.tripmind_de.enrichment_job import load_prepared
+
+    root, previous_root = Path(root), Path(previous_root)
+    previous = load_prepared(previous_root)
+    if not (previous_root / 'result.json').exists():
+        raise ValueError('Previous preparation has not been published')
+    targets = json.loads((previous_root / 'targets.json').read_text())
+    records = json.loads((previous_root / 'records.json').read_text())
+    prior_reviews = json.loads((previous_root / 'reviews.json').read_text())
+    scope = pending_scope(targets, prior_reviews, ledger)
+    discovered = {r['destination_id']: r for r in discovery or []}
+    if discovery is not None and (len(discovered) != len(discovery)
+            or set(discovered) != {r['destination_id'] for r in scope}
+            or any(discovered[r['destination_id']]['name'] != r['name'] for r in scope)):
+        raise ValueError('Connected discovery requires exact unresolved identity coverage')
+    binding = {'policy_version': POLICY_VERSION, 'previous_manifest_checksum': compute_payload_checksum(previous),
+               'ledger_checksum': compute_payload_checksum(ledger), 'target_ids': [r['destination_id'] for r in scope],
+               'discovery_checksum': compute_payload_checksum(discovery)}
+    root.mkdir(parents=True, exist_ok=True)
+    if (root / 'binding.json').exists():
+        if json.loads((root / 'binding.json').read_text()) != binding:
+            raise ValueError('Research cache belongs to different frozen inputs')
+    else:
+        save_json(root / 'binding.json', binding)
+    if (root / 'manifest.json').exists():
+        return load_research(root, previous)
+    by_id = {t['id']: t for t in targets}
+    by_source = {(r['source_name'], r['source_record_id']): r for r in records}
+    prior = {r['destination_id']: r for r in prior_reviews}
+    decisions = []
+    for row in scope:
+        identifier = row['destination_id']
+        target = dict(by_id[identifier])
+        source = by_source[(target['primary_source'], target['primary_source_record_id'])]
+        profile = source_payload(source)['tripmind_enrichment']
+        target['description'] = profile['description']
+        tags = source_payload(source).get('tags', {})
+        address = ' '.join(tags.get(k, '') for k in ('addr:housenumber', 'addr:street', 'addr:city'))
+        query = f'"{target["canonical_name"]}" {address or target["locality"]} Đà Nẵng Quảng Nam'
+        search = {**discovered[identifier], 'status': 'CONNECTED_SEARCH'} if identifier in discovered else collector.search(query[:240])
+        candidates = search['candidates'] + list(row.get('candidates', []))
+        website = tags.get('website', '')
+        if website:
+            candidates.insert(0, {'title': 'Mapped operator website', 'url': website})
+        urls, documents, skipped = [], [], []
+        for candidate in candidates:
+            try:
+                url = public_url(candidate['url'])
+            except (ValueError, TypeError):
+                continue
+            if url in urls:
+                continue
+            urls.append(url)
+            if not publisher(url, source):
+                skipped.append({'url': url, 'status': 'UNAPPROVED_PUBLISHER'})
+                continue
+            if len(documents) >= 6:
+                skipped.append({'url': url, 'status': 'PAGE_BUDGET'})
+                continue
+            document = collector.fetch(url)
+            documents.append(document)
+        # Follow a bounded set of same-host operator pages, without trusting their claims of identity.
+        for document in list(documents):
+            if len(documents) >= 8 or document.get('status') != 'OK' or host(document['url']) != host(website):
+                continue
+            for link in document.get('links', []):
+                if len(documents) >= 8:
+                    break
+                try:
+                    url = public_url(urljoin(document['url'], link))
+                except ValueError:
+                    continue
+                if (host(url) == host(website) and url not in urls
+                        and re.search(r'about|gioi-thieu|menu|thuc-don|location|contact|lien-he', urlsplit(url).path, re.I)
+                        and not urlsplit(url).path.lower().endswith(('.pdf', '.jpg', '.png'))):
+                    urls.append(url)
+                    documents.append(collector.fetch(url))
+        decision = evaluate(target, source, prior[identifier], documents)
+        decision.update(query=query[:240], search_status=search['status'], candidates_discovered=len(search['candidates']),
+                        pages=[{'url': p['url'], 'requested_url': p['requested_url'], 'status': p['status'],
+                                'title': p.get('title', ''), 'checksum': compute_payload_checksum(p)} for p in documents],
+                        skipped_candidates=skipped)
+        decisions.append(decision)
+        save_json(root / 'progress.json', {'completed': len(decisions), 'total': len(scope), 'last_name': target['canonical_name'],
+                                         'decisions': dict(Counter(d['decision'] for d in decisions))})
+        progress(f'{len(decisions)}/{len(scope)} {decision["decision"]}: {target["canonical_name"]}', flush=True)
+    decisions_by_id = {d['destination_id']: d for d in decisions}
+    reviews = [decisions_by_id.get(identifier, {'destination_id': identifier, 'name': row['name'],
+                'description': None, 'decision': 'PRESERVE_PREVIOUS_REVIEW'}) for identifier, row in prior.items()]
+    save_json(root / 'decisions.json', decisions)
+    save_json(root / 'reviews.json', reviews)
+    files = {p.relative_to(root).as_posix(): compute_payload_checksum(json.loads(p.read_text()))
+             for p in sorted(root.rglob('*.json')) if p.name not in {'manifest.json', 'progress.json'}}
+    manifest = {**binding, 'created_at': datetime.now(timezone.utc).isoformat(), 'files': files,
+                'research_count': len(scope), 'previously_held': sum(prior[r['destination_id']].get('decision') == 'IDENTITY_OR_OPERATION_REVIEW' for r in scope),
+                'descriptions_updated': sum(d['description'] is not None for d in decisions),
+                'decision_counts': dict(Counter(d['decision'] for d in decisions)),
+                'page_status_counts': dict(Counter(p['status'] for d in decisions for p in d['pages'])),
+                'new_search_candidates': sum(d['candidates_discovered'] for d in decisions)}
+    save_json(root / 'manifest.json', manifest)
+    return manifest

@@ -20,6 +20,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--prepare-only", action="store_true")
     mode.add_argument("--prepare-reviewed", type=Path, help="JSON reviews for every previously pending destination")
+    mode.add_argument("--prepare-researched", type=Path, help="Checksummed automatic research directory")
     mode.add_argument("--publish", action="store_true", help="Publish the frozen, reviewed preparation")
     args = parser.parse_args()
     settings = get_pipeline_settings()
@@ -29,7 +30,14 @@ def main():
             if not cur.fetchone()[0]:
                 raise RuntimeError("A province publication is already running")
         conn.commit()
-        if args.prepare_reviewed:
+        if args.prepare_researched:
+            from pipelines.tripmind_de.destination_research import load_research
+            from pipelines.tripmind_de.enrichment_job import load_prepared
+
+            load_research(args.prepare_researched, load_prepared(args.previous_root))
+            result = prepare_reviewed(conn, settings, args.root, args.previous_root,
+                                      json.loads((args.prepare_researched / "reviews.json").read_text()))
+        elif args.prepare_reviewed:
             result = prepare_reviewed(conn, settings, args.root, args.previous_root,
                                       json.loads(args.prepare_reviewed.read_text()))
         else:
