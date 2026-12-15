@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -363,7 +364,7 @@ def _publish_locked(conn, settings, root):
         release = run_dbt_gold_marts(
             conn,
             settings,
-            dbt_bin=str(settings.repo_root / ".venv/bin/dbt"),
+            dbt_bin=os.getenv("TRIPMIND_DBT_EXECUTABLE", str(settings.repo_root / ".venv/bin/dbt")),
             source_snapshots=silver["source_snapshots"],
             silver_snapshots=silver["silver_snapshots"],
             dq_evidence=silver["dq_evidence"],

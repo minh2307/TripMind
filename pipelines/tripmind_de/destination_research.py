@@ -357,7 +357,8 @@ def pending_scope(targets, previous_reviews, ledger):
     candidates = {r['destination_id']: r for r in ledger}
     if len(prior) != len(previous_reviews) or len(candidates) != len(ledger):
         raise ValueError('Duplicate destination identities')
-    pending = {identifier for identifier, row in prior.items() if row.get('description') is None}
+    pending = {identifier for identifier, row in prior.items() if row.get('description') is None
+               and row.get('decision') != 'PRESERVE_PREVIOUS_REVIEW'}
     if not pending <= candidates.keys() or not prior.keys() <= targets_by_id.keys():
         raise ValueError('Research must cover exactly the previous unresolved identities')
     if any(identifier not in targets_by_id or row['name'] != targets_by_id[identifier]['canonical_name'] for identifier, row in candidates.items()):
@@ -368,12 +369,13 @@ def pending_scope(targets, previous_reviews, ledger):
 
 
 class Collector:
-    def __init__(self, root, client, resolve=None, sleep=time.sleep, search_api_key=None):
+    def __init__(self, root, client, resolve=None, sleep=time.sleep, search_api_key=None, retry_failed_searches=False):
         self.root, self.client, self.sleep = Path(root), client, sleep
         self.resolve = resolve or (lambda hostname: [r[4][0] for r in socket.getaddrinfo(hostname, 443, type=socket.SOCK_STREAM)])
         self.last_request = 0
         self.robots = {}
         self.search_api_key = search_api_key
+        self.retry_failed_searches = retry_failed_searches
 
     def _path(self, kind, value):
         return self.root / kind / (hashlib.sha256(value.encode()).hexdigest() + '.json')
@@ -460,7 +462,8 @@ class Collector:
         if cached is not None:
             if cached.get('query') != query:
                 raise ValueError('Search cache identity differs from request')
-            return cached
+            if cached.get('status') != 'SEARCH_FAILED' or not self.retry_failed_searches:
+                return cached
         result = {'query': query, 'retrieved_at': datetime.now(timezone.utc).isoformat(), 'candidates': []}
         try:
             if self.search_api_key:
@@ -485,6 +488,8 @@ class Collector:
             result['status'] = 'OK'
         except (httpx.HTTPError, ValueError, OSError, PermissionError, ET.ParseError, KeyError, TypeError) as error:
             result.update(status='SEARCH_FAILED', error_type=type(error).__name__)
+            if isinstance(error, httpx.HTTPStatusError):
+                result['http_status'] = error.response.status_code
         return self._save(path, result)
 
 
@@ -501,7 +506,8 @@ def load_research(root, previous_manifest):
     return manifest
 
 
-def collect_research(previous_root, ledger, root, collector, progress=print, discovery=None):
+def collect_research(previous_root, ledger, root, collector, progress=print, discovery=None,
+                     previous_decisions=None, require_search_success=False, on_decision=None):
     from pipelines.tripmind_de.enrichment_job import load_prepared
 
     root, previous_root = Path(root), Path(previous_root)
@@ -512,6 +518,13 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     records = json.loads((previous_root / 'records.json').read_text())
     prior_reviews = json.loads((previous_root / 'reviews.json').read_text())
     scope = pending_scope(targets, prior_reviews, ledger)
+    previous_decisions = previous_decisions if previous_decisions is not None else []
+    held = {r['destination_id']: r for r in previous_decisions}
+    target_names = {t['id']: t['canonical_name'] for t in targets}
+    if len(held) != len(previous_decisions) or any(target_names.get(i) != r['name'] for i, r in held.items()):
+        raise ValueError('Previous research decisions differ from frozen identities')
+    if require_search_success and (not collector.search_api_key or discovery is not None):
+        raise ValueError('Scheduled discovery requires a search API key and direct API searches')
     discovered = {r['destination_id']: r for r in discovery or []}
     if discovery is not None and (len(discovered) != len(discovery)
             or set(discovered) != {r['destination_id'] for r in scope}
@@ -520,6 +533,9 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     binding = {'policy_version': POLICY_VERSION, 'previous_manifest_checksum': compute_payload_checksum(previous),
                'ledger_checksum': compute_payload_checksum(ledger), 'target_ids': [r['destination_id'] for r in scope],
                'discovery_checksum': compute_payload_checksum(discovery)}
+    if previous_decisions or require_search_success:
+        binding.update(previous_decisions_checksum=compute_payload_checksum(previous_decisions),
+                       require_search_success=require_search_success)
     root.mkdir(parents=True, exist_ok=True)
     if (root / 'binding.json').exists():
         if json.loads((root / 'binding.json').read_text()) != binding:
@@ -542,6 +558,8 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
         address = ' '.join(tags.get(k, '') for k in ('addr:housenumber', 'addr:street', 'addr:city'))
         query = f'"{target["canonical_name"]}" {address or target["locality"]} Đà Nẵng Quảng Nam'
         search = {**discovered[identifier], 'status': 'CONNECTED_SEARCH'} if identifier in discovered else collector.search(query[:240])
+        if require_search_success and search['status'] != 'OK':
+            raise RuntimeError('Search API unavailable; publication blocked')
         candidates = search['candidates'] + list(row.get('candidates', []))
         website = tags.get('website', '')
         if website:
@@ -579,11 +597,16 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
                         and not urlsplit(url).path.lower().endswith(('.pdf', '.jpg', '.png'))):
                     urls.append(url)
                     documents.append(collector.fetch(url))
-        decision = evaluate(target, source, prior[identifier], documents)
+        previous_review = prior[identifier]
+        if held.get(identifier, {}).get('decision') == 'IDENTITY_OR_OPERATION_REVIEW':
+            previous_review = held[identifier]
+        decision = evaluate(target, source, previous_review, documents)
         decision.update(query=query[:240], search_status=search['status'], candidates_discovered=len(search['candidates']),
                         pages=[{'url': p['url'], 'requested_url': p['requested_url'], 'status': p['status'],
                                 'title': p.get('title', ''), 'checksum': compute_payload_checksum(p)} for p in documents],
                         skipped_candidates=skipped)
+        if on_decision is not None:
+            on_decision(decision)
         decisions.append(decision)
         save_json(root / 'progress.json', {'completed': len(decisions), 'total': len(scope), 'last_name': target['canonical_name'],
                                          'decisions': dict(Counter(d['decision'] for d in decisions))})

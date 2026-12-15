@@ -353,3 +353,26 @@ def test_directions_and_dong_cua_homophone_are_not_closure_notices(text):
     result = research.evaluate(destination(), record(natural='beach'), {}, [document])
     assert result['decision'] == 'CANDIDATE_ONLY'
     assert 'conflicts' not in result
+
+
+def test_preserved_previously_accepted_reviews_never_reenter_pending_scope():
+    targets = [destination(), {**destination(), 'id': 'done', 'canonical_name': 'Already reviewed'}]
+    prior = [{'destination_id': 'one', 'name': 'Bãi biển Mỹ Khê', 'description': None},
+             {'destination_id': 'done', 'name': 'Already reviewed', 'description': None, 'decision': 'PRESERVE_PREVIOUS_REVIEW'}]
+    ledger = [{'destination_id': 'one', 'name': 'Bãi biển Mỹ Khê', 'description': None}]
+    assert [r['destination_id'] for r in research.pending_scope(targets, prior, ledger)] == ['one']
+
+
+def test_scheduled_search_retries_failed_cache_and_records_safe_http_status(tmp_path):
+    attempts = 0
+    def respond(request):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return httpx.Response(429, text='quota exhausted')
+        return httpx.Response(200, json={'web': {'results': []}})
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        collector = research.Collector(tmp_path, client, search_api_key='test-placeholder', retry_failed_searches=True, sleep=lambda _: None)
+        failed = collector.search('Beach')
+        assert failed['status'] == 'SEARCH_FAILED' and failed['http_status'] == 429
+        assert collector.search('Beach')['status'] == 'OK'
