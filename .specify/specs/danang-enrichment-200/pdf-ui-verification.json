@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "url": "http://localhost:3000/explore?admin_unit=48",
+  "checked": [
+    {
+      "destination_id": "03845e81-609d-55aa-bdb9-ac32d3b4d8a2",
+      "name": "Bãi biển Mỹ Khê",
+      "description": "Bãi biển Mỹ Khê là bãi biển, tại Phường An Hải, Đà Nẵng."
+    },
+    {
+      "destination_id": "030e36be-e789-5f93-9b1b-a488aa48ecaf",
+      "name": "Roots Plant-Based Café",
+      "description": "Roots Plant-Based Café là quán cà phê, tại Phường Ngũ Hành Sơn, Đà Nẵng. Ẩm thực: Việt Nam. Có lựa chọn món thuần chay. Có chỗ ngồi ngoài trời."
+    },
+    {
+      "destination_id": "0ccb958c-8cf5-5b11-a656-84b0b78a0340",
+      "name": "Phin Coffee Restaurant",
+      "description": "Phin Coffee Restaurant là quán cà phê, tại Phường Hội An, Đà Nẵng. Ẩm thực: địa phương. Có lựa chọn món thuần chay. Có chỗ ngồi ngoài trời."
+    },
+    {
+      "destination_id": "8bc6b153-06fe-55fb-94c6-2f730e6309e7",
+      "name": "Tháp Khương Mỹ",
+      "description": "Tháp Khương Mỹ là khu phế tích, tại Xã Tam Xuân, Đà Nẵng."
+    },
+    {
+      "destination_id": "2cfd780e-5072-5846-9658-b92336886c04",
+      "name": "Kazimierz Kwiatkowski",
+      "description": "Tượng đài Kazimierz Kwiatkowski (Kazik) nằm trong công viên tại 138 Trần Phú, Phường Hội An, Đà Nẵng. Công trình tưởng nhớ kiến trúc sư Ba Lan có đóng góp cho công tác bảo tồn phố cổ Hội An."
+    },
+    {
+      "destination_id": "52741a54-f2b7-54cc-a1fd-71264278ceb2",
+      "name": "KURUMI - Healthy Vegan Food & Desserts",
+      "description": "KURUMI Đà Nẵng là nhà hàng và quán cà phê thuần chay tại 17/22 Mỹ Đa Đông 12, Phường Ngũ Hành Sơn. Thực đơn có các món từ thực vật, bữa sáng, mì, cơm tô và món tráng miệng."
+    },
+    {
+      "destination_id": "07513a6b-925e-50da-9a0b-27f9c659bea4",
+      "name": "Quán ăn ngon Thìa Gỗ Danang-style",
+      "description": "Quán ăn ngon Thìa Gỗ Danang-style là nhà hàng, tại Phường Hải Châu, Đà Nẵng. Ẩm thực: Việt Nam. Có lựa chọn món thuần chay."
+    },
+    {
+      "destination_id": "3d97cd53-bcf1-5503-a824-ee61cc42d1fd",
+      "name": "Bảo tàng Quân đội tỉnh Quảng Nam",
+      "description": "Bảo tàng Quân đội tỉnh Quảng Nam là bảo tàng, tại Phường Bàn Thạch, Đà Nẵng."
+    },
+    {
+      "destination_id": "5a623a7c-7d69-58fb-986e-741bf0efdba5",
+      "name": "Banh Mi Phuong",
+      "description": "Banh Mi Phuong là nhà hàng, tại Phường Hội An, Đà Nẵng. Ẩm thực: Việt Nam. Có lựa chọn món chay."
+    },
+    {
+      "destination_id": "d06e3186-9b9a-520d-ab3f-6c6896e36b49",
+      "name": "Nhà hàng Chay",
+      "description": "Nhà hàng Chay là nhà hàng, tại Phường Hải Châu, Đà Nẵng. Ẩm thực: Thái Lan, Việt Nam. Có lựa chọn món thuần chay."
+    },
+    {
+      "destination_id": "d176e2cc-8213-56cf-88cd-24c3bde1a097",
+      "name": "Non Nuoc Beach",
+      "description": "Non Nuoc Beach là bãi biển, tại Phường Ngũ Hành Sơn, Đà Nẵng."
+    }
+  ],
+  "descriptions_match_publication": true,
+  "map_canvas_count": 1,
+  "map_credits_present": true
+}

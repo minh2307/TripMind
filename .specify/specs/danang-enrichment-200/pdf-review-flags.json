@@ -1,0 +1,41 @@
+[
+  {
+    "destination_id": "5a623a7c-7d69-58fb-986e-741bf0efdba5",
+    "name": "Banh Mi Phuong",
+    "conflicts": [
+      {
+        "url": "https://thanhnien.vn/nhom-du-khach-nuoc-ngoai-uy-quyen-khoi-kien-co-so-banh-mi-phuong-185231218163535243.htm",
+        "reason": "OPERATION_CONFLICT"
+      }
+    ],
+    "primary_reason": "SOURCE_CONFLICT",
+    "review_note": "Nguồn đề cập đình chỉ năm 2023 đến đầu 2024; không xác nhận tình trạng hoạt động hiện tại. Giữ cờ để duyệt, không đưa kết luận đóng cửa vào mô tả.",
+    "description_changed": false
+  },
+  {
+    "destination_id": "d06e3186-9b9a-520d-ab3f-6c6896e36b49",
+    "name": "Nhà hàng Chay",
+    "conflicts": [
+      {
+        "url": "https://thanhnien.vn/nha-hang-chay-shamballa-tiep-tuc-duoc-michelin-vinh-danh-18526060619534307.htm",
+        "reason": "MULTIPLE_BRANCH_ADDRESSES"
+      }
+    ],
+    "primary_reason": "SOURCE_CONFLICT",
+    "review_note": "Tên hồ sơ chung; bài viết về thương hiệu có nhiều chi nhánh. Chưa xác nhận cùng cơ sở/địa chỉ nên cần duyệt danh tính.",
+    "description_changed": false
+  },
+  {
+    "destination_id": "d176e2cc-8213-56cf-88cd-24c3bde1a097",
+    "name": "Non Nuoc Beach",
+    "conflicts": [
+      {
+        "url": "https://thanhnien.vn/om-tron-giac-mo-biet-thu-bien-tai-danang-marriott-resort-spa-non-nuoc-beach-villas-185250926171844646.htm",
+        "reason": "PLACE_TYPE_CONFLICT"
+      }
+    ],
+    "primary_reason": "SOURCE_CONFLICT",
+    "review_note": "Bài viết nói về khu nghỉ dưỡng mang tên Non Nuoc Beach; hồ sơ là bãi biển. Chưa xác nhận cùng thực thể, giữ cờ do khả năng nhầm loại địa điểm.",
+    "description_changed": false
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://dsvh.gov.vn/Upload/files/Tap%20chi%20DSVH/So%2043/4320_Di%20tim%20nhung%20dau%20an%20cua%20than%20Vishu%20trong%20ton%20giao%20Hiudu%20cua%20nguoi%20Cham.pdf",
+    "requested_url": "https://dsvh.gov.vn/Upload/files/Tap%20chi%20DSVH/So%2043/4320_Di%20tim%20nhung%20dau%20an%20cua%20than%20Vishu%20trong%20ton%20giao%20Hiudu%20cua%20nguoi%20Cham.pdf",
+    "retrieved_at": "2026-12-15T15:46:10.025708+00:00",
+    "pdf_file": "pdfs/f7b5a84fb56823afa9df8a97b6fb0f37e6a9e04d8e84823a3e23fec82a921dc6.pdf",
+    "pdf_sha256": "74650aa2881c1abaae8d675a12e7b4764ce22d409f413d9205dbfd0a2792b133",
+    "status": "OK",
+    "page_count": 6,
+    "text_page_count": 6
+  },
+  {
+    "url": "https://hoianheritage.net/index.php/vi/laws/detail/Ban-hanh-Quy-che-ve-quan-ly-bao-ve-va-phat-huy-gia-tri-di-tich-lich-su-van-hoa-va-danh-lam-thang-canh-tren-dia-ban-tinh-Quang-Nam-12.html?download=1&id=0",
+    "requested_url": "https://hoianheritage.net/index.php/vi/laws/detail/Ban-hanh-Quy-che-ve-quan-ly-bao-ve-va-phat-huy-gia-tri-di-tich-lich-su-van-hoa-va-danh-lam-thang-canh-tren-dia-ban-tinh-Quang-Nam-12.html?download=1&id=0",
+    "retrieved_at": "2026-12-15T15:41:54.723027+00:00",
+    "pdf_file": "pdfs/e149a7abd89b1cdc08c842a49a02eb79d0b0c6359e139421b3dee5c55095df4b.pdf",
+    "pdf_sha256": "5d803f1aadda732886c6bdb677bae96f24a0607d8adb04c02afdae4059aa913d",
+    "status": "OK",
+    "page_count": 19,
+    "text_page_count": 19
+  }
+]
