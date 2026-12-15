@@ -376,3 +376,97 @@ def test_scheduled_search_retries_failed_cache_and_records_safe_http_status(tmp_
         failed = collector.search('Beach')
         assert failed['status'] == 'SEARCH_FAILED' and failed['http_status'] == 429
         assert collector.search('Beach')['status'] == 'OK'
+
+
+def test_real_article_heading_resolves_a_generic_portal_title_without_related_content():
+    doc = research.parse_document('''<title>Đô thị cổ Hội An</title><main>
+      <nav>OpenStreetMap</nav><article><header><h1>Tháp Khương Mỹ</h1></header>
+      <div class="entry-content"><p>Tháp Khương Mỹ thuộc xã Tam Xuân.</p>
+      <p>Tháp Khương Mỹ có kiến trúc Chăm.</p></div>
+      <div class="related-posts"><article><h2>Khách sạn khác</h2><p>Nguồn: nơi khác.</p></article></div>
+      </article></main>''')
+    assert 'Tháp Khương Mỹ' in doc['headings']
+    assert not any('Nguồn:' in b or 'OpenStreetMap' in b for b in doc['blocks'])
+    target = destination('CULTURE', 'Tháp Khương Mỹ', 'Xã Tam Xuân')
+    assert research._page_identity(target, record(historic='ruins'), doc, 'OFFICIAL_HERITAGE')[0]
+
+
+def test_single_structured_article_body_is_a_reader_fallback_not_an_arbitrary_entity_description():
+    import json
+    article = {'@type': 'NewsArticle', 'headline': 'Bãi biển Mỹ Khê',
+               'articleBody': 'Bãi biển Mỹ Khê thuộc phường An Hải. Bãi biển Mỹ Khê có cát trắng.'}
+    doc = research.parse_document('<title>Cổng thông tin</title><script type="application/ld+json">' + json.dumps(article) + '</script>')
+    assert article['articleBody'] in doc['blocks']
+    assert 'Bãi biển Mỹ Khê' in doc['headings']
+    assert research._page_identity(destination(), record(), doc, 'NEWS')[0]
+    unsafe = {'@type': 'Hotel', 'name': 'Bãi biển Mỹ Khê', 'description': article['articleBody']}
+    assert not research.parse_document('<script type="application/ld+json">' + json.dumps(unsafe) + '</script>')['blocks']
+    ambiguous = [article, {**article, 'headline': 'Bãi biển khác'}]
+    assert not research.parse_document('<script type="application/ld+json">' + json.dumps(ambiguous) + '</script>')['blocks']
+
+
+def test_natural_explicit_subject_clause_supplies_only_its_fact_without_promotional_prose():
+    a = page('https://danangfantasticity.com/beach', '<p>Bãi biển Mỹ Khê thuộc phường An Hải.</p><p>Được biết đến với cảnh quan ven biển, Bãi biển Mỹ Khê sở hữu bờ cát trắng mịn trải dài, làn nước trong xanh và không gian rộng mở.</p>')
+    b = page('https://baodanang.vn/beach', '<p>Bãi biển Mỹ Khê, phường An Hải, có cát trắng.</p>')
+    result = research.evaluate(destination(), record(natural='beach'), {}, [a, b])
+    assert result['description'] == destination()['description'] + ' Bãi biển có bờ cát trắng.'
+    assert result['primary_reason'] == 'EVIDENCE_ACCEPTED'
+    assert len(result['sources']) == 2
+
+
+@pytest.mark.parametrize('sentence', [
+    'Được biết đến với cảnh quan ven biển, Bãi biển Mỹ Khê không còn sở hữu bờ cát trắng mịn trải dài.',
+    'Được biết đến với cảnh quan ven biển, Bãi biển Mỹ Khê có cát trắng theo tin đồn chưa được xác minh.',
+    'Bãi biển Mỹ Khê sở hữu bờ cát trắng, nhưng thông tin này đã bị bác bỏ.',
+    'Bãi biển Mỹ Khê có cát trắng của bãi biển An Bàng.',
+    'So sánh với Bãi biển Mỹ Khê, bãi biển An Bàng sở hữu cát trắng.',
+    'Bãi biển Mỹ Khê từng có cát trắng, hiện nay đã bị xói lở.',
+])
+def test_reader_extensions_keep_negative_uncertain_and_other_subject_claims_blocked(sentence):
+    documents = [page(url, '<p>Bãi biển Mỹ Khê thuộc phường An Hải.</p><p>' + sentence + '</p>')
+                 for url in ['https://danangfantasticity.com/beach', 'https://baodanang.vn/beach']]
+    assert research.evaluate(destination(), record(), {}, documents)['description'] is None
+
+
+def test_reasons_distinguish_one_publisher_unreadable_sources_identity_and_sentence_failures():
+    one = page('https://danangfantasticity.com/beach', '<p>Bãi biển Mỹ Khê, phường An Hải, có cát trắng.</p>')
+    result = research.evaluate(destination(), record(), {}, [one])
+    assert result['primary_reason'] == 'INSUFFICIENT_INDEPENDENT_SOURCES'
+    assert result['diagnostics'][0]['identity_confirmed'] is True
+    assert result['diagnostics'][0]['supported_facts'] == ['WHITE_SAND']
+    pdf = {**one, 'status': 'UNSUPPORTED_CONTENT', 'content_type': 'application/pdf'}
+    result = research.evaluate(destination(), record(), {}, [pdf])
+    assert result['primary_reason'] == 'NO_READABLE_APPROVED_SOURCE'
+    assert 'PDF_UNSUPPORTED' in result['reason_codes']
+    wrong = page(one['url'], '<p>Khách sạn thuộc phường An Hải.</p>', 'Khách sạn')
+    assert 'NAME_NOT_CONFIRMED' in research.evaluate(destination(), record(), {}, [wrong])['reason_codes']
+    indirect = page(one['url'], '<p>Bãi biển Mỹ Khê thuộc phường An Hải.</p><p>Từ Bãi biển Mỹ Khê có thể đến An Bàng xem cát trắng.</p>')
+    assert 'FACT_SENTENCE_NOT_GROUNDED' in research.evaluate(destination(), record(), {}, [indirect])['reason_codes']
+
+
+def test_preserved_conflict_explains_hold_instead_of_relabelling_it_missing_evidence():
+    doc = page('https://baodanang.vn/beach', '<p>Bãi biển Mỹ Khê có cát trắng.</p>')
+    result = research.evaluate(destination(), record(), {'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': 'Address differs'}, [doc])
+    assert result['primary_reason'] == 'PREVIOUS_CONFLICT_HOLD'
+    assert result['identity_basis'] == 'Address differs'
+    assert result['description'] is None
+    assert result['diagnostics'][0]['reason_codes'] == ['PREVIOUS_CONFLICT_HOLD']
+
+
+def test_narrow_article_body_does_not_hide_outer_closure_or_source_attribution():
+    target = destination('FOOD', 'Hoa Hiên')
+    source = record(website='https://hoahienrestaurant.com', **{'addr:housenumber': '35', 'addr:street': 'Trần Quang Khải'})
+    doc = page('https://hoahienrestaurant.com/', '<p>Thông báo: Nhà hàng đã đóng cửa.</p><div class="entry-content"><p>Hoa Hiên tại 35 Trần Quang Khải phục vụ món Việt Nam.</p></div>', 'Hoa Hiên Restaurant')
+    assert research.evaluate(target, source, {}, [doc])['decision'] == 'IDENTITY_OR_OPERATION_REVIEW'
+    a = page('https://danangfantasticity.com/beach', '<p>Bãi biển Mỹ Khê, phường An Hải, có cát trắng.</p>')
+    b = page('https://baodanang.vn/beach', '<p>Nguồn: Cổng du lịch.</p><div class="entry-content"><p>Bãi biển Mỹ Khê sở hữu dải cát trắng mịn, tại phường An Hải.</p></div>')
+    assert research.evaluate(destination(), record(), {}, [a, b])['description'] is None
+
+
+def test_sealed_policy_three_evidence_remains_readable_after_reader_upgrade(tmp_path):
+    from pipelines.tripmind_de.province_crawl import save_json
+    from pipelines.tripmind_de.text_utils import compute_payload_checksum
+    previous = {'version': 1}
+    value = {'policy_version': 3, 'previous_manifest_checksum': compute_payload_checksum(previous), 'files': {}}
+    save_json(tmp_path / 'manifest.json', value)
+    assert research.load_research(tmp_path, previous) == value

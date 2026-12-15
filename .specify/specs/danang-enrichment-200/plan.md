@@ -31,3 +31,9 @@ Interface: validated_enrichment_description(payload, source_identity); publish(c
 - [x] Reproduce unchanged-source-revision stale retrieval chunks with a failing regression.
 - [x] Compare stored text and embedding version as well as source time; keep source timestamps unchanged.
 - [x] Run make verify (314 passed), refresh Đà Nẵng retrieval chunks, prove all 200 descriptions and a zero-update retry, then commit separately.
+
+## Source reader/reasons follow-up
+
+Use `tasks.md` in this same feature directory for current progress. Reuse `destination_research.py`, `DirectCollector`, the scheduled job and publication pipeline. Add targeted parser/grounding regressions first, then small reader and diagnostic changes. Freeze reason JSON alongside decisions; render a Vietnamese CSV from that frozen report for review. Keep reason metadata outside traveler text and serving schemas.
+
+Reader changes must preserve the approved-host/DNS/robots/size/redirect budgets. No dependencies, migrations or UI redesign. Policy 4 governs new research; sealed policy-3 research remains readable for replay/recovery. Compare cached old evidence offline to expose proposed changes, inspect their cited clauses and counterexamples, then run a fresh keyless 145-record collection and ordinary publication gates. Check the actual UI and schedule after completion.

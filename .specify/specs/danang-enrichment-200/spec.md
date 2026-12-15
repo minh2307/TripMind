@@ -20,3 +20,15 @@ The live run exposed an additional acceptance condition: retrieval chunks must r
 
 ## Verification
 Fail-first offline tests for selection, person/hotel/administrative mismatches, ambiguity, stale/conditional fields, digest tampering and scope changes. API/UI regression checks for descriptions/hours and absent internal jargon. Run make verify, web lint/typecheck/build and focused browser tests. Execute real prepare/publish CLI and verify 200 API details, unchanged national IDs and no non-target business-field changes. Commit code, UI and final evidence separately.
+
+## Source reader and reasons follow-up (2026-12-15)
+
+Authorization: improve the free deterministic reader/extractor, explain every unresolved record, rerun all 145 pending destinations and commit in parts. Continue the existing daily 03:00 Vietnam DAG without agents, LLMs or paid search. Preserve all conflict holds, including Wikidata disagreements.
+
+Acceptance:
+- Prefer article content and actual article headings over generic portal titles; support a single explicit JSON-LD Article body when rendered article text is absent. Exclude navigation, related content and unrelated structured entities. Do not infer subject ownership from keyword co-occurrence.
+- Recognize bounded natural factual clauses with explicit place subjects, while rejecting negation, uncertainty, comparisons, itineraries, historical/discontinued claims and another venue's attributes. Retain exact branch identity and either a mapped operator or two independent publishers for the same fact. No generated free-form descriptions.
+- Every one of the 145 decisions has a primary reason, all applicable reason codes and per-page diagnostics. Distinguish unreadable/blocked/unsupported sources, unapproved publishers, identity/locality failures, unsupported fact categories, ungrounded sentences, copied sources, insufficient independent evidence, accepted facts and preserved conflicts. Provide a Vietnamese review report.
+- HTML improvements use existing standard-library helpers. PDF sources remain explicitly classified as unsupported when no PDF reader exists in the deployed image; do not silently install optional dependencies or report PDFs as verified.
+- Freeze the new policy and reports, preserve sealed policy-3 results and their recovery, reject changed unfinished input bindings, and leave old evidence untouched.
+- Run a fresh 145-record Airflow job; inspect every proposed description and its evidence before publication. Verify serving/RAG, all national IDs/non-description fields, original timestamps, no pending cache invalidations, held identities and real UI cards. Keep the daily schedule enabled. Commit reader, reporting integration and operational evidence separately.

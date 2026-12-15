@@ -22,7 +22,7 @@ from pipelines.tripmind_de.destination_enrichment import source_payload
 from pipelines.tripmind_de.province_crawl import save_json
 from pipelines.tripmind_de.text_utils import compute_payload_checksum, haversine_meters, normalize_vi_text
 
-POLICY_VERSION = 3
+POLICY_VERSION = 4
 USER_AGENT = 'TripMindAI-Research/0.1 (public destination fact verification)'
 # Explicit publishers, not a blanket trust in .gov.vn or search-result titles.
 PUBLISHERS = {
@@ -62,6 +62,30 @@ FACTS = [
     ('THREE_D_ART', {'CULTURE', 'ENTERTAINMENT'}, r'tranh 3d|3d (?:art|paintings)', 'Trưng bày tranh 3D tạo hiệu ứng thị giác.'),
     ('COTU_CULTURE', {'CULTURE'}, r'van hoa co tu|co tu culture', 'Địa điểm gắn với văn hóa Cơ Tu.'),
 ]
+REASON_LABELS = {
+    'EVIDENCE_ACCEPTED': 'Thông tin mới đã đủ căn cứ để cập nhật.',
+    'PREVIOUS_CONFLICT_HOLD': 'Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.',
+    'SOURCE_CONFLICT': 'Nguồn có mâu thuẫn về danh tính, địa chỉ, tọa độ hoặc hoạt động.',
+    'NO_APPROVED_SOURCE': 'Các URL ứng viên chưa thuộc nguồn được phép.',
+    'NO_READABLE_APPROVED_SOURCE': 'Chưa đọc được nội dung từ nguồn được phép.',
+    'UNAPPROVED_PUBLISHER': 'Nhà xuất bản chưa được phê duyệt cho hồ sơ này.',
+    'ROBOTS_DENIED': 'Website không cho phép thu thập theo robots.txt.',
+    'FETCH_FAILED': 'Không tải được trang trong giới hạn mạng/an toàn hiện tại.',
+    'HTTP_ERROR': 'Website trả về mã HTTP không thành công.',
+    'PDF_UNSUPPORTED': 'Nguồn là PDF; môi trường chạy chưa có trình đọc PDF.',
+    'UNSUPPORTED_CONTENT': 'Định dạng nguồn chưa được hỗ trợ.',
+    'EMPTY_CONTENT': 'Chưa trích xuất được nội dung bài viết.',
+    'DEMO_OR_OSM_DERIVED': 'Nội dung minh họa hoặc dựa vào OSM, không là đối chứng độc lập.',
+    'NAME_NOT_CONFIRMED': 'Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.',
+    'TYPE_OR_LOCALITY_NOT_CONFIRMED': 'Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.',
+    'ATTRIBUTED_SOURCE_NOT_INDEPENDENT': 'Trang dẫn lại nguồn khác, không tính là nguồn độc lập.',
+    'UNSUPPORTED_FACT_CATEGORY': 'Chưa có bộ trích xuất thông tin cho loại địa điểm này.',
+    'NO_SUPPORTED_FACT_FOUND': 'Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.',
+    'FACT_ALREADY_RECORDED': 'Thông tin nhận diện được đã có trong mô tả.',
+    'FACT_SENTENCE_NOT_GROUNDED': 'Có từ khóa nhưng chưa xác định được câu khẳng định đúng về địa điểm.',
+    'SUPPORTED_FACT_FOUND': 'Có câu thông tin phù hợp; cần kiểm tra nguồn độc lập.',
+    'INSUFFICIENT_INDEPENDENT_SOURCES': 'Có thông tin phù hợp nhưng chưa đủ nguồn độc lập.',
+}
 
 
 def host(url):
@@ -101,7 +125,7 @@ class _Document(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.stack = []
-        self.title, self.blocks, self.links, self.structured, self.feeds = [], [], [], [], []
+        self.title, self.blocks, self.links, self.structured, self.feeds, self.headings = [], [], [], [], [], []
         self.buffer, self.script = [], []
         self.block_scope = 0
 
@@ -109,16 +133,20 @@ class _Document(HTMLParser):
         text = re.sub(r'\s+', ' ', ''.join(self.buffer)).strip()
         if text:
             self.blocks.append((self.block_scope, text[:4000]))
+            if any(tag in {'h1', 'h2'} for tag, *_ in self.stack):
+                self.headings.append((self.block_scope, text[:500]))
         self.buffer = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        parent_scope = self.stack[-1][2] if self.stack else 0
         ignored = bool(self.stack and self.stack[-1][1]) or tag in {
-            'style', 'noscript', 'nav', 'header', 'footer', 'aside', 'form', 'iframe', 'svg'
-        } or bool(re.search(r'related|recommend|sidebar|breadcrumb|cookie|newsletter', attrs.get('class', '') + ' ' + attrs.get('id', ''), re.I))
+            'style', 'noscript', 'nav', 'footer', 'aside', 'form', 'iframe', 'svg'
+        } or (tag == 'header' and not parent_scope) or bool(re.search(r'related|recommend|sidebar|breadcrumb|cookie|newsletter', attrs.get('class', '') + ' ' + attrs.get('id', ''), re.I))
         if tag == 'script':
             ignored = True
-        scope = 2 if tag == 'article' else 1 if tag == 'main' else (self.stack[-1][2] if self.stack else 0)
+        semantic_body = bool(re.search(r'(?:^|\s)(?:entry-content|article-body|post-content|article__body|detail-content|fck_detail)(?:\s|$)', attrs.get('class', '')))
+        scope = max(parent_scope, 3 if semantic_body else 2 if tag == 'article' else 1 if tag == 'main' else 0)
         if tag in {'p', 'li', 'div', 'section', 'article', 'main', 'br', 'h1', 'h2', 'h3', 'h4'}:
             self.flush()
         self.block_scope = scope
@@ -159,6 +187,8 @@ def parse_document(html):
     parser.flush()
     scope = max((level for level, _ in parser.blocks), default=0)
     blocks = list(dict.fromkeys(text for level, text in parser.blocks if level == scope))
+    context = list(dict.fromkeys(text for level, text in parser.blocks if level > 0 or scope == 0))
+    headings = list(dict.fromkeys(text for level, text in parser.headings if level > 0 or scope == 0))
     entities = []
 
     def walk(value):
@@ -173,7 +203,17 @@ def parse_document(html):
                 walk(child)
     for structured in parser.structured:
         walk(structured)
+    articles = [e for e in entities if e.get('@type') in ('Article', 'NewsArticle', 'BlogPosting')
+                and isinstance(e.get('headline'), str) and isinstance(e.get('articleBody'), str)]
+    if len(articles) == 1 and not blocks:
+        article = articles[0]
+        body = _Document()
+        body.feed(article['articleBody'][:100_000])
+        body.flush()
+        blocks = [text for _, text in body.blocks]
+        headings.append(article['headline'][:500])
     return {'title': ' '.join(parser.title).strip(), 'blocks': blocks[:400], 'entities': entities[:100],
+            'context_blocks': context[:400], 'headings': headings[:50],
             'links': list(dict.fromkeys(parser.links))[:300], 'feeds': list(dict.fromkeys(parser.feeds))[:10]}
 
 
@@ -201,9 +241,9 @@ def _address(tags):
 
 def _page_identity(target, source, document, kind):
     names = _names(target, source)
-    if not any(_contains(document['title'], n) for n in names):
+    if not any(_contains(title, n) for title in [document['title'], *document.get('headings', [])] for n in names):
         return False, False, None
-    blocks = document.get('blocks', [])
+    blocks = list(dict.fromkeys(document.get('blocks', []) + document.get('context_blocks', [])))
     text = ' '.join(blocks)
     normalized = normalize_vi_text(text)
     tags = source_payload(source).get('tags', {})
@@ -282,16 +322,20 @@ def _supporting_sentence(block, names, pattern, target, source):
     for sentence in re.split(r'[.!?;\n]+', normalized):
         sentence = sentence.strip()
         match = re.search(pattern, sentence)
-        if not match or re.search(r'\b(khong|chua|ngung|tung|truoc day|da tung|not|no|without|formerly|used to|discontinued|stopped)\b', sentence):
+        if not match or re.search(r'\b(khong(?! gian\b)|chua|ngung|tung|truoc day|da tung|not|no|without|formerly|used to|discontinued|stopped|tin don|bac bo|dinh chinh|sai su that|gia dinh|neu)\b', sentence):
             continue
         # Unknown trailing clauses can change ownership, time or polarity: leave them for review.
         suffix = sentence[match.end():].strip()
         suffix = re.sub(r'^(?:min(?: trai dai)?|trai dai)\b', '', suffix).strip()
-        if suffix and not re.fullmatch(location + r'{1,3}', suffix):
+        natural_suffix = re.fullmatch(r'(?:min(?: trai dai)?|trai dai)?\s*(?:,\s*(?:lan nuoc|mat nuoc|khong gian)\b[^.!?;]*)?', suffix)
+        if suffix and not natural_suffix and not re.fullmatch(location + r'{1,3}', suffix):
             continue
         for name in names:
             subject = re.search(r'(?<!\w)' + re.escape(normalize_vi_text(name)) + r'(?!\w)', sentence)
-            if not subject or subject.end() > match.start() or sentence[:subject.start()].strip() not in {'', 'tai', 'o'}:
+            if not subject or subject.end() > match.start():
+                continue
+            prefix = sentence[:subject.start()].strip()
+            if prefix not in {'', 'tai', 'o'} and not re.fullmatch(r'duoc (?:biet den|menh danh)[^,]{0,200},', prefix):
                 continue
             bridge = sentence[subject.end():match.start()]
             if re.fullmatch(location + r'{0,3}\s*[,–-]?\s*' + predicate, bridge):
@@ -299,32 +343,71 @@ def _supporting_sentence(block, names, pattern, target, source):
     return None
 
 
+def _explain(result, primary, diagnostics):
+    codes = list(dict.fromkeys([primary] + [code for row in diagnostics for code in row['reason_codes']]))
+    return {**result, 'primary_reason': primary, 'reason_label': REASON_LABELS[primary],
+            'reason_codes': codes, 'diagnostics': diagnostics}
+
+
 def evaluate(target, source, previous, pages):
     result = {'destination_id': target['id'], 'name': target['canonical_name'], 'description': None,
               'decision': 'CANDIDATE_ONLY', 'identity_basis': 'No independently grounded new fact.',
               'wikidata_match_accepted': False, 'sources': [], 'automation_policy': POLICY_VERSION}
     if previous.get('decision') == 'IDENTITY_OR_OPERATION_REVIEW':
-        return {**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': previous['identity_basis']}
+        audit = [{'url': p['url'], 'status': p.get('status'), 'identity_confirmed': None,
+                  'supported_facts': [], 'reason_codes': ['PREVIOUS_CONFLICT_HOLD']} for p in pages]
+        return _explain({**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': previous['identity_basis']},
+                        'PREVIOUS_CONFLICT_HOLD', audit)
     votes, conflicts = {}, []
+    diagnostics = []
     names = _names(target, source)
     for document in pages:
         group = publisher(document['url'], source)
-        if document.get('status') != 'OK' or not group:
+        audit = {'url': document['url'], 'status': document.get('status'), 'identity_confirmed': False,
+                 'supported_facts': [], 'reason_codes': []}
+        diagnostics.append(audit)
+        if document.get('status') != 'OK':
+            status = document.get('status', 'FETCH_FAILED')
+            code = 'PDF_UNSUPPORTED' if status == 'UNSUPPORTED_CONTENT' and 'pdf' in document.get('content_type', '') else status
+            audit['reason_codes'].append(code if code in REASON_LABELS else 'FETCH_FAILED')
+            continue
+        if not group:
+            audit['reason_codes'].append('UNAPPROVED_PUBLISHER')
             continue
         group_id, kind = group
-        text = normalize_vi_text(' '.join(document.get('blocks', [])))
+        body_text = normalize_vi_text(' '.join(document.get('blocks', [])))
+        text = normalize_vi_text(' '.join(document.get('blocks', []) + document.get('context_blocks', [])))
+        if not text:
+            audit['reason_codes'].append('EMPTY_CONTENT')
+            continue
         if re.search(r'so lieu minh hoa|demo(?:nstration)? data|sample data|openstreetmap|map data.*osm', text):
+            audit['reason_codes'].append('DEMO_OR_OSM_DERIVED')
             continue
         identity, operator, conflict = _page_identity(target, source, document, kind)
+        audit['identity_confirmed'] = identity
         if conflict:
             conflicts.append({'url': document['url'], 'reason': conflict})
+            audit['reason_codes'].append('SOURCE_CONFLICT')
+            audit['conflict'] = conflict
         if re.search(r'\b(?:nguon|source)\s*:|\b(?:trich tu|dan lai|according to|courtesy|reprinted|theo cong|theo bao)\b', text) or any(
                 other in text for other in PUBLISHERS if other != host(document['url'])):
+            audit['reason_codes'].append('ATTRIBUTED_SOURCE_NOT_INDEPENDENT')
             continue
         if not identity:
+            titles = [document['title'], *document.get('headings', [])]
+            named = any(_contains(title, n) for title in titles for n in names)
+            audit['reason_codes'].append('TYPE_OR_LOCALITY_NOT_CONFIRMED' if named else 'NAME_NOT_CONFIRMED')
             continue
+        category_facts = [f for f in FACTS if target['category'] in f[1]]
+        keywords = False
+        if not category_facts:
+            audit['reason_codes'].append('UNSUPPORTED_FACT_CATEGORY')
         for fact, categories, pattern, sentence in FACTS:
-            if target['category'] not in categories or re.search(pattern, normalize_vi_text(target['description'])):
+            if target['category'] not in categories or not re.search(pattern, body_text):
+                continue
+            keywords = True
+            if re.search(pattern, normalize_vi_text(target['description'])):
+                audit['reason_codes'].append('FACT_ALREADY_RECORDED')
                 continue
             for block in document.get('blocks', []):
                 sentence_text = _supporting_sentence(block, names, pattern, target, source)
@@ -334,9 +417,18 @@ def evaluate(target, source, previous, pages):
                     'operator_exact_identity': operator, 'facts': [sentence], 'access': 'PAGE_READ',
                     'retrieved_at': document['retrieved_at'], 'page_checksum': compute_payload_checksum(document),
                     'subject_text': sentence_text, 'sentence': sentence})
+                audit['supported_facts'].append(fact)
                 break
+            else:
+                audit['reason_codes'].append('FACT_SENTENCE_NOT_GROUNDED')
+        if audit['supported_facts']:
+            audit['reason_codes'].append('SUPPORTED_FACT_FOUND')
+        elif category_facts and not keywords:
+            audit['reason_codes'].append('NO_SUPPORTED_FACT_FOUND')
     if conflicts:
-        return {**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': 'New source conflicts require human review.', 'conflicts': conflicts}
+        return _explain({**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW',
+                         'identity_basis': 'New source conflicts require human review.', 'conflicts': conflicts},
+                        'SOURCE_CONFLICT', diagnostics)
     for fact, evidence in votes.items():
         independent = []
         for candidate in evidence:
@@ -347,10 +439,19 @@ def evaluate(target, source, previous, pages):
         accepted = [strong] if strong else independent[:2] if len(independent) >= 2 else []
         if accepted:
             sources = [{k: v for k, v in e.items() if k not in {'subject_text', 'sentence', 'operator_exact_identity'}} for e in accepted]
-            return {**result, 'decision': 'PLACE_CORROBORATED', 'description': target['description'].rstrip() + ' ' + accepted[0]['sentence'],
+            return _explain({**result, 'decision': 'PLACE_CORROBORATED', 'description': target['description'].rstrip() + ' ' + accepted[0]['sentence'],
                     'identity_basis': 'Exact mapped operator identity.' if strong else 'Matching subject/type/locality and two independent publishers.',
-                    'reviewed_at': max(e['retrieved_at'] for e in accepted), 'sources': sources, 'fact_id': fact}
-    return result
+                    'reviewed_at': max(e['retrieved_at'] for e in accepted), 'sources': sources, 'fact_id': fact},
+                            'EVIDENCE_ACCEPTED', diagnostics)
+    if votes:
+        primary = 'INSUFFICIENT_INDEPENDENT_SOURCES'
+    else:
+        codes = {code for row in diagnostics for code in row['reason_codes']}
+        primary = next((code for code in ['FACT_SENTENCE_NOT_GROUNDED', 'FACT_ALREADY_RECORDED',
+            'NO_SUPPORTED_FACT_FOUND', 'UNSUPPORTED_FACT_CATEGORY', 'TYPE_OR_LOCALITY_NOT_CONFIRMED',
+            'NAME_NOT_CONFIRMED', 'ATTRIBUTED_SOURCE_NOT_INDEPENDENT', 'DEMO_OR_OSM_DERIVED', 'EMPTY_CONTENT'] if code in codes),
+            'NO_READABLE_APPROVED_SOURCE')
+    return _explain(result, primary, diagnostics)
 
 
 def pending_scope(targets, previous_reviews, ledger):
@@ -450,7 +551,7 @@ class Collector:
         result = {'url': url, 'requested_url': url, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
         try:
             status, final, content_type, text = self._get(url)
-            result.update(url=final, http_status=status)
+            result.update(url=final, http_status=status, content_type=content_type)
             if status != 200 or 'html' not in content_type:
                 result['status'] = 'HTTP_ERROR' if status != 200 else 'UNSUPPORTED_CONTENT'
             else:
@@ -501,7 +602,7 @@ class Collector:
 def load_research(root, previous_manifest):
     root = Path(root)
     manifest = json.loads((root / 'manifest.json').read_text())
-    if (manifest['policy_version'] != POLICY_VERSION
+    if (manifest['policy_version'] not in {3, POLICY_VERSION}
             or manifest['previous_manifest_checksum'] != compute_payload_checksum(previous_manifest)):
         raise ValueError('Research belongs to a different previous preparation or policy')
     for name, checksum in manifest['files'].items():
