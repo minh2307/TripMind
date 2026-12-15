@@ -6,7 +6,7 @@ The collector reads the exact unresolved identities from a previous published ba
 # Supply connected-search results (one destination_id/name/query/retrieved_at/candidates entry per unresolved record).
 .venv/bin/python -u -m scripts.research_destinations \
   --previous-root .data/danang-enrichment/reviewed \
-  --root .data/danang-enrichment/automated-final \
+  --root .data/danang-enrichment/automated-final-v3 \
   --discovery-results .data/danang-enrichment/automation-discovery.json
 
 # Or omit --discovery-results and export BRAVE_SEARCH_API_KEY for unattended web discovery.
@@ -16,7 +16,7 @@ The collector reads the exact unresolved identities from a previous published ba
 .venv/bin/python -m scripts.enrich_destinations \
   --previous-root .data/danang-enrichment/reviewed \
   --root .data/danang-enrichment/automated-publication \
-  --prepare-researched .data/danang-enrichment/automated-final
+  --prepare-researched .data/danang-enrichment/automated-final-v3
 
 # Publish only after inspecting the decisions; existing DQ, source drift, serving/cache/RAG gates apply.
 .venv/bin/python -u -m scripts.enrich_destinations \

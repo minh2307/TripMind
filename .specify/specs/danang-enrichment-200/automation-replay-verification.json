@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "research_count": 145,
+  "sealed_replay_identical": true,
+  "network_requests_on_replay": 0,
+  "all_200_source_records_identical": true,
+  "descriptions_updated": 0,
+  "publication": "SKIPPED_NO_ELIGIBLE_CHANGES",
+  "prepared_record_checksum": "22ad1d1d9cdb0321dbd21da99fdca518b015624e177575da6aa57ce598ed4b85"
+}
