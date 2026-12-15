@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "web_ui_login_http_status": 200,
+  "metadatabase": "healthy",
+  "scheduler": "healthy",
+  "url": "http://localhost:8080"
+}

@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-12-15T08:01:01.957772+07:00",
+  "dag_id": "dag_destination_research",
+  "dag_count": 7,
+  "schedule": "0 3 * * *",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "paused_until_key_setup": true,
+  "api_key_present": false,
+  "seed_pending_count": 145,
+  "seed_held_count": 22,
+  "dbt_executable_exists": true,
+  "state_directory_writable": true,
+  "missing_key_task_status": "FAILED",
+  "missing_key_error_type": "ValueError",
+  "national_active_destinations": 24242,
+  "release_unchanged": true,
+  "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+  "dag_pause_states": {
+    "dag_bronze_ingestion_incremental": true,
+    "dag_destination_research": true,
+    "dag_silver_transform_dq": true,
+    "dag_dbt_gold_marts": true,
+    "dag_kafka_feedback_microbatch": true,
+    "dag_admin_units_sync": true,
+    "dag_gold_serving_sync": true
+  }
+}
