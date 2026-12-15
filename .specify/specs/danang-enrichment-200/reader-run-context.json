@@ -1,0 +1,7 @@
+{
+  "airflow_run_id": "direct-reader-20261215T021651Z",
+  "pipeline_run_id": "2a62778c-60b3-528f-a415-40b39d1427f8",
+  "job_id": "5692c124-70c0-59ec-a467-039404c95b63",
+  "baseline_count": 24242,
+  "baseline_release_id": "4bfec88e24520935ef2b2254dab5ee116c598bd99a22d78e05b63f534dbe18c9"
+}

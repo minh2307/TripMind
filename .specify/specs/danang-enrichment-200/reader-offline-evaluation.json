@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "scope": 145,
+  "html_reparsed": false,
+  "decision_counts": {
+    "CANDIDATE_ONLY": 123,
+    "IDENTITY_OR_OPERATION_REVIEW": 22
+  },
+  "primary_reason_counts": {
+    "NO_SUPPORTED_FACT_FOUND": 2,
+    "PREVIOUS_CONFLICT_HOLD": 22,
+    "INSUFFICIENT_INDEPENDENT_SOURCES": 1,
+    "NAME_NOT_CONFIRMED": 43,
+    "TYPE_OR_LOCALITY_NOT_CONFIRMED": 11,
+    "NO_READABLE_APPROVED_SOURCE": 61,
+    "FACT_SENTENCE_NOT_GROUNDED": 2,
+    "UNSUPPORTED_FACT_CATEGORY": 2,
+    "EMPTY_CONTENT": 1
+  },
+  "accepted": []
+}

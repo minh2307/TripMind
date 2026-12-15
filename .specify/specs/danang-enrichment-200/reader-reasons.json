@@ -1,0 +1,5416 @@
+[
+  {
+    "destination_id": "02ce901e-735f-52a1-bbdb-ec6b4b19f202",
+    "name": "Bãi Biển Sơn Trà",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_SUPPORTED_FACT_FOUND",
+    "reason_label": "Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.",
+    "reason_codes": [
+      "NO_SUPPORTED_FACT_FOUND",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "PAGE_BUDGET",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-5/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-ho-tro-du-lich/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sontraseahotel.com/sontra-sea-hotel-bao-ve-moi-truong-bien-son-tra/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-mua-phao-hoa-2026/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-30-4/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-3/",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 6
+    },
+    "skipped_candidate_counts": {
+      "PAGE_BUDGET": 6,
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "030e36be-e789-5f93-9b1b-a488aa48ecaf",
+    "name": "Roots Plant-Based Café",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Official current branch address is 266 Trần Bạch Đằng; frozen OSM says 27. Do not relocate or apply branch-specific facts.",
+    "diagnostics": [
+      {
+        "url": "https://rootsplantbasedcafe.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://rootsplantbasedcafe.com/da-nang/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "03845e81-609d-55aa-bdb9-ac32d3b4d8a2",
+    "name": "Bãi biển Mỹ Khê",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "INSUFFICIENT_INDEPENDENT_SOURCES",
+    "reason_label": "Có thông tin phù hợp nhưng chưa đủ nguồn độc lập.",
+    "reason_codes": [
+      "INSUFFICIENT_INDEPENDENT_SOURCES",
+      "SUPPORTED_FACT_FOUND",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/bien-vi/bien-my-khe",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [
+          "WHITE_SAND"
+        ],
+        "reason_codes": [
+          "SUPPORTED_FACT_FOUND"
+        ]
+      }
+    ],
+    "evidence_summary": {
+      "WHITE_SAND": {
+        "page_votes": 1,
+        "publisher_count": 1,
+        "independent_votes": 1,
+        "required_votes": 2
+      }
+    },
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "046d8c54-7415-5f69-a935-162d0ecf8096",
+    "name": "Hòn Biền",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/thong-tin-ve-mieu-ba-mu-xa-tan-hiep-976.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/khudutrusinhquyen/di-san-van-hoa-vat-the/di-san-van-hoa-vat-the-2.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/hoi-ky-dien-da-ghi-chep-o-cu-lao-cham-741.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "05256402-1f73-5bd1-a4dc-8b9e3170b36e",
+    "name": "Khu Tưởng Niệm Các Anh Hùng Liệt Sĩ Huyện Núi Thành",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/nui-thanh-ky-niem-35-nam-ngay-thanh-lap-huyen-3084146.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/nhieu-hoat-dong-ky-niem-ngay-thuong-binh-liet-si-27-7-3122595.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/nui-thanh-tri-an-nguoi-co-cong-3103543.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "06e4d280-5e69-513d-84a6-08cda1777ef7",
+    "name": "Hoa Hiên",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoahienrestaurant.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "07513a6b-925e-50da-9a0b-27f9c659bea4",
+    "name": "Quán ăn ngon Thìa Gỗ Danang-style",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Current Thìa Gỗ listing is 53 Phan Thúc Duyện, Mỹ An; target is in Hải Châu. Branch identity unresolved.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "08a925ba-b5a9-540d-a8e9-8e089a1fdae5",
+    "name": "Loving Vegan",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "0ccb958c-8cf5-5b11-a656-84b0b78a0340",
+    "name": "Phin Coffee Restaurant",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Official Phin site lists a new home at 47/28 Trần Hưng Đạo; target is 132/7 Trần Phú. Keep the historical target unchanged.",
+    "diagnostics": [
+      {
+        "url": "https://phincoffeehoian.com/location/phin-coffee-restaurant/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-lounge-an-bang/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-lab-roastery/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-coffee-breakfast-brunch/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 7
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "14f41dbe-0ca1-5974-8694-847a88ba477e",
+    "name": "Bánh Mì BÀ RY I Madam Ry",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "ROBOTS_DENIED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://banhmibary.vn/",
+        "status": "ROBOTS_DENIED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ROBOTS_DENIED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "ROBOTS_DENIED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "1549c3df-c973-5541-b3ba-103d467c47c1",
+    "name": "Yesh!",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://yesh.vn/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://yesh.vn/policies/contact-information",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "173b0710-aaf8-5d5b-a659-fa26f278f88a",
+    "name": "Spanda Yoga Café",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.spandayoga.vn/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.spandayoga.vn/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "18326aa5-b422-5623-a0ac-f713a22a6641",
+    "name": "Hoi An Basket Boat",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "PAGE_BUDGET",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianbasketboats.com/hoi-an-basket-boat-transportation",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianbasketboats.com/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianbasketboats.com/vi/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianbasketboats.com/ja/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianbasketboats.com/ko/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianbasketboats.com/zh/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 6
+    },
+    "skipped_candidate_counts": {
+      "PAGE_BUDGET": 4,
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "1a2efefd-10fd-5d74-824c-2d557c0b7e63",
+    "name": "dau bep banh mi",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 16
+    }
+  },
+  {
+    "destination_id": "1d8d7fe4-68c4-5ec8-9d79-46a407bf607d",
+    "name": "Bãi Bà Đa",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "20b4c0ea-e6f9-5414-8e1c-a90edf028575",
+    "name": "Bãi biển Tân Trà",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_SUPPORTED_FACT_FOUND",
+    "reason_label": "Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.",
+    "reason_codes": [
+      "NO_SUPPORTED_FACT_FOUND",
+      "NAME_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://vnexpress.net/hai-nam-sinh-mat-tich-khi-tam-bien-da-nang-3960932.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/thanh-nien-da-nang-chung-tay-bao-ve-moi-truong-bien-3340446.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/tin-tuc/le-cau-ngu-lang-ong-luu-giu-gia-tri-cua-truyen-thong-van-hoa-tam-linh-cong-dong-dan-cu-vung-bien",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/nld/nhuong-phao-cho-du-khach-nguoi-nuoc-ngoai-nam-nhan-vien-cuu-ho-o-da-nang-bi-song-cuon-mat-tich-196250105122722397.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/nld/hai-anh-em-sinh-doi-cung-mat-tich-khi-tam-bien-196240412132858107.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 5
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "21ec2b0c-b290-5645-85aa-09c01dd4bf0e",
+    "name": "Trại gà Đông Tảo - 2 Lúa",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://dantri.com.vn/kinh-doanh/bo-tui-tram-trieu-moi-thang-nho-ga-dong-tao-20151222065846112.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://vnexpress.net/chu-trang-trai-lam-giau-tu-2-trieu-dong-2923168.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "24a70dc7-8cce-5355-bcf9-83c550d5ef7c",
+    "name": "Cafe Caracoli",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "2918bead-ec97-5ada-8eb7-ac051088a975",
+    "name": "An Bang beach village",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2a10bee5-c511-5fc5-a23e-a86849ae251e",
+    "name": "Rainbowl Poke",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://rainbowlpoke.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2b8a4129-6cf6-5670-a0ca-4c70b36062a0",
+    "name": "Art Gallery",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/top-10-dia-chi-ve-tranh-tuong-tranh-treo-tuong-tai-da-nang-uy-tin-chuyen-nghiep-3292341.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/my-thuat-da-nang-co-hoi-va-thach-thuc-3229632.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/ru/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 5
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "2bcb62b1-8289-5505-b812-bfb23f2f6702",
+    "name": "Becoming Specialty Coffee",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "A specialist directory reports permanent closure. No first-party confirmation; do not assert current operation.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2ca428de-3a78-5793-9c3f-e2050370cb72",
+    "name": "Bai Bien Tan An",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/mot-ngay-2-thi-the-troi-dat-vao-bai-bien-da-nang-20251214121356823.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "2e661241-255a-577b-ad14-a8ef86e840b1",
+    "name": "Thom's Sourdough Bakery & Coffee - Hoi An Ancient Town",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "2f0c7636-b2f0-5e7c-b2ae-d9d1bdc8da68",
+    "name": "Núi Khe Kha To",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "2fc8d2b1-1fd2-5913-b681-3b7350ad879a",
+    "name": "Bãi Bìm",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_SUPPORTED_FACT_FOUND",
+    "reason_label": "Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.",
+    "reason_codes": [
+      "NO_SUPPORTED_FACT_FOUND",
+      "FETCH_FAILED",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/nham-nho-du-an-du-lich-tren-dao-cu-lao-cham-3021623.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/tan-hoang-bo-bien-bai-bim-3109219.html",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/hoi-an-25-ty-dong-xay-dung-ket-cau-ha-tang-cu-lao-cham-162067.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2017.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 3,
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5,
+      "PAGE_BUDGET": 2
+    }
+  },
+  {
+    "destination_id": "304466e7-9c21-51be-8370-b2b7917a24f3",
+    "name": "Cargo Club Cafe & Restaurant",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "HTTP_ERROR",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tastevietnam.asia/cargo-club-cafe-restaurant-hoi-an",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "HTTP_ERROR"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "HTTP_ERROR": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "30e00d7b-82a3-57fb-a5ad-eabd3ad94405",
+    "name": "Caddilac Bar & Grill",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "31551a86-b8c3-5dca-a366-5718a3f8d14b",
+    "name": "Tượng Mẹ Nhu",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/ba-bieu-tuong-bao-dung-o-xu-quang-3143918.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/uy-nghiem-tuong-dai-me-dung-si-thanh-khe-3196042.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://vnexpress.net/ky-uc-ve-nguoi-me-nuoi-giau-7-dung-si-thanh-khe-4740278.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "334e231f-9baf-50eb-8b8b-a2e7e588241c",
+    "name": "Café Sputnik",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "3549e540-e0c4-5fc5-9617-9a16ce8131e9",
+    "name": "Núi Khe Xương",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "38565b20-3b2a-52da-9cc4-ef1acf3e370f",
+    "name": "Small Secluded Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "39926ab7-6a77-5e65-ba38-e1400224d248",
+    "name": "Làng truyền thống Cơ Tu",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "FACT_SENTENCE_NOT_GROUNDED",
+    "reason_label": "Có từ khóa nhưng chưa xác định được câu khẳng định đúng về địa điểm.",
+    "reason_codes": [
+      "FACT_SENTENCE_NOT_GROUNDED",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/ru/ngay-hoi-van-hoa-co-tu-xa-tay-giang-lan-thu-i-nam-2026",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/chiem-nguong-lang-truyen-thong-co-tu-duoc-unesco-bao-tro-di-san-185560895.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "FACT_SENTENCE_NOT_GROUNDED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "3cb05808-9d40-5b85-a2f4-7ed38e7e3dbe",
+    "name": "Núi Đồng Đen",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/ru/tin-tuc/len-lich-kham-pha-da-nang-2026-cap-nhat-gia-ve-tham-quan-cac-diem-khu-du-lich",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "3d97cd53-bcf1-5503-a824-ee61cc42d1fd",
+    "name": "Bảo tàng Quân đội tỉnh Quảng Nam",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "PDF_UNSUPPORTED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.net/index.php/vi/laws/detail/Ban-hanh-Quy-che-ve-quan-ly-bao-ve-va-phat-huy-gia-tri-di-tich-lich-su-van-hoa-va-danh-lam-thang-canh-tren-dia-ban-tinh-Quang-Nam-12.html?download=1&id=0",
+        "status": "UNSUPPORTED_CONTENT",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "PDF_UNSUPPORTED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "UNSUPPORTED_CONTENT": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "3f75372e-c53c-5523-95a8-4f8df116c4b4",
+    "name": "Tunnel Entrance",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "43d16c82-9a09-57f3-ac08-4c4318546408",
+    "name": "Old Jets",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "45aa4777-b2e3-550b-b999-2443808e84f9",
+    "name": "Bia Nghĩa trủng Phước Ninh",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "HTTP_ERROR",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/ru/di-tich-lich-su/di-tich-quoc-gia-tai-da-nang",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/kham-pha-4-hien-vat-da-nang-de-nghi-cong-nhan-bao-vat-quoc-gia-3195740.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/bia-nghia-trung-phuoc-ninh-3195759.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/upload/others/202408/18303_8673.pdf",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "HTTP_ERROR"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3,
+      "HTTP_ERROR": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 6
+    }
+  },
+  {
+    "destination_id": "46cd5866-2adc-5a16-9702-b3e93a26963b",
+    "name": "Đi Outdoor",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Official operator identifies an equipment shop and a different address, while OSM marks a camp site. No campsite description added.",
+    "diagnostics": [
+      {
+        "url": "https://dioutdoor.vn/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://dioutdoor.vn/contact",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://dioutdoor.vn/cua-hang",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://dioutdoor.vn/about-us",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://dioutdoor.vn/dieu-khoan-va-dieu-kien",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://dioutdoor.vn/brands/di-outdoor",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 6
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5
+    }
+  },
+  {
+    "destination_id": "4ae9a92e-0a0a-5015-8720-e3b905905610",
+    "name": "Bo De Tam;Bodhicitta",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "4b3f85f5-e77c-5e2c-b224-4a73c09365b6",
+    "name": "Tượng Bồ Câu",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "4bbbfe57-8c5b-5a37-84c7-b32af17179b2",
+    "name": "Danasol - Eatery Cafe Workspace",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danasol-dn.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danasol-dn.com/danasol-menu-vi",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://danasol-dn.com/danasol-menu",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1,
+      "FETCH_FAILED": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "4cb222d1-5c88-59ce-ab25-7ccafaf0e640",
+    "name": "Đồn Nam Chơn",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/cong-trinh-hao-sau-duoi-chan-deo-hai-van-co-gia-tri-lich-su-ra-sao-100260803124337622.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/di-tim-co-thanh-don-chon-sang-va-tran-thu-hung-dich-thuc-185231103231006702.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/hai-tran-danh-tren-deo-hai-van-3086451.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/phat-hien-khao-co-moi-ve-vanh-dai-phong-thu-da-nang-185260731220649369.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 6
+    }
+  },
+  {
+    "destination_id": "4ef89e82-3eec-5015-83b1-70832156d4f8",
+    "name": "Bảo tàng Điện Bàn",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danang.gov.vn/vi/web/dng/w/phuong-dien-ban-bac-1",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "509e98e9-ab00-5781-9ea8-9d0bbb6399fd",
+    "name": "Firefly Restaurant & Bar",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "520e5e57-5006-5af9-beef-e3e5c4d8f6d6",
+    "name": "Babylon Steakgarden",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "HTTP_ERROR",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/upload/others/201702/16595_chung_nhan.pdf",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "HTTP_ERROR"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "HTTP_ERROR": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "5770d250-66aa-5828-888a-b2a4eb8e4063",
+    "name": "Di tích Đình Thanh Tẩy",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "FETCH_FAILED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/dinh-thanh-dong-o-cam-thanh-qua-tai-lieu-dieu-tra-ve-lang-xa-o-quang-nam-nam-1941-1943-685.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-1-2017.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/vai-thong-tin-ve-di-tich-dinh-lang-thanh-tay-594.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/Tin-tuc-su-kien/ban-giao-mat-bang-thi-cong-tu-bo-di-tich-dinh-thanh-tay-va-mieu-ong-dia-phuong-cam-chau-866.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Dinh/dinh-lang-ap-236.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/tag/quan-tr%E1%BB%8Dng",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 5,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 4
+    }
+  },
+  {
+    "destination_id": "57a9f871-f30f-5f7b-878b-6a1976c9f47c",
+    "name": "Đài Kỷ Niệm Danh Nhân Chí Sĩ Quảng Nam",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Dai-ky-niem-danh-nhan-chi-si-Quang-Nam-192.html",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-3-2013.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/bt-66-2024.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/KHONG-TU-MIEU-O-HOI-AN-154.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/ban-tin-3-2017.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2,
+      "FETCH_FAILED": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 1,
+      "PAGE_BUDGET": 3
+    }
+  },
+  {
+    "destination_id": "5a623a7c-7d69-58fb-986e-741bf0efdba5",
+    "name": "Banh Mi Phuong",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/saigontimes/banh-mi-phuong-tro-lai-phuc-vu-du-khach-tai-hoi-an-106871084.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "5aad8080-0722-5556-96e1-ec77a1b11f8f",
+    "name": "Havana",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Directory reports closure; no first-party confirmation of operation.",
+    "diagnostics": [
+      {
+        "url": "https://www.tripadvisor.fr/Restaurant_Review-g298082-d10243479-Reviews-Cafe_Havana_Bar_Restaurant-Hoi_An_Quang_Nam_Province.html",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "HTTP_ERROR": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "5bd4a5c6-03f7-51e2-919e-0885ef5cc36c",
+    "name": "Núi Hòng Chan",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "5c6dd71f-85fa-5e55-a771-ecb3ab779098",
+    "name": "Arung",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://dantri.com.vn/du-lich/kham-pha-rung-do-quyen-ngan-nam-tuoi-tren-dinh-truong-son-20161106224731841.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://dantri.com.vn/thoi-su/phat-hien-rung-do-quyen-ngan-nam-tuoi-tren-day-truong-son-20160903152607039.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://dantri.com.vn/tim-kiem/ph%C3%A1t%2Bhi%E1%BB%87n%2Bra%2Bkhu%2Br%E1%BB%ABng.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/chiem-nguong-rung-do-quyen-tram-tuoi-tren-dinh-truong-son-1851511470.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/nld/thoi-su-trong-nuoc/chuyen-mot-nguoi-mu-gui-dan-20090502122813527.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/huyen-thoai-truong-son-alang-bhuoch-da-tu-tran-185514926.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 6
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8,
+      "PAGE_BUDGET": 1
+    }
+  },
+  {
+    "destination_id": "5cce1bae-dea6-5d88-80e5-b47e49a9b471",
+    "name": "Nhà thờ Tộc Nguyễn Văn",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Heritage pages describe similarly named houses in Thanh Hà and Cẩm Kim; target is at Xuân Đông far from both.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2021.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-o-xa-cam-kim-1192.html",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/di-san-van-hoa/Nha-tho-toc/nha-tho-toc-247.html",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/page-10.html",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 5,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "5cec0379-a48f-5131-9b26-489586f1b2a9",
+    "name": "Vanessa Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/neon-vanessa-beach-party-cocobay-danang",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "5ee7c220-c2a8-5e24-94b8-900e7d79b378",
+    "name": "Bánh Xèo, Thịt Nướng, Nem Lụi Bà 9",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "5f056219-cb82-5ea4-a47f-ea18550cf43b",
+    "name": "Tượng Phật Phước Lý",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chua-chuc-thanh-hoi-an-quang-nam-790.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "6220f691-5056-5750-a812-c39df85958cd",
+    "name": "Bao An Macrobiotic",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://thucduongbaoan.com.vn/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "65b7a5e2-c28c-51b6-84aa-1ec52aa70434",
+    "name": "iVegan Supershop",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://ivegansupershop.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/tay-ho/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/hang-dieu/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/da-nang/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/hoi-an/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/nha-trang/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/tp-hcm/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://ivegansupershop.com/blog/vegan-buddha-bowl-vietnam-protein-menu/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 8
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "6f65f998-3373-5e53-b12c-d8e9fb32173c",
+    "name": "Tượng đài Dũng sĩ Điện Ngọc",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "EMPTY_CONTENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/nld/ban-doc/bang-ten-tuong-dai-bi-rot-chu-20181218213340727.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/quang-nam-yeu-cau-giai-trinh-ve-viec-xay-moi-tuong-dai-dung-si-dien-ngoc-185240806170320923.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/quang-nam-xay-dung-tuong-dai-dung-si-dien-ngoc-185143203.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://bvhttdl.gov.vn/diem-bao-hoat-dong-nganh-van-hoa-the-thao-va-du-lich-ngay-7-8-2024-20240807105758293.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "EMPTY_CONTENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "705b186f-174f-5978-a4db-af5f4f400af3",
+    "name": "Bamboo Bob Coffee",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://bamboo-bob.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://bamboo-bob.com/pages/bamboo-bob-cafe-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "71829bf6-1e28-5ea7-857d-7d4b8630b2dd",
+    "name": "Thom's Sourdough Bakery & Coffee - Tan Thanh Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "71c4bbeb-befc-5f46-9ec5-f7be98ac073e",
+    "name": "Bao's coffee place",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "7441cc6a-33b2-5d5b-8b5c-86f4a39c9b6d",
+    "name": "CSO Gallery",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "74a00ec8-b827-5191-9bcb-8014d1728c1e",
+    "name": "Đức Mẹ Trà kiệu",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "784ec039-6a68-5ac8-a845-2284dc502034",
+    "name": "Le Comptoir",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://lecomptoirdng.com/en/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/vi/contact-us/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/vi/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/contact-us/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/faq/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/menu/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/ko/contact-us/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://lecomptoirdng.com/cn/contact-us/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 8
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "79981906-7acf-51b4-bf84-ebdeedcd858c",
+    "name": "Lam Vien Restaurant",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/cuisine/standardized-food-providers-in-danang-city",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/cn/cuisine/standardized-food-providers-in-danang-city",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "7bfe4f14-7798-583d-bf1d-e2e055d90c1f",
+    "name": "Marble Mountains Museum",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/plan-your-da-nang-journey-2026-updated-admission-prices-for-attractions-and-tourist-sites",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "7e579b9a-34fd-556d-a236-f934f64db6c3",
+    "name": "Annien",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "ROBOTS_DENIED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.annenhoian.com/",
+        "status": "ROBOTS_DENIED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ROBOTS_DENIED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "ROBOTS_DENIED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "7eed3067-b559-5e32-bc34-64b660c4eed5",
+    "name": "Thom's Sourdough Bakery & Coffee - An Bang Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "7ffe093f-7f95-5780-8bab-574aa7bd7fa7",
+    "name": "Bikini Bottom Express An Bang",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://bikinibottomexpress.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://bikinibottomexpress.com/menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://bikinibottomexpress.com/about",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://bikinibottomexpress.com/locations",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "84e7ef4e-a012-51e5-8019-6a3ce2d7da84",
+    "name": "Karma Waters",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "88464ef2-bef4-589d-ae04-37e52336d7e7",
+    "name": "Cabanon Café",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "8898b840-b832-545e-8404-b5b42b15825b",
+    "name": "Sauce Nuoc Mam",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/cau-ky-nuoc-mam-viet-186070.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "88f837c5-8a9e-50e3-8884-448ab9b23e29",
+    "name": "Nguyen Duy Hieu",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "FETCH_FAILED",
+      "PDF_UNSUPPORTED",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-655.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2017.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ttbt-01-69-2025-full.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/ly-lich-di-tich-mo-nguyen-duy-hieu-chinh-thuc.pdf",
+        "status": "UNSUPPORTED_CONTENT",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "PDF_UNSUPPORTED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3,
+      "FETCH_FAILED": 2,
+      "UNSUPPORTED_CONTENT": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 2
+    }
+  },
+  {
+    "destination_id": "8b347c9b-5606-5775-b576-1fbb85468f86",
+    "name": "Nghĩa trang Liệt Sĩ",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/vo-liet-si-khoc-nghen-tim-chong-o-nghia-trang-liet-si-vi-xuyen-100261205150055066.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/don-190-hai-cot-liet-si-ve-nghia-trang-liet-si-quoc-gia-vi-xuyen-100261205114730711.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/14-liet-si-duoc-nguoi-dan-chi-noi-chon-cat-da-ve-an-nghi-tai-nghia-trang-liet-si-hoi-an-100261013095549043.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/trang-nghiem-le-truy-dieu-an-tang-14-hai-cot-liet-si-tai-da-nang-185261013104614868.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "8bc6b153-06fe-55fb-94c6-2f730e6309e7",
+    "name": "Tháp Khương Mỹ",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "FACT_SENTENCE_NOT_GROUNDED",
+    "reason_label": "Có từ khóa nhưng chưa xác định được câu khẳng định đúng về địa điểm.",
+    "reason_codes": [
+      "FACT_SENTENCE_NOT_GROUNDED",
+      "PDF_UNSUPPORTED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://dsvh.gov.vn/Upload/files/Tap%20chi%20DSVH/So%2043/4320_Di%20tim%20nhung%20dau%20an%20cua%20than%20Vishu%20trong%20ton%20giao%20Hiudu%20cua%20nguoi%20Cham.pdf",
+        "status": "UNSUPPORTED_CONTENT",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "PDF_UNSUPPORTED"
+        ]
+      },
+      {
+        "url": "https://dantri.com.vn/van-hoa/bi-an-bo-ba-thap-cham-hon-nghin-tuoi-o-quang-nam-20230203100935010.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "FACT_SENTENCE_NOT_GROUNDED"
+        ]
+      },
+      {
+        "url": "https://dsvh.gov.vn/bo-van-hoa%2C-the-thao-va-du-lich-tham-dinh-du-an-bao-ton%2C-tu-bo%2C-phuc-hoi-di-tich-thap-khuong-my-1529",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "UNSUPPORTED_CONTENT": 1,
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "8d533aee-3bf8-5342-9d10-9eb292a0db2d",
+    "name": "Nhà Thờ Bình An",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/danh-sach-94-xa-phuong-dac-khu-cua-thanh-pho-da-nang-2026",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "8f47e6d7-c585-5eeb-a50b-fea2ee35770e",
+    "name": "Cementerio militar franco-español de Y Pha Nho",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "91e417c7-be0d-5298-ab55-85e4ca1be7ff",
+    "name": "Bảo tàng Đà Nẵng",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Frozen address is 42 Trần Phú while current museum pages list 31 Trần Phú and event pages 42 Bạch Đằng. Address and relocation need review.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/bao-tang-da-nang-co-so-2",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "94b3e07a-af4e-51c5-b96e-09d1290344e3",
+    "name": "Nhà Bia",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_SUPPORTED_FACT_FOUND",
+    "reason_label": "Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.",
+    "reason_codes": [
+      "NO_SUPPORTED_FACT_FOUND",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://sunworld.vn/vi/banahills/check-in/nha-bia",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://sunworld.vn/banahills/check-in/nha-bia",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/natural/ba-na-hills-to-chuc-chuong-trinh-tri-an-nguoi-dan-quang-nam-da-nang",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "94b9c04d-732e-53fa-850e-1f1f9f465226",
+    "name": "Khu tưởng niệm vụ thảm sát đập Vĩnh Trinh",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/?t=Hu%E1%BB%B3nh%2BTh%E1%BB%8B%2BHuy%E1%BB%81n%2BNh%C6%B0",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/di-san-unesco-vi/do-thi-co-hoi-an",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "95b30995-c947-57d0-bccd-1a29ab68a2e3",
+    "name": "Hỏa Sơn",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "EMPTY_CONTENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/kham-pha/danh-thang-ngu-hanh-son-da-nang",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danang.gov.vn/ttdt/csdl/duong-pho/chi-tiet/252",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "EMPTY_CONTENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "971709de-8a9c-50f7-8976-eb05e91b23d2",
+    "name": "Bãi Xoan",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "98244f26-1def-516e-93dc-ffabe3b7eac9",
+    "name": "Bãi biển Bình Minh",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "FACT_SENTENCE_NOT_GROUNDED",
+    "reason_label": "Có từ khóa nhưng chưa xác định được câu khẳng định đúng về địa điểm.",
+    "reason_codes": [
+      "FACT_SENTENCE_NOT_GROUNDED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/bien-vi/bien-binh-minh-cham-nguyen-so-noi-ngay-moi-bat-dau",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "FACT_SENTENCE_NOT_GROUNDED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "9ab31f81-0147-5b95-ba83-ac48e24c7957",
+    "name": "Khu tưởng niệm Hà My",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/phuong-dien-ban-dong-event111.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "9abcb4b9-aa6e-5cb3-b979-08b50fa5bd1b",
+    "name": "Nghĩa trang liệt sĩ xã Điện Hồng",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/truy-dieu-va-an-tang-5-hai-cot-liet-si-tai-nghia-trang-liet-si-dien-ban-tay-3356284.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/chuyen-o-nghia-trang-liet-si-dien-ban-3096325.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/nhung-dau-chan-di-tim-dong-doi-3138592.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "9af445a5-bbdb-5302-bd76-1e74ea3ffc0a",
+    "name": "Núi Eo",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "UNSUPPORTED_FACT_CATEGORY",
+    "reason_label": "Chưa có bộ trích xuất thông tin cho loại địa điểm này.",
+    "reason_codes": [
+      "UNSUPPORTED_FACT_CATEGORY",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://thanhnien.vn/thong-ham-nui-eo-du-an-duong-cao-toc-da-nang-quang-ngai-185502726.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "UNSUPPORTED_FACT_CATEGORY"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/xe-tai-no-lop-trong-ham-cao-toc-da-nang---quang-ngai-giao-thong-ach-tac-nghiem-trong-1851497377.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "9e10548b-2997-54e9-a548-28905ce062a7",
+    "name": "Alt: Plant Based Vegan Café",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "9f5879fb-114b-5550-abd5-14b1adcd3fea",
+    "name": "Dragon's Head",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "a0bd4101-d763-51e5-9b30-08e58f7316c6",
+    "name": "Highlands Coffee",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://www.highlandscoffee.com.vn/",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://www.highlandscoffee.com.vn/vn/he-thong-cua-hang/386/highlands-coffee-azura-da-nang.html",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://www.highlandscoffee.com.vn/en/dealer/621/highlands-coffee-xvnt-da-nang.html",
+        "status": "HTTP_ERROR",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "HTTP_ERROR": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "a1a2bd54-0dbf-5c89-9775-7f841a76ba19",
+    "name": "Bãi San Hô",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danang.gov.vn/vi/web/dng/w/thong-tin-bao-chi-sang-31-7-2026",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://vnexpress.net/nhung-diem-lan-bien-ngam-san-ho-doc-viet-nam-4754020.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "a2be9335-d336-5c84-a2ae-afcd76de2b81",
+    "name": "Xanh Design DN Tiệm Cây và Nước",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "a4102969-afd9-5f55-a243-f02f50157d29",
+    "name": "Art in Paradise Da Nang 3D Museum",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "a4df5389-3bf6-5930-a27d-2cf22b547f36",
+    "name": "Núi Phước Tường",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://baodanang.vn/phuoc-tuong-nui-giua-pho-3092762.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "a761fce3-9486-5620-b037-ec5c03a8b4d0",
+    "name": "DI TÍCH LỊCH SỬ CÁCH MẠNG",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+    "reason_label": "Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.",
+    "reason_codes": [
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "FETCH_FAILED",
+      "ATTRIBUTED_SOURCE_NOT_INDEPENDENT",
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER",
+      "PAGE_BUDGET"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/di-san-van-hoa-hoi-an-25-nam.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Huynh-Du-178.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Nguyen-Gung-179.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "ATTRIBUTED_SOURCE_NOT_INDEPENDENT"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Thong-tin-ve-cac-di-tich-lich-su-cach-mang-o-Hoi-An-14.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 2,
+      "OK": 4
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 4
+    }
+  },
+  {
+    "destination_id": "a94d64ed-e3fb-5055-b31a-c7e3409f6e76",
+    "name": "Military blockhouse ruins",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "a9a659cc-c4cc-5737-a6c3-9a14445cc7fe",
+    "name": "Bai Bien Ha Binh",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "a9bf63be-de95-5bb0-bf04-2fececdb6054",
+    "name": "NOURISH eatery",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://nourisheatery.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://nourisheatery.com/menu/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "ab0267a3-2e7a-5588-9ef5-b1336976d7c3",
+    "name": "My Son Museum",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://vietnam.travel/things-to-do/explore-global-cultural-and-historical-values-my-son-sanctuary/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/everything-you-need-to-know-about-visiting-hours-and-cultural-performances-at-my-son-sanctuary",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "aecffbd7-96c4-5fe7-8677-3524643723aa",
+    "name": "Dinh Dong Museum and Café",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "aeebf8a1-9f6f-591f-aede-7d5dd111b32c",
+    "name": "Family Reataurant & Cafe",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "af3d8976-9a3d-5d69-a478-601b4031d73f",
+    "name": "To Quoc Ghi Cong",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danang.gov.vn/documents/37638/3398453/142%2Bbc.signed.pdf/590e2759-4e40-e080-fc78-32827477a6f5?t=1773997535805",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "b0a9720c-76a2-5227-a2e8-d7a034e7bbc9",
+    "name": "nghĩa trang liệt sĩ tổ quốc ghi công",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "b13d6aeb-9f31-5153-b9a1-12a5fca94afa",
+    "name": "Mate Restaurant and Coffee Hoi An",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://matehoian.com/",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "b49798cc-e26c-56ab-8541-930f689ce6c1",
+    "name": "Faifoo Central Restaurant",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://faifoocentralrestaurant.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://faifoocentralrestaurant.com/wp-content/uploads/2024/09/FAIFOO-MENU-IN-ENGLISH-.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://faifoocentralrestaurant.com/about/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "b4d4c72d-1658-5bc6-8d71-e2cb59aef63d",
+    "name": "Phan Kim Chi Art Gallery",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "b4e75ce6-20c3-508f-adb5-f8c495d018b8",
+    "name": "Luna Castle",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "b747b83c-caf7-507b-aef5-e0167afafcb7",
+    "name": "Nghé Coffee Hội An",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "b781b808-0cb7-536b-894d-f5c73424a618",
+    "name": "Đỉnh Quế",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "UNSUPPORTED_FACT_CATEGORY",
+    "reason_label": "Chưa có bộ trích xuất thông tin cho loại địa điểm này.",
+    "reason_codes": [
+      "UNSUPPORTED_FACT_CATEGORY",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/dulichtphcm/chinh-phuc-thien-duong-san-may-dinh-que-10778734.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "UNSUPPORTED_FACT_CATEGORY"
+        ]
+      },
+      {
+        "url": "https://tuoitre.vn/san-may-tam-gio-mua-ha-tren-dinh-que-quang-nam-20240523111215634.htm",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "UNSUPPORTED_FACT_CATEGORY"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Hanh-Trinh-Xanh.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "b964acbd-d2c6-5fa7-b119-17aea6f072f6",
+    "name": "Chickpea Eatery",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "ba43c342-819f-592f-959a-35ae75cceeb4",
+    "name": "Chu coffee",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.chucoffee.com/",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "bb457fc8-3ecb-55d7-931d-f96d2e995576",
+    "name": "Núi Cẩm Khê",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "c0fa3240-2c0e-5e1a-a6af-0b54fbcda056",
+    "name": "Little HaNoi Egg Coffee (Da Nang)",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "EMPTY_CONTENT",
+    "reason_label": "Chưa trích xuất được nội dung bài viết.",
+    "reason_codes": [
+      "EMPTY_CONTENT",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://littlehanoieggcoffee.vn/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "EMPTY_CONTENT"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c226fd7d-9356-5546-8a6b-152fbda97635",
+    "name": "Lapin Ca Phe",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c28cc38b-12e1-526a-9524-5757037e3193",
+    "name": "My An Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "c2e6cb56-a293-5eba-a5ef-39c03fa9f528",
+    "name": "Cardi Pizzeria",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Operator has multiple Cardi venues; exact correspondence to frozen 124 Bạch Đằng not established.",
+    "diagnostics": [
+      {
+        "url": "https://cardipizzeria.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c2f8265c-686f-5cc7-a121-d72a39c47cc4",
+    "name": "Terracotta Park",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "c7ebb5cb-e1ed-57e8-8b74-2fed9d0ad954",
+    "name": "7 Bridges Hoi An Craft Beer Tap Room",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.7bridges.vn/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/hanoi-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/hoian-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/ninh-binh-taproom-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/binhduongtaproom-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/lethanhton-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.7bridges.vn/dongdu-menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 7
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "c932f2f1-101e-52c7-9622-de1f9e9db328",
+    "name": "BaBaBa Japanese Restaurant",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Indexed Bababa official-looking site must be matched to frozen 333 Hồ Nghinh before branch-specific facts are used.",
+    "diagnostics": [
+      {
+        "url": "https://www.bababajapan.com/",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c94ec573-c07f-5c3a-89cf-d4db14e4ad07",
+    "name": "Hoi An Hideout Fishing Barbecue Tour",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.hoianhideoutfishing.com/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "cbc59ac7-eb26-5cbd-b3a0-b861b68b8ee0",
+    "name": "Bản sao nhà sàn",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "cdcbe895-f3b4-5483-a9b7-1f389c030a76",
+    "name": "IVegan",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "cf0123cf-a4dd-5b6a-83bc-9c22ce5d2c84",
+    "name": "Hùng Đông về và bạn tránh",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "cff59d12-18f2-5aeb-b4a0-ca4904bc6c41",
+    "name": "Chickpea Eatery",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Business-register result reports ceased tax registration at a different address; cannot infer venue closure or identity.",
+    "diagnostics": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "d06e3186-9b9a-520d-ab3f-6c6896e36b49",
+    "name": "Nhà hàng Chay",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "d0c4a948-d949-5144-89fa-a60dc0569ac1",
+    "name": "Dy Ban Nhân Dân Tinh Quang Nam",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "d1251021-9ef6-5989-9559-caa825e089e4",
+    "name": "Cầu Gò Nổi mới",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://thanhnien.vn/noi-nhip-cau-go-noi-hang-ngan-ho-dan-thoat-khoi-co-lap-185388411.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://www.vietnamplus.vn/quang-nam-thong-xe-cau-cot-thep-vuot-song-thu-bon-post218906.vnp",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://dantri.com.vn/thoi-su/khanh-thanh-cay-cau-bi-sap-3-nam-truoc-1378759243.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/cong-ty-cp-cong-trinh-giao-thong-van-tai-quang-nam-ghi-dau-an-giao-thong-xu-quang-3156956.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/lien-ket-vung-tay-3013570.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/noi-nhip-go-noi-3023910.html",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 6
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5
+    }
+  },
+  {
+    "destination_id": "d176e2cc-8213-56cf-88cd-24c3bde1a097",
+    "name": "Non Nuoc Beach",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "d1d10448-e26c-5ea6-84f5-84336c10661b",
+    "name": "Hiên Sushi Bar",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Directory says closed; no verified operator update.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Am-Thuc-danangfantasticity.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-so-3-2023.pdf",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "d1ef6a4d-18c6-538d-b370-a3edb30e1676",
+    "name": "Mom's Vegan Kitchen by Chickpea Eatery",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "A business-register result for Chickpea at 73/12 Trương Định reports ceased registration. Does not prove current venue closure.",
+    "diagnostics": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "d3faa7fa-a2d6-530d-858a-870eb3e69455",
+    "name": "Rosie's Cafe",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_READABLE_APPROVED_SOURCE",
+    "reason_label": "Chưa đọc được nội dung từ nguồn được phép.",
+    "reason_codes": [
+      "NO_READABLE_APPROVED_SOURCE",
+      "FETCH_FAILED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://www.rosiecafe.com/",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "FETCH_FAILED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "d4ebc596-e5af-5453-9941-66674f27b85c",
+    "name": "Cua Dai",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_SUPPORTED_FACT_FOUND",
+    "reason_label": "Trang chưa có nhóm thông tin mà bộ trích xuất hỗ trợ.",
+    "reason_codes": [
+      "NO_SUPPORTED_FACT_FOUND",
+      "TYPE_OR_LOCALITY_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/Tin-tuc-su-kien/le-hoi-cau-ngu-o-cua-dai-phuong-hoi-an-dong-1733.html",
+        "status": "OK",
+        "identity_confirmed": true,
+        "supported_facts": [],
+        "reason_codes": [
+          "NO_SUPPORTED_FACT_FOUND"
+        ]
+      },
+      {
+        "url": "https://www.hoianworldheritage.org.vn/en/news/Sightseeing/Cua-Dai-Beach-185.hwh",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "TYPE_OR_LOCALITY_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "d5ada5e2-fa02-5052-807c-b4bf68b00ecc",
+    "name": "Chill Coffee & Milktea - 61 Đỗ Thế Chấp",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "d7f9c20d-1766-5f04-8e44-71cd059bdf56",
+    "name": "Bãi Đá",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://danangfantasticity.com/en/kham-pha/den-da-nang-quang-nam-dung-quen-check-in-03-dia-diem-sieu-dep-nay",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://danangfantasticity.com/en/tin-tuc/ban-dao-son-tra-3",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 2
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "e094fdb6-f0a1-5b79-ba90-11c02a107e2a",
+    "name": "Từ đường tộc Lương Phú Trà",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "e43dc2e5-dbc1-5687-9869-c89d761c9254",
+    "name": "TASY STUDIO",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "e62ddf93-189d-508f-86d2-8c17a56f33a2",
+    "name": "Peanuts - Vegan Vietnamese Food",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://peanuts-restaurant.com/en/",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://peanuts-restaurant.com/en/menu",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      },
+      {
+        "url": "https://peanuts-restaurant.com/en/about-us",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 3
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "e9ea9a2c-07de-5bc5-a2e3-1b79c88cd7e5",
+    "name": "Bếp Của Mạ - Cơm niêu và món Huế",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "eb2d09e4-41b1-531c-91d0-d197f3b03490",
+    "name": "Diep Dong Nguyen",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Heritage article mentions 80 Nguyễn Thái Học; frozen house address is 58. No automatic number correction.",
+    "diagnostics": [
+      {
+        "url": "https://www.hoianworldheritage.org.vn/en/news/Monument/Diep-Dong-Nguyen-old-house-241.hwh",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/bang-hieu-xua-tai-mot-so-di-tich-trong-khu-pho-co-hoi-an-1280.html",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1,
+      "FETCH_FAILED": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "eccd76c6-22a0-5a60-8fc4-e9d5bca2de19",
+    "name": "Carol Lounge",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "New source conflicts require human review.",
+    "diagnostics": [
+      {
+        "url": "https://carollounge.com/",
+        "status": "FETCH_FAILED",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://thanhnien.vn/da-nang-cong-an-dot-kich-quan-bar-carol-lounge-phat-hien-khach-duong-tinh-ma-tuy-1851537960.htm",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "FETCH_FAILED": 1,
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "f37dffe7-caf1-55c6-8a5c-59472e79acc4",
+    "name": "Art Coffee",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "fbf6ee9a-3557-5c77-8254-d06ca692ab22",
+    "name": "Đài Tưởng niệm Liệt sỹ thành phố Đà Nẵng",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "fc22b19e-16bb-542b-bc59-a191983a392b",
+    "name": "Memorial to the victims of the Flight 229 plane crash on March 15, 1979.",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NO_APPROVED_SOURCE",
+    "reason_label": "Các URL ứng viên chưa thuộc nguồn được phép.",
+    "reason_codes": [
+      "NO_APPROVED_SOURCE",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {},
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "fcd618a9-312a-5a2f-9f58-7b6826a18ae5",
+    "name": "Tượng đài anh hùng dân tộc Tây Giang",
+    "decision": "CANDIDATE_ONLY",
+    "description": null,
+    "primary_reason": "NAME_NOT_CONFIRMED",
+    "reason_label": "Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.",
+    "reason_codes": [
+      "NAME_NOT_CONFIRMED",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "No independently grounded new fact.",
+    "diagnostics": [
+      {
+        "url": "https://tuoitre.vn/phunuonline/nhie-u-sau-pha-m-trong-xay-du-ng-tuo-ng-da-i-n-trang-long-vo-i-kinh-phi-146-ty-do-ng-110117171.htm",
+        "status": "OK",
+        "identity_confirmed": false,
+        "supported_facts": [],
+        "reason_codes": [
+          "NAME_NOT_CONFIRMED"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "ffa4bace-4793-5a03-a0cc-ce6654d20a94",
+    "name": "Driftwood Village",
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "description": null,
+    "primary_reason": "PREVIOUS_CONFLICT_HOLD",
+    "reason_label": "Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.",
+    "reason_codes": [
+      "PREVIOUS_CONFLICT_HOLD",
+      "UNAPPROVED_PUBLISHER"
+    ],
+    "identity_basis": "Operator lists 02A Lê Hồng Phong; mapped point has no address. Current venue-to-point correspondence needs confirmation.",
+    "diagnostics": [
+      {
+        "url": "https://www.vietnamplus.vn/tu-tan-du-bao-to-den-tuyet-tac-nghe-thuat-lang-cui-lu-giua-long-hoi-an-post1082716.vnp",
+        "status": "OK",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      },
+      {
+        "url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Fbien-cui-lu-thanh-tac-pham-nghe-thuat-2024021307210212.htm",
+        "status": "UNSUPPORTED_CONTENT",
+        "identity_confirmed": null,
+        "supported_facts": [],
+        "reason_codes": [
+          "PREVIOUS_CONFLICT_HOLD"
+        ]
+      }
+    ],
+    "evidence_summary": {},
+    "source_urls": [],
+    "page_status_counts": {
+      "OK": 1,
+      "UNSUPPORTED_CONTENT": 1
+    },
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  }
+]

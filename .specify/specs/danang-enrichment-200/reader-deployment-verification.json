@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-12-15T09:25:06.161483+07:00",
+  "provider": "direct",
+  "credential_required": false,
+  "dag_id": "dag_destination_research",
+  "run_id": "direct-reader-20261215T021651Z",
+  "run_state": "success",
+  "task_state": "success",
+  "try_number": 2,
+  "paused": false,
+  "schedule": "0 3 * * *",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "next_run_local": "2026-12-16T03:00:00+07:00",
+  "dag_pause_states": {
+    "dag_destination_research": false,
+    "dag_silver_transform_dq": true,
+    "dag_kafka_feedback_microbatch": false,
+    "dag_gold_serving_sync": true,
+    "dag_admin_units_sync": true,
+    "dag_dbt_gold_marts": true,
+    "dag_bronze_ingestion_incremental": true
+  },
+  "metadatabase": "healthy",
+  "scheduler": "healthy",
+  "web_ui_login_http_status": 200,
+  "persisted_next_dagrun_create_after": "2026-12-15T20:00:00+00:00"
+}

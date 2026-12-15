@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "target_detail_count": 200,
+  "list_pages": 30,
+  "danang_active_destinations": 2996,
+  "national_active_destinations": 24242,
+  "all_200_list_and_detail_descriptions_match": true
+}
