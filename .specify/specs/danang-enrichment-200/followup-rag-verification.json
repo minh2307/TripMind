@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "target_count": 200,
+  "all_target_descriptions_in_retrieval": true,
+  "all_original_source_timestamps_preserved": true,
+  "pending_cache_invalidations": 0
+}

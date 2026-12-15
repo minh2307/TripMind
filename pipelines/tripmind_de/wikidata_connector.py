@@ -81,6 +81,12 @@ class WikidataConnector:
         self.last_request = None
 
     def fetch(self, entity_ids, province_code, rate_limit_rpm=60, request_guard=None):
+        snapshot = datetime.now(timezone.utc).isoformat()
+        return [parse_entity(entity, province_code, snapshot) for entity in
+                self.fetch_entities(entity_ids, rate_limit_rpm, request_guard)]
+
+    def fetch_entities(self, entity_ids, rate_limit_rpm=60, request_guard=None):
+        """Retain raw evidence, including non-place candidates rejected by reconciliation."""
         ids = sorted(set(entity_ids))
         if not ids or len(ids) > 1000 or any(not re.fullmatch(r"Q[1-9]\d*", x) for x in ids):
             raise ValueError("Provide 1–1000 explicit Wikidata Q IDs")
@@ -90,7 +96,6 @@ class WikidataConnector:
         client = self.client or httpx.Client(timeout=60)
         records = []
         retry_after = 0.0
-        snapshot = datetime.now(timezone.utc).isoformat()
         from contextlib import nullcontext
 
         try:
@@ -131,7 +136,7 @@ class WikidataConnector:
                             entities = data.get("entities", {})
                             if set(entities) != set(chunk):
                                 raise ValueError("Wikidata incomplete response")
-                            records.extend(parse_entity(entities[qid], province_code, snapshot) for qid in chunk)
+                            records.extend(entities[qid] for qid in chunk)
                         break
                     except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPStatusError) as exc:
                         if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {
