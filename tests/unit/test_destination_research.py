@@ -211,6 +211,11 @@ def test_real_collection_freezes_exact_scope_and_preserves_previous_reviews(tmp_
         collector = research.Collector(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None)
         manifest = research.collect_research(old, ledger, root, collector, progress=lambda *a, **kw: None)
         assert manifest['research_count'] == manifest['descriptions_updated'] == 1
+        assert manifest['primary_reason_counts'] == {'EVIDENCE_ACCEPTED': 1}
+        reasons = __import__('json').loads((root / 'reasons.json').read_text())
+        assert len(reasons) == 1 and reasons[0]['destination_id'] == 'one'
+        assert reasons[0]['reason_label'] == research.REASON_LABELS['EVIDENCE_ACCEPTED']
+        assert len(reasons[0]['diagnostics']) == 2
         reviews = __import__('json').loads((root / 'reviews.json').read_text())
         assert {r['destination_id']: r['description'] is None for r in reviews} == {'one': False, 'done': True}
     with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Frozen replay attempted network'))) as client:
@@ -470,3 +475,47 @@ def test_sealed_policy_three_evidence_remains_readable_after_reader_upgrade(tmp_
     value = {'policy_version': 3, 'previous_manifest_checksum': compute_payload_checksum(previous), 'files': {}}
     save_json(tmp_path / 'manifest.json', value)
     assert research.load_research(tmp_path, previous) == value
+
+
+def test_reason_csv_export_checks_frozen_coverage_and_escapes_spreadsheet_formulas(tmp_path):
+    import csv
+    from pipelines.tripmind_de.province_crawl import save_json
+    from pipelines.tripmind_de.text_utils import compute_payload_checksum
+    rows = [{'destination_id': 'one', 'name': '=untrusted()', 'decision': 'CANDIDATE_ONLY',
+             'primary_reason': 'NO_APPROVED_SOURCE', 'reason_label': research.REASON_LABELS['NO_APPROVED_SOURCE'],
+             'reason_codes': ['NO_APPROVED_SOURCE'], 'identity_basis': 'No page', 'description': None,
+             'source_urls': [], 'page_status_counts': {}, 'skipped_candidate_counts': {}, 'diagnostics': []}]
+    manifest = {'policy_version': research.POLICY_VERSION, 'research_count': 1, 'target_ids': ['one'],
+                'files': {'reasons.json': compute_payload_checksum(rows)}}
+    save_json(tmp_path / 'reasons.json', rows)
+    save_json(tmp_path / 'manifest.json', manifest)
+    output = tmp_path / 'review.csv'
+    assert research.export_reason_report(tmp_path, output) == 1
+    exported = list(csv.DictReader(output.open(encoding='utf-8-sig')))
+    assert exported[0]['name'] == "'=untrusted()"
+    assert exported[0]['reason_label'] == rows[0]['reason_label']
+    save_json(tmp_path / 'reasons.json', [{**rows[0], 'primary_reason': 'EVIDENCE_ACCEPTED'}])
+    with pytest.raises(ValueError, match='checksum'):
+        research.export_reason_report(tmp_path, output)
+
+
+def test_same_publisher_reason_counts_pages_separately_from_independent_evidence():
+    docs = [page(url, '<p>Bãi biển Mỹ Khê, phường An Hải, có cát trắng.</p>') for url in
+            ['https://danangfantasticity.com/beach', 'https://danang.gov.vn/other']]
+    result = research.evaluate(destination(), record(), {}, docs)
+    assert result['evidence_summary']['WHITE_SAND'] == {'page_votes': 2, 'publisher_count': 1,
+                                                       'independent_votes': 1, 'required_votes': 2}
+
+
+def test_report_cli_export_is_offline_even_if_paid_mode_is_selected(tmp_path, monkeypatch, capsys):
+    import json
+    from scripts import run_destination_research as cli
+    from pipelines.tripmind_de.province_crawl import save_json
+    from pipelines.tripmind_de.text_utils import compute_payload_checksum
+    save_json(tmp_path / 'reasons.json', [])
+    save_json(tmp_path / 'manifest.json', {'research_count': 0, 'target_ids': [], 'files': {'reasons.json': compute_payload_checksum([])}})
+    monkeypatch.delenv('BRAVE_SEARCH_API_KEY', raising=False)
+    monkeypatch.setattr('sys.argv', ['run_destination_research', '--provider', 'brave', '--export-report', str(tmp_path)])
+    monkeypatch.setattr(cli, 'execute_pipeline_attempt', lambda *a, **kw: pytest.fail('Report export requested DB/network'))
+    assert cli.main() == 0
+    assert json.loads(capsys.readouterr().out)['status'] == 'EXPORTED'

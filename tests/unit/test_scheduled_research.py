@@ -67,6 +67,7 @@ def test_noop_runs_keep_conflict_queue_across_restart_and_completed_replay_is_of
         second = job.run_research_job(**setup, run_id='day-2', client=client)
     assert first['status'] == second['status'] == 'NO_ELIGIBLE_CHANGES'
     assert first['held_for_review'] == second['held_for_review'] == 1
+    assert first['primary_reason_counts'] == {'PREVIOUS_CONFLICT_HOLD': 1}
     state_before = (setup['root'] / 'state.json').read_bytes()
     with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Completed replay attempted network'))) as client:
         assert job.run_research_job(**setup, run_id='day-1', client=client) == first

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pipelines.tripmind_de.enrichment_job import load_prepared
+from pipelines.tripmind_de.destination_research import export_reason_report
 from pipelines.tripmind_de.pipeline_control import execute_pipeline_attempt
 from pipelines.tripmind_de.scheduled_research import run_research_job
 from pipelines.tripmind_de.settings import get_pipeline_settings
@@ -25,7 +26,18 @@ def main():
     parser.add_argument('--source-catalog', type=Path, help='Optional frozen URL catalog for direct mode')
     parser.add_argument('--run-id', default=str(uuid.uuid4()), help='Reuse exactly this ID to retry a failed run')
     parser.add_argument('--check-config', action='store_true', help='Offline configuration check; makes no API/DB requests')
+    parser.add_argument('--export-report', type=Path, metavar='RESEARCH_ROOT', help='Export the frozen per-destination reason report; no network/DB')
+    parser.add_argument('--output', type=Path, help='CSV review export path; defaults to RESEARCH_ROOT/reasons.csv')
     args = parser.parse_args()
+    if args.export_report:
+        try:
+            output = args.output or args.export_report / 'reasons.csv'
+            count = export_reason_report(args.export_report, output)
+            print(json.dumps({'status': 'EXPORTED', 'count': count, 'output': str(output)}, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError, KeyError) as error:
+            print(json.dumps({'status': 'FAILED', 'error_type': type(error).__name__}))
+            return 1
     key = os.getenv('BRAVE_SEARCH_API_KEY', '').strip() if args.provider == 'brave' else None
     if args.provider == 'brave' and not key:
         print(json.dumps({'status': 'CONFIGURATION_REQUIRED', 'missing': ['BRAVE_SEARCH_API_KEY']}))

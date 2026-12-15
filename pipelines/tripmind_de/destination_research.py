@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import csv
 import ipaddress
 import json
 import re
@@ -67,6 +68,8 @@ REASON_LABELS = {
     'PREVIOUS_CONFLICT_HOLD': 'Giữ chờ duyệt vì mâu thuẫn đã ghi nhận trước đó.',
     'SOURCE_CONFLICT': 'Nguồn có mâu thuẫn về danh tính, địa chỉ, tọa độ hoặc hoạt động.',
     'NO_APPROVED_SOURCE': 'Các URL ứng viên chưa thuộc nguồn được phép.',
+    'NO_CANDIDATE_URL': 'Chưa có URL nguồn ứng viên cho địa điểm.',
+    'PAGE_BUDGET': 'URL chưa được đọc vì đã đạt giới hạn trang của hồ sơ.',
     'NO_READABLE_APPROVED_SOURCE': 'Chưa đọc được nội dung từ nguồn được phép.',
     'UNAPPROVED_PUBLISHER': 'Nhà xuất bản chưa được phê duyệt cho hồ sơ này.',
     'ROBOTS_DENIED': 'Website không cho phép thu thập theo robots.txt.',
@@ -352,7 +355,7 @@ def _explain(result, primary, diagnostics):
 def evaluate(target, source, previous, pages):
     result = {'destination_id': target['id'], 'name': target['canonical_name'], 'description': None,
               'decision': 'CANDIDATE_ONLY', 'identity_basis': 'No independently grounded new fact.',
-              'wikidata_match_accepted': False, 'sources': [], 'automation_policy': POLICY_VERSION}
+              'wikidata_match_accepted': False, 'sources': [], 'automation_policy': POLICY_VERSION, 'evidence_summary': {}}
     if previous.get('decision') == 'IDENTITY_OR_OPERATION_REVIEW':
         audit = [{'url': p['url'], 'status': p.get('status'), 'identity_confirmed': None,
                   'supported_facts': [], 'reason_codes': ['PREVIOUS_CONFLICT_HOLD']} for p in pages]
@@ -436,6 +439,9 @@ def evaluate(target, source, previous, pages):
                 continue
             independent.append(candidate)
         strong = next((e for e in evidence if e['operator_exact_identity']), None)
+        result['evidence_summary'][fact] = {'page_votes': len(evidence),
+            'publisher_count': len({e['publisher'] for e in evidence}),
+            'independent_votes': len(independent), 'required_votes': 1 if strong else 2}
         accepted = [strong] if strong else independent[:2] if len(independent) >= 2 else []
         if accepted:
             sources = [{k: v for k, v in e.items() if k not in {'subject_text', 'sentence', 'operator_exact_identity'}} for e in accepted]
@@ -612,6 +618,33 @@ def load_research(root, previous_manifest):
     return manifest
 
 
+def export_reason_report(root, output):
+    """Render a review CSV from the checksum-frozen reason report, without network/DB."""
+    root, output = Path(root), Path(output)
+    manifest = json.loads((root / 'manifest.json').read_text())
+    rows = json.loads((root / 'reasons.json').read_text())
+    if compute_payload_checksum(rows) != manifest['files'].get('reasons.json'):
+        raise ValueError('Reason report checksum changed')
+    ids = [r['destination_id'] for r in rows]
+    if len(ids) != len(set(ids)) or len(ids) != manifest['research_count'] or set(ids) != set(manifest['target_ids']):
+        raise ValueError('Reason report differs from frozen research scope')
+    if output.suffix.lower() != '.csv':
+        raise ValueError('Review export must use a CSV output path')
+    columns = ['destination_id', 'name', 'decision', 'primary_reason', 'reason_label', 'reason_codes',
+               'identity_basis', 'description', 'source_urls', 'page_status_counts', 'skipped_candidate_counts']
+    with output.open('w', encoding='utf-8-sig', newline='') as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for row in rows:
+            values = {}
+            for key in columns:
+                value = row.get(key)
+                value = json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else str(value or '')
+                values[key] = "'" + value if value.lstrip().startswith(('=', '+', '-', '@')) else value
+            writer.writerow(values)
+    return len(rows)
+
+
 def collect_research(previous_root, ledger, root, collector, progress=print, discovery=None,
                      previous_decisions=None, require_search_success=False, on_decision=None,
                      provider=None, source_catalog=None):
@@ -719,6 +752,10 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
         if held.get(identifier, {}).get('decision') == 'IDENTITY_OR_OPERATION_REVIEW':
             previous_review = held[identifier]
         decision = evaluate(target, source, previous_review, documents)
+        if decision['decision'] == 'CANDIDATE_ONLY' and not documents:
+            primary = 'NO_APPROVED_SOURCE' if skipped else 'NO_CANDIDATE_URL'
+            decision = _explain(decision, primary, decision['diagnostics'])
+        decision['reason_codes'] = list(dict.fromkeys(decision['reason_codes'] + [r['status'] for r in skipped]))
         decision.update(query=query[:240], search_status=search['status'], candidates_discovered=len(search['candidates']),
                         pages=[{'url': p['url'], 'requested_url': p['requested_url'], 'status': p['status'],
                                 'title': p.get('title', ''), 'checksum': compute_payload_checksum(p)} for p in documents],
@@ -734,12 +771,19 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
                 'description': None, 'decision': 'PRESERVE_PREVIOUS_REVIEW'}) for identifier, row in prior.items()]
     save_json(root / 'decisions.json', decisions)
     save_json(root / 'reviews.json', reviews)
+    reasons = [{**{k: d[k] for k in ['destination_id', 'name', 'decision', 'description', 'primary_reason',
+                'reason_label', 'reason_codes', 'identity_basis', 'diagnostics', 'evidence_summary']},
+                'source_urls': [s['url'] for s in d['sources']],
+                'page_status_counts': dict(Counter(p['status'] for p in d['pages'])),
+                'skipped_candidate_counts': dict(Counter(p['status'] for p in d['skipped_candidates']))} for d in decisions]
+    save_json(root / 'reasons.json', reasons)
     files = {p.relative_to(root).as_posix(): compute_payload_checksum(json.loads(p.read_text()))
              for p in sorted(root.rglob('*.json')) if p.name not in {'manifest.json', 'progress.json'}}
     manifest = {**binding, 'created_at': datetime.now(timezone.utc).isoformat(), 'files': files,
                 'research_count': len(scope), 'previously_held': sum(prior[r['destination_id']].get('decision') == 'IDENTITY_OR_OPERATION_REVIEW' for r in scope),
                 'descriptions_updated': sum(d['description'] is not None for d in decisions),
                 'decision_counts': dict(Counter(d['decision'] for d in decisions)),
+                'primary_reason_counts': dict(Counter(d['primary_reason'] for d in decisions)),
                 'page_status_counts': dict(Counter(p['status'] for d in decisions for p in d['pages'])),
                 'new_search_candidates': 0 if provider == 'direct' else sum(d['candidates_discovered'] for d in decisions)}
     if provider == 'direct':

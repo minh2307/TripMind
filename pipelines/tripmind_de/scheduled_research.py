@@ -174,6 +174,7 @@ def _run_locked(conn, settings, root, run_id, api_key, *, bootstrap_root, ledger
     output = {'status': 'PUBLISHED' if eligible else 'NO_ELIGIBLE_CHANGES', 'job_id': identity,
               'provider': provider,
               'research_count': manifest['research_count'], 'descriptions_updated': eligible,
+              'primary_reason_counts': manifest.get('primary_reason_counts', {}),
               'held_for_review': len(holds), 'candidate_only': manifest['decision_counts'].get('CANDIDATE_ONLY', 0),
               'research_root': str(research_root), 'release_id': publication.get('release_id') if publication else None}
     next_state = {**state, 'publication_root': str(next_publication), 'holds': holds,
