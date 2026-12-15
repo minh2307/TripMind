@@ -321,3 +321,9 @@ The SRS lives in `docs/SRS.md`. SDD records live in
 `.specify/specs/platform-foundations/`, plus
 `.specify/specs/cross-08-observability/`. `.specify/` is ignored by default;
 these task-specific records are explicitly included in the implementation commits.
+
+### Daily destination source research
+
+`dag_destination_research` runs direct API research at **03:00 Asia/Ho_Chi_Minh daily** and only publishes descriptions that pass the existing evidence/data gates. Conflict holds and interrupted publication checkpoints survive retries and restarts. Initial activation requires a Brave Web Search key; the DAG stays paused until setup.
+
+See [API key setup, Airflow activation, standalone Python and recovery](docs/operations/destination-research.md).

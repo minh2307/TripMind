@@ -16,9 +16,10 @@ def bag():
     return DagBag(dag_folder=str(ROOT / "pipelines/dags"), include_examples=False)
 
 
-def test_all_six_dags_import_and_have_bounded_retries(bag):
+def test_all_dags_import_and_have_bounded_retries(bag):
     assert bag.import_errors == {}
     assert set(bag.dags) == {
+        "dag_destination_research",
         "dag_admin_units_sync",
         "dag_bronze_ingestion_incremental",
         "dag_kafka_feedback_microbatch",
@@ -64,3 +65,12 @@ def test_streaming_is_continuous_bounded_and_manual_sources_are_paused(bag):
     assert stream.params["max_records"] == 500
     assert stream.is_paused_upon_creation is True
     assert bag.dags["dag_bronze_ingestion_incremental"].schedule_interval is None
+
+
+def test_destination_research_is_daily_vietnam_time_and_paused_for_initial_key_setup(bag):
+    dag = bag.dags["dag_destination_research"]
+    assert dag.schedule_interval == "0 3 * * *"
+    assert str(dag.timezone) == "Asia/Ho_Chi_Minh"
+    assert dag.is_paused_upon_creation is True
+    assert set(dag.task_ids) == {"research_validate_publish"}
+    assert dag.get_task("research_validate_publish").show_return_value_in_logs is False

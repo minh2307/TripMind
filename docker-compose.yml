@@ -130,6 +130,8 @@ services:
       retries: 10
 
   airflow:
+    image: ${TRIPMIND_AIRFLOW_IMAGE:-tripmindai-airflow:latest}
+    user: "${AIRFLOW_UID:-1000}:0"
     build:
       context: .
       dockerfile: docker/airflow/Dockerfile
@@ -155,6 +157,7 @@ services:
       AIRFLOW__WEBSERVER__WORKERS: "1"
       AIRFLOW__WEBSERVER__WORKER_REFRESH_INTERVAL: "0"
       AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: Asia/Ho_Chi_Minh
       _AIRFLOW_DB_MIGRATE: "true"
       _AIRFLOW_WWW_USER_CREATE: "true"
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
@@ -171,6 +174,8 @@ services:
       DBT_TARGET_PATH: /tmp/tripmind-dbt/target
       DBT_LOG_PATH: /tmp/tripmind-dbt/logs
       DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+      TRIPMIND_RESEARCH_ROOT: /opt/tripmind/.data/destination-research
     ports:
       - "8080:8080"
     volumes:
@@ -180,6 +185,10 @@ services:
       - ./specs:/opt/tripmind/specs:ro
       - ./dbt:/opt/tripmind/dbt:ro
       - ./scripts:/opt/tripmind/scripts:ro
+      - ./.data/danang-enrichment/reviewed:/opt/tripmind/.data/danang-enrichment/reviewed:ro
+      - ./.specify/specs/danang-enrichment-200:/opt/tripmind/.specify/specs/danang-enrichment-200:ro
+      - ./.data/destination-research:/opt/tripmind/.data/destination-research
+      - airflow_logs:/opt/airflow/logs
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health >/dev/null && airflow jobs check --job-type SchedulerJob --local >/dev/null"]
       interval: 20s
@@ -202,6 +211,7 @@ services:
       - valhalla_data:/custom_files
 
 volumes:
+  airflow_logs:
   postgres_data:
   minio_data:
   kafka_data:
