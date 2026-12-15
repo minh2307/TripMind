@@ -176,6 +176,7 @@ services:
       DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
       BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
       TRIPMIND_RESEARCH_ROOT: /opt/tripmind/.data/destination-research
+      TRIPMIND_RESEARCH_PROVIDER: ${TRIPMIND_RESEARCH_PROVIDER:-direct}
     ports:
       - "8080:8080"
     volumes:

@@ -1,4 +1,4 @@
-"""Daily direct-API research and conditional publication, without an agent or LLM."""
+"""Daily free direct-source research and guarded publication, without an agent."""
 from __future__ import annotations
 
 import os
@@ -19,23 +19,26 @@ from pipelines.tripmind_de.settings import get_pipeline_settings
 def _run_destination_research(**context):
     settings = get_pipeline_settings()
     def operation(conn, metadata):
-        key = os.getenv('BRAVE_SEARCH_API_KEY', '').strip()
-        if not key:
-            try:
-                key = (BaseHook.get_connection('tripmind_brave_search').password or '').strip()
-            except Exception:
-                raise ValueError('Configure Airflow Connection tripmind_brave_search password before enabling this DAG') from None
-        if not key:
-            raise ValueError('Search API key is required in tripmind_brave_search')
-        mask_secret(key)
+        provider = os.getenv('TRIPMIND_RESEARCH_PROVIDER', 'direct').strip().lower()
+        key = None
+        if provider == 'brave':
+            key = os.getenv('BRAVE_SEARCH_API_KEY', '').strip()
+            if not key:
+                try:
+                    key = (BaseHook.get_connection('tripmind_brave_search').password or '').strip()
+                except Exception:
+                    raise ValueError('Configure tripmind_brave_search only when opting into Brave mode') from None
+            if not key:
+                raise ValueError('Search API key is required for Brave mode')
+            mask_secret(key)
         root = Path(os.getenv('TRIPMIND_RESEARCH_ROOT', str(settings.repo_root / '.data/destination-research')))
-        return run_research_job(conn, settings, root, metadata['run_id'], key)
+        return run_research_job(conn, settings, root, metadata['run_id'], key, provider=provider)
     return execute_pipeline_attempt(context, 'dag_destination_research', settings, operation)
 
 
 with DAG(
     dag_id='dag_destination_research',
-    description='Direct API discovery, durable review queue and evidence-gated description publication',
+    description='Free public-source discovery, durable review queue and evidence-gated publication',
     start_date=pendulum.datetime(2026, 12, 15, tz='Asia/Ho_Chi_Minh'),
     schedule='0 3 * * *',
     catchup=False,

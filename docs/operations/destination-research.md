@@ -1,72 +1,58 @@
-# Tự động đối chiếu địa điểm bằng Python và Airflow
+# Tự động đọc nguồn địa điểm miễn phí
 
-DAG `dag_destination_research` chạy **hàng ngày lúc 03:00, Asia/Ho_Chi_Minh**. Python gọi trực tiếp Brave Web Search API, đọc trang nguồn công khai, kiểm chứng và chỉ xuất bản mô tả đủ căn cứ. Không cần agent hoặc LLM trong lúc vận hành.
+DAG `dag_destination_research` dùng mặc định **`direct`**, chạy lúc **03:00 hằng ngày, Asia/Ho_Chi_Minh**. Không cần khóa Brave, tài khoản tìm kiếm trả phí, agent hoặc LLM. Python đọc trực tiếp nguồn công khai; chỉ mô tả đủ căn cứ mới được xuất bản.
 
-## Cấu hình khóa API
+## Nguồn và giới hạn
 
-1. Mở [Brave Search API Dashboard](https://api-dashboard.search.brave.com/), đăng nhập và tạo khóa có quyền dùng **Web Search**. Chọn hạn mức phù hợp: hiện tối đa khoảng 145 truy vấn/ngày, tương đương 4.495 truy vấn cho tháng 31 ngày, chưa tính retry. Không cần khóa OpenAI/Gemini.
-2. Mở [Airflow cục bộ](http://localhost:8080), đăng nhập bằng tài khoản đã cấu hình trong `.env.airflow.local`.
-3. Vào **Admin → Connections → +** và điền:
+- Dùng các URL trong ledger/catalog đã lưu, website của đơn vị vận hành và các nhà xuất bản được nhận diện.
+- Tìm thêm URL từ RSS/Atom được website khai báo và sitemap cùng host. Chỉ sau khi đọc trang HTML thực tế và qua kiểm chứng, thông tin mới có thể cập nhật mô tả; tiêu đề/trích đoạn của feed không phải bằng chứng.
+- Tuân thủ robots.txt, HTTPS công khai, giới hạn tốc độ, kích thước và DNS. Chuyển hướng sang host khác bị chặn trước khi gửi request.
+- Mỗi run khám phá tối đa 12 host, 4 index/host, 2 sitemap con và 10.000 mục/index; mỗi hồ sơ đọc tối đa 6 trang ứng viên và tối đa 8 trang nếu theo thêm liên kết của đơn vị vận hành. Các URL nguồn đã có vẫn được xét khi hết ngân sách khám phá host.
+- Phạm vi nguồn mới giới hạn trong các website/catalog này. Không bảo đảm mọi địa điểm đều có thêm bằng chứng; website lỗi, bị chặn hoặc không đủ căn cứ được giữ nguyên mô tả.
 
-   | Trường | Giá trị |
-   | --- | --- |
-   | Connection Id | `tripmind_brave_search` |
-   | Connection Type | `Generic` |
-   | Host | `api.search.brave.com` |
-   | Password | Khóa Brave vừa tạo |
-   | Login / Schema / Extra | Để trống |
+Không phát sinh phí dịch vụ tìm kiếm/API trong chế độ `direct`. Máy và Docker phải hoạt động vào giờ chạy; vẫn sử dụng điện và kết nối Internet hiện có.
 
-4. Bấm **Save**. Khóa được lưu ở Connection; không dán khóa vào chat, DAG Conf, mã nguồn hoặc tệp được Git theo dõi. Airflow dùng Fernet để mã hóa password; giữ nguyên khóa Fernet cục bộ khi tạo lại container.
-5. Vào **DAGs**, tìm `dag_destination_research`, bật công tắc **Unpause**, rồi **Trigger DAG** để kiểm tra lần đầu. Sau đó DAG tự chạy theo lịch hằng ngày. Chỉ bật DAG này; các DAG khác giữ lịch/trạng thái hiện có.
+## Chạy Python, không cần khóa
 
-DAG được tạo ở trạng thái paused để tránh chạy lỗi trước khi bạn cấu hình khóa. Generic Connection không có kiểm thử Brave chuyên biệt; dùng lần Trigger DAG để kiểm tra khóa và hạn mức. Thiếu khóa, HTTP 401/403/429 hoặc lỗi tìm kiếm sẽ chặn toàn bộ xuất bản và ghi lỗi, không dùng kết quả tìm kiếm cũ thay thế một lần tìm kiếm bị lỗi.
-
-Tham khảo: [Brave Web Search và X-Subscription-Token](https://api-dashboard.search.brave.com/documentation/services/web-search), [Airflow Connections](https://airflow.apache.org/docs/apache-airflow/2.9.3/howto/connection.html), [múi giờ Airflow](https://airflow.apache.org/docs/apache-airflow/2.9.3/authoring-and-scheduling/timezone.html).
-
-## Khởi động và lưu bền
+Chạy từ thư mục gốc:
 
 ```bash
-# Chạy từ thư mục gốc dự án. Tạo thư mục bằng user hiện tại trước khi mount.
-mkdir -p .data/destination-research
-# AIRFLOW_UID phải khớp `id -u` trên Linux; giá trị mặc định là 1000.
-docker compose --env-file .env.airflow.local --profile orchestration up -d --build airflow
+.venv/bin/python -m scripts.run_destination_research --check-config
+.venv/bin/python -u -m scripts.run_destination_research --provider direct --run-id free-manual-001
 ```
 
-Dữ liệu đầu vào bắt buộc là batch đã xuất bản `.data/danang-enrichment/reviewed/` và các ledger trong `.specify/specs/danang-enrichment-200/`. Batch và ledger được mount read-only. Đây là snapshot từ các bước trước, không phải tệp cần agent tạo mỗi ngày.
+Kết quả kiểm tra cấu hình phải có `provider: direct`, `credential_required: false`. Lệnh này chỉ kiểm tra offline; lần chạy thật mới đọc website. Dùng lại đúng `--run-id` để retry, ID mới để thu thập một đợt mới. Bằng chứng/cache được khóa theo từng run; chạy lại kết quả hoàn tất không gọi mạng.
 
-Trạng thái, bằng chứng và checkpoint nằm ở `.data/destination-research/`; nhật ký Airflow nằm trong volume `airflow_logs`. Không xóa/recreate các volume hoặc chỉnh sửa tệp đã khóa checksum để xử lý retry. Container có thể dừng/khởi động lại mà vẫn giữ dữ liệu này. Thiếu seed hoặc source drift sẽ dừng an toàn và cần kiểm tra batch nền trước khi tiếp tục.
-
-Máy hiện tại tái sử dụng image Airflow đã có; nếu cần khởi động lại với đúng image này:
+## Airflow và lịch 03:00
 
 ```bash
-TRIPMIND_AIRFLOW_IMAGE=tripmind-phase2-airflow:verify \
+mkdir -p .data/destination-research
+TRIPMIND_RESEARCH_PROVIDER=direct \
+  docker compose --env-file .env.airflow.local --profile orchestration up -d --build airflow
+```
+
+Máy hiện tại có thể dùng image đã cài mà không build lại:
+
+```bash
+TRIPMIND_AIRFLOW_IMAGE=tripmind-phase2-airflow:verify TRIPMIND_RESEARCH_PROVIDER=direct \
   docker compose --env-file .env.airflow.local --profile orchestration up -d --no-deps --no-build airflow
 ```
 
-## Chạy Python độc lập
+Mở [Airflow](http://localhost:8080), đăng nhập bằng tài khoản cục bộ đã cấu hình. Khi cài mới, bật **Unpause** cho riêng `dag_destination_research` rồi **Trigger DAG** để kiểm tra lần đầu. Cron `0 3 * * *` dùng múi giờ Việt Nam; `catchup=False`, tối đa một run/task, retry và timeout hữu hạn. Không cần tạo Connection `tripmind_brave_search`.
 
-Có thể dùng biến môi trường `BRAVE_SEARCH_API_KEY` thay cho Connection. Để nhập khóa không lưu vào lịch sử shell:
+`AIRFLOW_UID` phải khớp `id -u` trên Linux (mặc định 1000). Nghiên cứu/checkpoint lưu ở `.data/destination-research/`; log Airflow ở volume `airflow_logs`. Không xóa volume hoặc sửa file đã khóa checksum để xử lý retry.
 
-```bash
-read -r -s -p 'Brave Search API key: ' BRAVE_SEARCH_API_KEY
-export BRAVE_SEARCH_API_KEY
-printf '\n'
-.venv/bin/python -m scripts.run_destination_research --check-config
-.venv/bin/python -u -m scripts.run_destination_research --run-id manual-check-001
-unset BRAVE_SEARCH_API_KEY
-```
+Batch nền đã xuất bản `.data/danang-enrichment/reviewed/` và ledger/catalog trong `.specify/specs/danang-enrichment-200/` được mount read-only. Đây là dữ liệu đầu vào lưu sẵn; không cần agent tạo lại mỗi ngày. `--source-catalog` cho phép chỉ định catalog khác cho một run mới trong cùng phạm vi danh tính; giữ nguyên catalog khi retry.
 
-`--check-config` chỉ kiểm tra cấu hình offline; không xác nhận khóa với nhà cung cấp. Khi retry, dùng lại đúng `--run-id` cũ. Muốn một đợt tìm nguồn mới, chọn ID mới. Tiến trình Python và Airflow dùng chung khóa xuất bản PostgreSQL để không chạy chồng nhau.
+## Kiểm chứng và hàng chờ duyệt
 
-## Điều kiện cập nhật và hàng chờ duyệt
+- Giữ bộ kiểm chứng danh tính, địa chỉ/tọa độ, nhà xuất bản độc lập và câu mô tả có căn cứ hiện tại. Không tự đổi ID, tọa độ, giờ mở cửa, giá vé, điểm chất lượng, source count hoặc kết quả Wikidata.
+- Giữ cả 22 hồ sơ chờ duyệt ban đầu. Mâu thuẫn mới được ghi ngay vào hold journal; bằng chứng dương tính cũ không thể vượt qua hold mới khi retry.
+- Bản xuất dở dang được phục hồi qua serving/cache/RAG trước khi nghiên cứu đợt mới. Bản xuất cũ đã có bằng chứng khóa có thể được hoàn tất mà không tìm kiếm lại bằng Brave.
+- Không có thay đổi đủ căn cứ: `NO_ELIGIBLE_CHANGES`, không tạo bản phát hành mới. Nguồn lỗi hoặc bị chặn không trở thành bằng chứng.
 
-- Chỉ bổ sung đặc điểm có câu nguồn trực tiếp về đúng địa điểm; hai nhà xuất bản độc lập hoặc nguồn vận hành đúng chi nhánh theo quy tắc kiểm chứng hiện có.
-- Mâu thuẫn về danh tính, địa chỉ, tọa độ hoặc hoạt động được giữ chờ duyệt. Toàn bộ **22 hồ sơ chờ duyệt hiện có** được giữ từ đầu; mâu thuẫn mới được ghi ngay vào hold journal trước khi truy vấn địa điểm tiếp theo.
-- Retry dùng bằng chứng đã khóa của chính run đó. Run mới thu thập bằng chứng mới; trước xuất bản luôn kiểm tra hold journal hiện tại để bằng chứng dương tính cũ không bỏ qua mâu thuẫn mới.
-- Bản xuất dở dang phải hoàn tất qua serving/cache/RAG trước khi bắt đầu đợt mới. Chỉ khi thành công mới chuyển publication pointer.
-- Không có mô tả đủ điều kiện: trạng thái `NO_ELIGIBLE_CHANGES`, không tạo bản phát hành dữ liệu mới.
-- Không tự đổi ID, tọa độ, giờ mở cửa, giá vé, điểm chất lượng, source count hoặc kết quả Wikidata. Quy tắc đang thận trọng và có thể để lại nhiều hồ sơ cần kiểm tra thủ công.
+Xem task logs/XCom và `runs/<job-id>/research/decisions.json` trong thư mục trạng thái. `state.json`, `observed-holds.json` và checkpoint có checksum; không sửa trực tiếp để xóa hold. Lịch sử lỗi nằm trong `pipeline_attempts` / `system_alerts`; chưa có kênh email/Slack tự động.
 
-Xem kết quả ở Airflow task logs/XCom (chỉ số lượng, trạng thái, đường dẫn) và `.data/destination-research/runs/<job-id>/research/decisions.json`. `state.json` và `observed-holds.json` là envelope có checksum; không sửa trực tiếp để bỏ một hold. Cần duyệt bằng chứng và xử lý qua luồng review được kiểm chứng.
+## Chế độ Brave cũ
 
-Lịch sử attempt và lỗi được ghi trong `pipeline_attempts` / `system_alerts` của dự án; không tự gửi email hoặc Slack. HTTP lỗi trang nguồn không trở thành bằng chứng. Chưa thiết lập kênh cảnh báo bên ngoài.
+Chỉ dùng khi chủ động chọn `--provider brave` hoặc đặt `TRIPMIND_RESEARCH_PROVIDER=brave` cho Airflow. Khi đó mới cần `BRAVE_SEARCH_API_KEY` hoặc password của Connection `tripmind_brave_search`. Mặc định `direct` không đọc hay dùng khóa này và không gọi API tìm kiếm. Không dùng chế độ Brave nếu yêu cầu là không phát sinh phí API.

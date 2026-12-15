@@ -49,7 +49,7 @@ def setup(tmp_path, monkeypatch):
         def rollback(self):
             pass
     return {'conn': Connection(), 'settings': SimpleNamespace(repo_root=tmp_path), 'root': tmp_path / 'runtime',
-            'bootstrap_root': seed, 'ledger_path': ledger, 'hold_path': holds, 'api_key': 'test-secret-never-persist'}
+            'bootstrap_root': seed, 'ledger_path': ledger, 'hold_path': holds, 'api_key': 'test-secret-never-persist', 'provider': 'brave'}
 
 
 def test_missing_key_stops_before_network_or_destination_writes(setup):
@@ -236,3 +236,44 @@ def test_new_journal_hold_blocks_replay_of_older_frozen_positive_evidence(setup,
         with pytest.raises(ValueError, match='hold'):
             job.run_research_job(**setup, run_id='older-positive', client=client)
     assert Path(json.loads((setup['root'] / 'state.json').read_text())['value']['publication_root']) == setup['bootstrap_root']
+
+
+def test_direct_mode_needs_no_key_or_search_api_and_preserves_replay(setup, monkeypatch):
+    from pipelines.tripmind_de.direct_source_discovery import DirectCollector
+    monkeypatch.setattr(job, 'DirectCollector', lambda root, client: DirectCollector(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None), raising=False)
+    options = {**setup, 'api_key': None, 'provider': 'direct'}
+    _publication_backend(setup, monkeypatch)
+    ledger = json.loads(setup['ledger_path'].read_text())
+    ledger[0]['candidates'] = [{'url': 'https://danangfantasticity.com/beach'}, {'url': 'https://baodanang.vn/beach'}]
+    save_json(setup['ledger_path'], ledger)
+    def direct_source(request):
+        assert request.url.host in {'baodanang.vn', 'danangfantasticity.com'}, 'Free mode called a search service'
+        return _positive_transport(request)
+    with httpx.Client(transport=httpx.MockTransport(direct_source)) as client:
+        result = job.run_research_job(**options, run_id='free-day', client=client)
+    assert result['status'] == 'PUBLISHED' and result['provider'] == 'direct'
+    manifest = json.loads((Path(result['research_root']) / 'manifest.json').read_text())
+    assert manifest['provider'] == 'direct' and manifest['new_search_candidates'] == 0
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Completed direct replay attempted network'))) as client:
+        assert job.run_research_job(**options, run_id='free-day', client=client) == result
+
+
+def test_same_label_in_direct_mode_cannot_reuse_brave_search_artifacts(setup, monkeypatch):
+    from pipelines.tripmind_de.direct_source_discovery import DirectCollector
+    monkeypatch.setattr(job, 'DirectCollector', lambda root, client: DirectCollector(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None), raising=False)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json={'web': {'results': []}}))) as client:
+        paid = job.run_research_job(**setup, run_id='same-label', client=client)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Direct mode used API search'))) as client:
+        free = job.run_research_job(**{**setup, 'api_key': None, 'provider': 'direct'}, run_id='same-label', client=client)
+    assert free['job_id'] != paid['job_id'] and free['provider'] == 'direct'
+    assert free['held_for_review'] == 1
+
+
+def test_free_mode_can_finish_a_sealed_legacy_publication_without_api_calls(setup, monkeypatch):
+    _publication_backend(setup, monkeypatch, fail_first=True)
+    with httpx.Client(transport=httpx.MockTransport(_positive_transport)) as client:
+        with pytest.raises(RuntimeError, match='gates'):
+            job.run_research_job(**setup, run_id='legacy-pending', client=client)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Legacy publication recovery issued a paid request'))) as client:
+        result = job.run_research_job(**{**setup, 'api_key': None, 'provider': 'direct'}, run_id='free-recovery', client=client)
+    assert result['status'] == 'PUBLISHED'

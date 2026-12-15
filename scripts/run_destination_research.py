@@ -21,11 +21,13 @@ def main():
     parser.add_argument('--bootstrap-root', type=Path, default=settings.repo_root / '.data/danang-enrichment/reviewed')
     parser.add_argument('--ledger', type=Path, default=settings.repo_root / '.specify/specs/danang-enrichment-200/research-183.json')
     parser.add_argument('--hold-ledger', type=Path, default=settings.repo_root / '.specify/specs/danang-enrichment-200/automation-decisions.json')
+    parser.add_argument('--provider', choices=['direct', 'brave'], default='direct', help='Free direct sources by default; Brave is explicit opt-in')
+    parser.add_argument('--source-catalog', type=Path, help='Optional frozen URL catalog for direct mode')
     parser.add_argument('--run-id', default=str(uuid.uuid4()), help='Reuse exactly this ID to retry a failed run')
     parser.add_argument('--check-config', action='store_true', help='Offline configuration check; makes no API/DB requests')
     args = parser.parse_args()
-    key = os.getenv('BRAVE_SEARCH_API_KEY', '').strip()
-    if not key:
+    key = os.getenv('BRAVE_SEARCH_API_KEY', '').strip() if args.provider == 'brave' else None
+    if args.provider == 'brave' and not key:
         print(json.dumps({'status': 'CONFIGURATION_REQUIRED', 'missing': ['BRAVE_SEARCH_API_KEY']}))
         return 2
     try:
@@ -33,12 +35,13 @@ def main():
         for path in (args.ledger, args.hold_ledger):
             json.loads(path.read_text())
         if args.check_config:
-            print(json.dumps({'status': 'READY', 'credential_present': True, 'live_api_checked': False}))
+            print(json.dumps({'status': 'READY', 'provider': args.provider, 'credential_required': args.provider == 'brave', 'live_sources_checked': False}))
             return 0
         context = {'run_id': args.run_id, 'logical_date': datetime.now(timezone.utc)}
         result = execute_pipeline_attempt(context, 'dag_destination_research', settings,
             lambda conn, meta: run_research_job(conn, settings, args.root, meta['run_id'], key,
-                bootstrap_root=args.bootstrap_root, ledger_path=args.ledger, hold_path=args.hold_ledger))
+                bootstrap_root=args.bootstrap_root, ledger_path=args.ledger, hold_path=args.hold_ledger,
+                provider=args.provider, catalog_path=args.source_catalog))
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except Exception as error:

@@ -324,6 +324,6 @@ these task-specific records are explicitly included in the implementation commit
 
 ### Daily destination source research
 
-`dag_destination_research` runs direct API research at **03:00 Asia/Ho_Chi_Minh daily** and only publishes descriptions that pass the existing evidence/data gates. Conflict holds and interrupted publication checkpoints survive retries and restarts. Initial activation requires a Brave Web Search key; the DAG stays paused until setup.
+`dag_destination_research` defaults to free direct public-source collection at **03:00 Asia/Ho_Chi_Minh daily**. It uses saved source URLs, RSS/Atom and same-host sitemaps without Brave credentials, an agent or an LLM. Only descriptions passing the existing evidence/data gates publish; conflict holds and interrupted publication checkpoints survive retries and restarts.
 
-See [API key setup, Airflow activation, standalone Python and recovery](docs/operations/destination-research.md).
+See [Free collection, Airflow activation, standalone Python and recovery](docs/operations/destination-research.md).

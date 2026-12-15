@@ -67,10 +67,21 @@ def test_streaming_is_continuous_bounded_and_manual_sources_are_paused(bag):
     assert bag.dags["dag_bronze_ingestion_incremental"].schedule_interval is None
 
 
-def test_destination_research_is_daily_vietnam_time_and_paused_for_initial_key_setup(bag):
+def test_destination_research_is_daily_vietnam_time_and_paused_for_initial_activation(bag):
     dag = bag.dags["dag_destination_research"]
     assert dag.schedule_interval == "0 3 * * *"
     assert str(dag.timezone) == "Asia/Ho_Chi_Minh"
     assert dag.is_paused_upon_creation is True
     assert set(dag.task_ids) == {"research_validate_publish"}
     assert dag.get_task("research_validate_publish").show_return_value_in_logs is False
+
+
+def test_direct_default_never_reads_a_search_api_credential(bag, monkeypatch):
+    task = bag.dags['dag_destination_research'].get_task('research_validate_publish')
+    namespace = task.python_callable.__globals__
+    monkeypatch.delenv('TRIPMIND_RESEARCH_PROVIDER', raising=False)
+    monkeypatch.delenv('BRAVE_SEARCH_API_KEY', raising=False)
+    monkeypatch.setattr(namespace['BaseHook'], 'get_connection', lambda *a: pytest.fail('Free mode requested an API credential'))
+    monkeypatch.setitem(namespace, 'execute_pipeline_attempt', lambda context, dag, settings, operation: operation(None, {'run_id': 'free-default'}))
+    monkeypatch.setitem(namespace, 'run_research_job', lambda conn, settings, root, run_id, key, **kwargs: {'provider': kwargs.get('provider'), 'key_used': key is not None})
+    assert task.python_callable() == {'provider': 'direct', 'key_used': False}
