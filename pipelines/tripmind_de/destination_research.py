@@ -88,6 +88,7 @@ REASON_LABELS = {
     'UNSUPPORTED_CONTENT': 'Định dạng nguồn chưa được hỗ trợ.',
     'EMPTY_CONTENT': 'Chưa trích xuất được nội dung bài viết.',
     'DEMO_OR_OSM_DERIVED': 'Nội dung minh họa hoặc dựa vào OSM, không là đối chứng độc lập.',
+    'DISCOVERY_ONLY': 'Trang là danh mục/tìm kiếm; chỉ dùng tìm URL, không làm bằng chứng mô tả.',
     'NAME_NOT_CONFIRMED': 'Tiêu đề/đề mục chưa xác nhận đúng tên địa điểm.',
     'TYPE_OR_LOCALITY_NOT_CONFIRMED': 'Chưa xác nhận đúng loại địa điểm và vị trí/chi nhánh.',
     'ATTRIBUTED_SOURCE_NOT_INDEPENDENT': 'Trang dẫn lại nguồn khác, không tính là nguồn độc lập.',
@@ -97,11 +98,21 @@ REASON_LABELS = {
     'FACT_SENTENCE_NOT_GROUNDED': 'Có từ khóa nhưng chưa xác định được câu khẳng định đúng về địa điểm.',
     'SUPPORTED_FACT_FOUND': 'Có câu thông tin phù hợp; cần kiểm tra nguồn độc lập.',
     'INSUFFICIENT_INDEPENDENT_SOURCES': 'Có thông tin phù hợp nhưng chưa đủ nguồn độc lập.',
+    'DISCOVERY_NO_RESULTS': 'Tìm kiếm trên website chưa trả URL phù hợp với tên địa điểm.',
+    'DISCOVERY_NO_QUERY_ENDPOINT': 'Website chưa công bố địa chỉ tìm kiếm công khai phù hợp.',
+    'DISCOVERY_QUERY_BUDGET': 'Đã đạt giới hạn truy vấn tìm nguồn của đợt chạy.',
+    'DISCOVERY_HTTP_ERROR': 'Trang tìm kiếm của website trả mã HTTP lỗi.',
+    'DISCOVERY_ROBOTS_DENIED': 'Website không cho phép đọc trang tìm kiếm theo robots.txt.',
+    'DISCOVERY_SEARCH_FAILED': 'Không đọc được kết quả tìm kiếm công khai trong giới hạn an toàn.',
 }
 
 
 def host(url):
     return (urlsplit(url).hostname or '').lower().removeprefix('www.')
+
+
+def discovery_url(url):
+    return bool(re.search(r'/(?:tags?|search|search-results|tim-kiem)(?:/|\.html?$|$)|-tags?\d+\.html?$', urlsplit(url).path, re.I))
 
 
 def public_url(url):
@@ -139,6 +150,7 @@ class _Document(HTMLParser):
         self.stack = []
         self.title, self.blocks, self.links, self.structured, self.feeds, self.headings = [], [], [], [], [], []
         self.buffer, self.script = [], []
+        self.anchor, self.link_candidates = None, []
         self.block_scope = 0
 
     def flush(self):
@@ -164,12 +176,18 @@ class _Document(HTMLParser):
         self.block_scope = scope
         if tag == 'a' and not ignored and attrs.get('href'):
             self.links.append(attrs['href'])
+            self.anchor = [attrs['href'], []]
         if tag == 'link' and attrs.get('rel', '').lower() == 'alternate' and attrs.get('type') in {'application/rss+xml', 'application/atom+xml'} and attrs.get('href'):
             self.feeds.append(attrs['href'])
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, ignored, scope, attrs.get('type') == 'application/ld+json'))
 
     def handle_endtag(self, tag):
+        if tag == 'a' and self.anchor:
+            label = re.sub(r'\s+', ' ', ''.join(self.anchor[1])).strip()[:250]
+            if label:
+                self.link_candidates.append({'url': self.anchor[0], 'title': label})
+            self.anchor = None
         if tag in {'p', 'li', 'div', 'section', 'article', 'main', 'h1', 'h2', 'h3', 'h4'}:
             self.flush()
         if tag == 'script' and self.script:
@@ -185,6 +203,8 @@ class _Document(HTMLParser):
         self.block_scope = self.stack[-1][2] if self.stack else 0
 
     def handle_data(self, data):
+        if self.anchor and (not self.stack or not self.stack[-1][1]):
+            self.anchor[1].append(data)
         if self.stack and self.stack[-1][0] == 'title':
             self.title.append(data)
         elif self.stack and self.stack[-1][0] == 'script' and self.stack[-1][3]:
@@ -226,7 +246,8 @@ def parse_document(html):
         headings.append(article['headline'][:500])
     return {'title': ' '.join(parser.title).strip(), 'blocks': blocks[:400], 'entities': entities[:100],
             'context_blocks': context[:400], 'headings': headings[:50],
-            'links': list(dict.fromkeys(parser.links))[:300], 'feeds': list(dict.fromkeys(parser.feeds))[:10]}
+            'links': list(dict.fromkeys(parser.links))[:300], 'link_candidates': parser.link_candidates[:300],
+            'feeds': list(dict.fromkeys(parser.feeds))[:10]}
 
 
 def _contains(text, name):
@@ -391,6 +412,9 @@ def evaluate(target, source, previous, pages):
         if not group:
             audit['reason_codes'].append('UNAPPROVED_PUBLISHER')
             continue
+        if discovery_url(document['url']) or any(e.get('@type') in ('CollectionPage', 'SearchResultsPage') for e in document.get('entities', [])):
+            audit['reason_codes'].append('DISCOVERY_ONLY')
+            continue
         group_id, kind = group
         body_text = normalize_vi_text(' '.join(document.get('blocks', [])))
         text = normalize_vi_text(' '.join(document.get('blocks', []) + document.get('context_blocks', [])))
@@ -471,7 +495,7 @@ def evaluate(target, source, previous, pages):
         codes = {code for row in diagnostics for code in row['reason_codes']}
         primary = next((code for code in ['FACT_SENTENCE_NOT_GROUNDED', 'FACT_ALREADY_RECORDED',
             'NO_SUPPORTED_FACT_FOUND', 'UNSUPPORTED_FACT_CATEGORY', 'TYPE_OR_LOCALITY_NOT_CONFIRMED',
-            'NAME_NOT_CONFIRMED', 'ATTRIBUTED_SOURCE_NOT_INDEPENDENT', 'DEMO_OR_OSM_DERIVED', 'EMPTY_CONTENT'] if code in codes),
+            'NAME_NOT_CONFIRMED', 'ATTRIBUTED_SOURCE_NOT_INDEPENDENT', 'DEMO_OR_OSM_DERIVED', 'EMPTY_CONTENT', 'DISCOVERY_ONLY'] if code in codes),
             'NO_READABLE_APPROVED_SOURCE')
     return _explain(result, primary, diagnostics)
 
@@ -753,7 +777,22 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
             search = {**discovered[identifier], 'status': 'CONNECTED_SEARCH'} if identifier in discovered else collector.search(query[:240])
         if require_search_success and search['status'] != 'OK':
             raise RuntimeError('Search API unavailable; publication blocked')
-        candidates = search['candidates'] + seeds
+        preferred = []
+        if provider == 'direct':
+            if website:
+                preferred.append({'url': website, 'title': 'Mapped operator website'})
+            pdf_seeds = {}
+            for entry in seeds:
+                try:
+                    pdf_url = public_url(entry['url'])
+                except (ValueError, TypeError):
+                    continue
+                if publisher(pdf_url, source) and (urlsplit(pdf_url).path.lower().endswith('.pdf') or re.search(r'[?&]download=1(?:&|$)', pdf_url)):
+                    pdf_seeds.setdefault(pdf_url, {**entry, 'url': pdf_url})
+                if len(pdf_seeds) == 2:
+                    break
+            preferred.extend(pdf_seeds.values())
+        candidates = preferred + search['candidates'] + seeds
         urls, documents, skipped = [], [], []
         for candidate in candidates:
             try:
@@ -765,6 +804,9 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
             urls.append(url)
             if not publisher(url, source):
                 skipped.append({'url': url, 'status': 'UNAPPROVED_PUBLISHER'})
+                continue
+            if discovery_url(url):
+                skipped.append({'url': url, 'status': 'DISCOVERY_ONLY'})
                 continue
             if len(documents) >= 6:
                 skipped.append({'url': url, 'status': 'PAGE_BUDGET'})
@@ -795,7 +837,10 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
             primary = 'NO_APPROVED_SOURCE' if skipped else 'NO_CANDIDATE_URL'
             decision = _explain(decision, primary, decision['diagnostics'])
         decision['reason_codes'] = list(dict.fromkeys(decision['reason_codes'] + [r['status'] for r in skipped]))
+        discovery_diagnostics = search.get('diagnostics', [])
+        decision['reason_codes'] = list(dict.fromkeys(decision['reason_codes'] + ['DISCOVERY_' + d['status'] for d in discovery_diagnostics if d['status'] != 'OK']))
         decision.update(query=query[:240], search_status=search['status'], candidates_discovered=len(search['candidates']),
+                        discovery_diagnostics=discovery_diagnostics,
                         pages=[{'url': p['url'], 'requested_url': p['requested_url'], 'status': p['status'],
                                 'title': p.get('title', ''), 'checksum': compute_payload_checksum(p)} for p in documents],
                         skipped_candidates=skipped)
@@ -811,7 +856,7 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     save_json(root / 'decisions.json', decisions)
     save_json(root / 'reviews.json', reviews)
     reasons = [{**{k: d[k] for k in ['destination_id', 'name', 'decision', 'description', 'primary_reason',
-                'reason_label', 'reason_codes', 'identity_basis', 'diagnostics', 'evidence_summary']},
+                'reason_label', 'reason_codes', 'identity_basis', 'diagnostics', 'evidence_summary', 'discovery_diagnostics']},
                 'source_urls': [s['url'] for s in d['sources']],
                 'page_status_counts': dict(Counter(p['status'] for p in d['pages'])),
                 'skipped_candidate_counts': dict(Counter(p['status'] for p in d['skipped_candidates']))} for d in decisions]
@@ -828,5 +873,8 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
                 'new_search_candidates': 0 if provider == 'direct' else sum(d['candidates_discovered'] for d in decisions)}
     if provider == 'direct':
         manifest['direct_candidates_discovered'] = sum(d['candidates_discovered'] for d in decisions)
+        queries = [json.loads(p.read_text())['value'] for p in (root / 'site-searches').glob('*.json')]
+        manifest.update(site_query_records=len(queries), site_query_status_counts=dict(Counter(q['status'] for q in queries)),
+                        site_query_candidates=sum(len(q.get('candidates', [])) for q in queries))
     save_json(root / 'manifest.json', manifest)
     return manifest

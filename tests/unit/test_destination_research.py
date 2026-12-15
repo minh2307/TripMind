@@ -519,3 +519,12 @@ def test_report_cli_export_is_offline_even_if_paid_mode_is_selected(tmp_path, mo
     monkeypatch.setattr(cli, 'execute_pipeline_attempt', lambda *a, **kw: pytest.fail('Report export requested DB/network'))
     assert cli.main() == 0
     assert json.loads(capsys.readouterr().out)['status'] == 'EXPORTED'
+
+
+def test_tag_listing_with_mixed_homonymous_places_is_discovery_only():
+    listing = page('https://thanhnien.vn/bien-my-khe-tags555360.html',
+                   '<p>Bãi biển Mỹ Khê thuộc phường An Hải.</p><p>Bãi biển Mỹ Khê có cát trắng.</p>')
+    other = page('https://baodanang.vn/my-khe', '<p>Bãi biển Mỹ Khê sở hữu dải cát trắng mịn, tại phường An Hải.</p>')
+    result = research.evaluate(destination(), record(), {}, [listing, other])
+    assert result['description'] is None
+    assert 'DISCOVERY_ONLY' in result['reason_codes']

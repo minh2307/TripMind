@@ -75,6 +75,59 @@ def test_noop_runs_keep_conflict_queue_across_restart_and_completed_replay_is_of
     assert 'test-secret-never-persist' not in ''.join(p.read_text() for p in setup['root'].rglob('*.json'))
 
 
+def test_on_site_search_snippets_cannot_supply_facts_when_articles_are_unreadable(setup, monkeypatch):
+    from pipelines.tripmind_de.direct_source_discovery import DirectCollector
+    save_json(setup['hold_path'], [])
+    monkeypatch.setattr(job, 'DirectCollector', lambda root, client: DirectCollector(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None))
+    monkeypatch.setattr(job, 'publish', lambda *a, **kw: pytest.fail('Search snippets caused publication'))
+    def respond(request):
+        if request.url.path == '/robots.txt':
+            return httpx.Response(404)
+        if request.url.path == '/':
+            action = {'@type': 'SearchAction', 'target': f'https://{request.url.host}/search?q={{search_term_string}}'}
+            return httpx.Response(200, text='<script type="application/ld+json">' + json.dumps(action) + '</script>', headers={'content-type': 'text/html'})
+        if request.url.path == '/sitemap.xml':
+            return httpx.Response(200, text='<urlset/>')
+        if request.url.path == '/search':
+            return httpx.Response(200, text='<article><a href="/beach">Bãi biển Mỹ Khê</a><p>Bãi biển Mỹ Khê, phường An Hải, có cát trắng.</p></article>', headers={'content-type': 'text/html'})
+        return httpx.Response(404)
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        result = job.run_research_job(**{**setup, 'provider': 'direct', 'api_key': None}, run_id='site-search', client=client)
+    assert result['descriptions_updated'] == 0
+    assert result['primary_reason_counts'] == {'NO_READABLE_APPROVED_SOURCE': 1}
+    manifest = json.loads((Path(result['research_root']) / 'manifest.json').read_text())
+    assert manifest['site_query_records'] == 2
+    assert manifest['new_search_candidates'] == 0
+
+
+def test_known_pdf_is_read_even_when_new_search_fills_the_article_budget(setup, monkeypatch):
+    import io
+    from pypdf import PdfWriter
+    from pipelines.tripmind_de.direct_source_discovery import DirectCollector
+    writer = PdfWriter()
+    writer.add_blank_page(width=300, height=300)
+    raw = io.BytesIO()
+    writer.write(raw)
+    ledger = json.loads(setup['ledger_path'].read_text())
+    ledger[0]['candidates'] = [{'url': 'https://dsvh.gov.vn/place.pdf'}]
+    save_json(setup['ledger_path'], ledger)
+    class WithResults(DirectCollector):
+        def direct_candidates(self, *args):
+            return {'status': 'DIRECT_SOURCES', 'candidates': [{'url': f'https://baodanang.vn/article{i}'} for i in range(6)]}
+    monkeypatch.setattr(job, 'DirectCollector', lambda root, client: WithResults(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None))
+    def respond(request):
+        if request.url.path == '/robots.txt':
+            return httpx.Response(404)
+        if request.url.path.endswith('.pdf'):
+            return httpx.Response(200, content=raw.getvalue(), headers={'content-type': 'application/pdf'})
+        return httpx.Response(200, text='<title>Bãi biển Mỹ Khê</title><p>Phường An Hải.</p>', headers={'content-type': 'text/html'})
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        result = job.run_research_job(**{**setup, 'provider': 'direct', 'api_key': None}, run_id='pdf-budget', client=client)
+    manifest = json.loads((Path(result['research_root']) / 'manifest.json').read_text())
+    assert len(manifest['binary_files']) == 1
+    assert result['held_for_review'] == 1 and result['descriptions_updated'] == 0
+
+
 def test_failed_search_has_no_complete_manifest_and_successful_retry_recovers(setup, monkeypatch):
     monkeypatch.setattr(job, 'publish', lambda *a, **kw: pytest.fail('API failure published destination data'))
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(401, text='invalid credential')) ) as client:
@@ -248,7 +301,7 @@ def test_direct_mode_needs_no_key_or_search_api_and_preserves_replay(setup, monk
     ledger[0]['candidates'] = [{'url': 'https://danangfantasticity.com/beach'}, {'url': 'https://baodanang.vn/beach'}]
     save_json(setup['ledger_path'], ledger)
     def direct_source(request):
-        assert request.url.host in {'baodanang.vn', 'danangfantasticity.com'}, 'Free mode called a search service'
+        assert request.url.host in {'baodanang.vn', 'danangfantasticity.com', 'thanhnien.vn'}, 'Free mode called a paid/search-engine service'
         return _positive_transport(request)
     with httpx.Client(transport=httpx.MockTransport(direct_source)) as client:
         result = job.run_research_job(**options, run_id='free-day', client=client)
@@ -264,7 +317,10 @@ def test_same_label_in_direct_mode_cannot_reuse_brave_search_artifacts(setup, mo
     monkeypatch.setattr(job, 'DirectCollector', lambda root, client: DirectCollector(root, client, resolve=lambda _: ['93.184.216.34'], sleep=lambda _: None), raising=False)
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json={'web': {'results': []}}))) as client:
         paid = job.run_research_job(**setup, run_id='same-label', client=client)
-    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('Direct mode used API search'))) as client:
+    def direct_only(request):
+        assert request.url.host in {'baodanang.vn', 'thanhnien.vn'}, 'Direct mode used paid/search-engine discovery'
+        return httpx.Response(404)
+    with httpx.Client(transport=httpx.MockTransport(direct_only)) as client:
         free = job.run_research_job(**{**setup, 'api_key': None, 'provider': 'direct'}, run_id='same-label', client=client)
     assert free['job_id'] != paid['job_id'] and free['provider'] == 'direct'
     assert free['held_for_review'] == 1
