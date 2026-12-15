@@ -39,4 +39,6 @@ RUN python /opt/tripmind/scripts/install_duckdb_extensions.py
 RUN python -m pip install --no-cache-dir "fsspec==2023.12.2" "s3fs==2023.12.2" \
     && python -m pip check
 
+RUN python -m pip install --no-cache-dir "pypdf==7.4.0" && python -m pip check
+
 CMD ["standalone"]

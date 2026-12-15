@@ -20,10 +20,11 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from pipelines.tripmind_de.destination_enrichment import source_payload
+from pipelines.tripmind_de.pdf_source import parse_pdf
 from pipelines.tripmind_de.province_crawl import save_json
 from pipelines.tripmind_de.text_utils import compute_payload_checksum, haversine_meters, normalize_vi_text
 
-POLICY_VERSION = 4
+POLICY_VERSION = 5
 USER_AGENT = 'TripMindAI-Research/0.1 (public destination fact verification)'
 # Explicit publishers, not a blanket trust in .gov.vn or search-result titles.
 PUBLISHERS = {
@@ -76,6 +77,14 @@ REASON_LABELS = {
     'FETCH_FAILED': 'Không tải được trang trong giới hạn mạng/an toàn hiện tại.',
     'HTTP_ERROR': 'Website trả về mã HTTP không thành công.',
     'PDF_UNSUPPORTED': 'Nguồn là PDF; môi trường chạy chưa có trình đọc PDF.',
+    'PDF_NEEDS_OCR': 'Trang PDF không có văn bản trích xuất được; cần OCR để kiểm tra.',
+    'PDF_ENCRYPTED': 'PDF có mã hóa; không dùng làm bằng chứng.',
+    'PDF_INVALID': 'Không đọc được cấu trúc PDF hợp lệ.',
+    'PDF_SIZE_LIMIT': 'PDF vượt giới hạn kích thước tải.',
+    'PDF_PAGE_LIMIT': 'PDF vượt giới hạn 40 trang của lần xử lý.',
+    'PDF_TEXT_LIMIT': 'Văn bản PDF vượt ngân sách xử lý.',
+    'PDF_RESOURCE_LIMIT': 'PDF vượt giới hạn thời gian hoặc tài nguyên xử lý.',
+    'PDF_READER_UNAVAILABLE': 'Môi trường chạy chưa có thư viện đọc PDF.',
     'UNSUPPORTED_CONTENT': 'Định dạng nguồn chưa được hỗ trợ.',
     'EMPTY_CONTENT': 'Chưa trích xuất được nội dung bài viết.',
     'DEMO_OR_OSM_DERIVED': 'Nội dung minh họa hoặc dựa vào OSM, không là đối chứng độc lập.',
@@ -320,7 +329,7 @@ def _supporting_sentence(block, names, pattern, target, source):
     if number and street:
         locations.append(number + ' ' + street)
     alternatives = '|'.join(re.escape(normalize_vi_text(v)) for v in sorted(locations, key=len, reverse=True) if v)
-    location = r'(?:\s*[,–-]?\s*(?:(?:tai|o|thuoc|nam tai|nam o)\s+)?(?:' + alternatives + r')(?!\w)\s*[,–-]?\s*)'
+    location = r'(?:\s*[,–-]?\s*(?:(?:tai|o|thuoc|nam tai|nam o|in|at|located in)\s+)?(?:' + alternatives + r')(?!\w)\s*[,–-]?\s*)'
     predicate = r'(?:la (?:nha hang|quan ca phe|tiem banh)\s+)?(?:co|co phuc vu|phuc vu|so huu|noi bat voi|voi|has|features|serves|offers)\s+(?:(?:cac|nhieu|nhung|bo|dai|bai|bread made with)\s+){0,2}'
     for sentence in re.split(r'[.!?;\n]+', normalized):
         sentence = sentence.strip()
@@ -361,6 +370,9 @@ def evaluate(target, source, previous, pages):
                   'supported_facts': [], 'reason_codes': ['PREVIOUS_CONFLICT_HOLD']} for p in pages]
         return _explain({**result, 'decision': 'IDENTITY_OR_OPERATION_REVIEW', 'identity_basis': previous['identity_basis']},
                         'PREVIOUS_CONFLICT_HOLD', audit)
+    pages = [scoped for document in pages for scoped in (
+        [{**document, **page, 'url': document['url'] + '#page=' + str(page['page_number'])}
+         for page in document['pdf_pages']] if document.get('status') == 'OK' and document.get('pdf_pages') else [document])]
     votes, conflicts = {}, []
     diagnostics = []
     names = _names(target, source)
@@ -368,6 +380,8 @@ def evaluate(target, source, previous, pages):
         group = publisher(document['url'], source)
         audit = {'url': document['url'], 'status': document.get('status'), 'identity_confirmed': False,
                  'supported_facts': [], 'reason_codes': []}
+        if document.get('page_number'):
+            audit['page_number'] = document['page_number']
         diagnostics.append(audit)
         if document.get('status') != 'OK':
             status = document.get('status', 'FETCH_FAILED')
@@ -420,6 +434,8 @@ def evaluate(target, source, previous, pages):
                     'operator_exact_identity': operator, 'facts': [sentence], 'access': 'PAGE_READ',
                     'retrieved_at': document['retrieved_at'], 'page_checksum': compute_payload_checksum(document),
                     'subject_text': sentence_text, 'sentence': sentence})
+                if document.get('page_number'):
+                    votes[fact][-1].update(page_number=document['page_number'], pdf_sha256=document['pdf_sha256'])
                 audit['supported_facts'].append(fact)
                 break
             else:
@@ -501,7 +517,7 @@ class Collector:
         save_json(path, {'value': value, 'checksum': compute_payload_checksum(value)})
         return value
 
-    def _get(self, url, *, robots=False, allowed_host=None):
+    def _get(self, url, *, robots=False, allowed_host=None, binary=False):
         for _ in range(5):
             url = public_url(url)
             addresses = self.resolve(urlsplit(url).hostname)
@@ -524,7 +540,8 @@ class Collector:
                     if size > 2_000_000:
                         raise ValueError('Page exceeds research size limit')
                     chunks.append(chunk)
-                return response.status_code, str(response.url), response.headers.get('content-type', ''), b''.join(chunks).decode(response.encoding or 'utf-8', errors='replace')
+                data = b''.join(chunks)
+                return response.status_code, str(response.url), response.headers.get('content-type', ''), data if binary else data.decode(response.encoding or 'utf-8', errors='replace')
         raise ValueError('Too many redirects')
 
     def _allowed(self, url):
@@ -553,14 +570,28 @@ class Collector:
         if cached is not None:
             if cached.get('requested_url') != url:
                 raise ValueError('Page cache identity differs from request')
+            if cached.get('pdf_file'):
+                _verify_binary(self.root, cached['pdf_file'], cached['pdf_sha256'])
             return cached
         result = {'url': url, 'requested_url': url, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
         try:
-            status, final, content_type, text = self._get(url)
+            status, final, content_type, data = self._get(url, binary=True)
             result.update(url=final, http_status=status, content_type=content_type)
-            if status != 200 or 'html' not in content_type:
-                result['status'] = 'HTTP_ERROR' if status != 200 else 'UNSUPPORTED_CONTENT'
+            if status != 200:
+                result['status'] = 'HTTP_ERROR'
+            elif 'pdf' in content_type.lower() or data.startswith(b'%PDF-'):
+                raw = self._path('pdfs', url).with_suffix('.pdf')
+                checksum = hashlib.sha256(data).hexdigest()
+                if raw.exists():
+                    _verify_binary(self.root, str(raw.relative_to(self.root)), checksum)
+                else:
+                    raw.parent.mkdir(parents=True, exist_ok=True)
+                    raw.write_bytes(data)
+                result.update(pdf_file=raw.relative_to(self.root).as_posix(), pdf_sha256=checksum, **parse_pdf(data))
+            elif 'html' not in content_type.lower():
+                result['status'] = 'UNSUPPORTED_CONTENT'
             else:
+                text = httpx.Response(200, content=data, headers={'content-type': content_type}).text
                 result.update(parse_document(text), status='OK')
         except PermissionError:
             result['status'] = 'ROBOTS_DENIED'
@@ -605,16 +636,24 @@ class Collector:
         return self._save(path, result)
 
 
+def _verify_binary(root, name, checksum):
+    path = Path(root) / name
+    if not path.resolve().is_relative_to(Path(root).resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
+        raise ValueError('PDF evidence checksum changed')
+
+
 def load_research(root, previous_manifest):
     root = Path(root)
     manifest = json.loads((root / 'manifest.json').read_text())
-    if (manifest['policy_version'] not in {3, POLICY_VERSION}
+    if (manifest['policy_version'] not in {3, 4, POLICY_VERSION}
             or manifest['previous_manifest_checksum'] != compute_payload_checksum(previous_manifest)):
         raise ValueError('Research belongs to a different previous preparation or policy')
     for name, checksum in manifest['files'].items():
         path = root / name
         if not path.resolve().is_relative_to(root.resolve()) or compute_payload_checksum(json.loads(path.read_text())) != checksum:
             raise ValueError('Research evidence checksum changed')
+    for name, checksum in manifest.get('binary_files', {}).items():
+        _verify_binary(root, name, checksum)
     return manifest
 
 
@@ -780,6 +819,7 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     files = {p.relative_to(root).as_posix(): compute_payload_checksum(json.loads(p.read_text()))
              for p in sorted(root.rglob('*.json')) if p.name not in {'manifest.json', 'progress.json'}}
     manifest = {**binding, 'created_at': datetime.now(timezone.utc).isoformat(), 'files': files,
+                'binary_files': {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((root / 'pdfs').glob('*.pdf'))},
                 'research_count': len(scope), 'previously_held': sum(prior[r['destination_id']].get('decision') == 'IDENTITY_OR_OPERATION_REVIEW' for r in scope),
                 'descriptions_updated': sum(d['description'] is not None for d in decisions),
                 'decision_counts': dict(Counter(d['decision'] for d in decisions)),

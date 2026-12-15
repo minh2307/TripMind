@@ -47,8 +47,8 @@ class DirectCollector(Collector):
     def search(self, query):
         raise RuntimeError('Direct-source mode cannot call a search API')
 
-    def _get(self, url, *, robots=False):
-        return super()._get(url, robots=robots, allowed_host=host(url))
+    def _get(self, url, *, robots=False, binary=False):
+        return super()._get(url, robots=robots, allowed_host=host(url), binary=binary)
 
     def _index(self, url):
         path = self._path('indices', url)

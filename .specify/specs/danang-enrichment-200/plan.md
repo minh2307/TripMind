@@ -37,3 +37,11 @@ Interface: validated_enrichment_description(payload, source_identity); publish(c
 Use `tasks.md` in this same feature directory for current progress. Reuse `destination_research.py`, `DirectCollector`, the scheduled job and publication pipeline. Add targeted parser/grounding regressions first, then small reader and diagnostic changes. Freeze reason JSON alongside decisions; render a Vietnamese CSV from that frozen report for review. Keep reason metadata outside traveler text and serving schemas.
 
 Reader changes must preserve the approved-host/DNS/robots/size/redirect budgets. No dependencies, migrations or UI redesign. Policy 4 governs new research; sealed policy-3 research remains readable for replay/recovery. Compare cached old evidence offline to expose proposed changes, inspect their cited clauses and counterexamples, then run a fresh keyless 145-record collection and ordinary publication gates. Check the actual UI and schedule after completion.
+
+## PDF and extra-source implementation
+
+Follow tasks P01–P08 in the existing tasks.md. Pin pypdf 7.4.0 (required to fulfill PDF reading; no installed PDF reader exists in the Airflow image). Reuse Collector's network controls with an optional raw-byte return; add a small isolated PDF worker, page-scoped evaluation and binary checksum validation. Keep unsupported/OCR/encryption/limit failures visible. Build the existing Airflow Dockerfile with the new package and preserve its dbt isolation and deployment mounts.
+
+Expand DirectCollector using verified public search forms from approved publisher homepages and same-host HTML search-result links. Seed two independent publisher groups even when a destination's saved catalog has no approved hosts. Cache bounded per-site queries, keep index/query budgets finite and do not call third-party search engines or paid APIs. Freeze/report discovery diagnostics. No schema or frontend feature changes.
+
+Commit PDF support/tests/runtime pins first, discovery/tests/docs second, then deploy/run and commit actual source outcomes/reasons and verification evidence. Preserve prior frozen policies and durable conflict/publication recovery.
