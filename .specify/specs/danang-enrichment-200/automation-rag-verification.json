@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "target_count": 200,
+  "all_target_descriptions_in_retrieval": true,
+  "all_original_source_timestamps_preserved": true,
+  "pending_cache_invalidations": 0,
+  "release_unchanged": true,
+  "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c"
+}

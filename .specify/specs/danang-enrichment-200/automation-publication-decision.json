@@ -1,0 +1,13 @@
+{
+  "status": "SKIPPED_NO_ELIGIBLE_CHANGES",
+  "descriptions_updated": 0,
+  "research_count": 145,
+  "held_for_review": 22,
+  "candidate_only": 123,
+  "previous_held_preserved": 15,
+  "new_ambiguous_records_held": 7,
+  "release_id_unchanged": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+  "bronze_snapshot_id_unchanged": 1489018660393610588,
+  "all_200_records_identical": true,
+  "all_wikidata_comparisons_preserved": true
+}

@@ -24,12 +24,12 @@ Files: create `pipelines/tripmind_de/destination_research.py`, `scripts/research
 
 Files: evidence summaries and immutable proof under the existing spec directory; runtime cache under `.data/danang-enrichment/automated-research/`.
 - [x] Execute the real research CLI for all 145, examine every accepted description and conflict outcome; run a cached replay.
-- [ ] Commit compact decisions and research evidence; prepare and publish through the existing drift/DQ/publication gates only if there are eligible changes.
+- [x] Commit compact decisions and research evidence; prepare and publish through the existing drift/DQ/publication gates only if there are eligible changes.
 
 ### Task 3: Verify the result and record handoff
 
 Files: automation usage documentation and final verification artifacts under the existing spec directory.
 - [x] Run `RUN_INTEGRATION_TESTS=0 make PYTHON=.venv/bin/python verify` and `RUN_INTEGRATION_TESTS=0 make PYTHON=.venv/bin/python test`.
-- [ ] Verify API/list/serving/lakehouse agreement, unchanged out-of-scope fields, RAG/cache and retry idempotency when publication occurs.
-- [ ] Inspect live Chromium cards for changed and held records; record screenshot and exact results.
-- [ ] Obtain a fresh code review, fix Important findings with regression proof, inspect all diffs and commit final validation.
+- [x] Verify API/list/serving/lakehouse agreement, unchanged out-of-scope fields, RAG/cache and retry idempotency when publication occurs.
+- [x] Inspect live Chromium cards for changed and held records; record screenshot and exact results.
+- [x] Obtain a fresh code review, fix Important findings with regression proof, inspect all diffs and commit final validation.
