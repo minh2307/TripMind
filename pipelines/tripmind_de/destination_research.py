@@ -22,7 +22,7 @@ from pipelines.tripmind_de.destination_enrichment import source_payload
 from pipelines.tripmind_de.province_crawl import save_json
 from pipelines.tripmind_de.text_utils import compute_payload_checksum, haversine_meters, normalize_vi_text
 
-POLICY_VERSION = 2
+POLICY_VERSION = 3
 USER_AGENT = 'TripMindAI-Research/0.1 (public destination fact verification)'
 # Explicit publishers, not a blanket trust in .gov.vn or search-result titles.
 PUBLISHERS = {
@@ -246,7 +246,8 @@ def _page_identity(target, source, document, kind):
             return False, False, 'MULTIPLE_BRANCH_ADDRESSES'
     subject_blocks = [b for b in blocks if any(_contains(b, n) for n in names)]
     operation_blocks = blocks if kind == 'OFFICIAL_BUSINESS' else subject_blocks
-    if any(re.search(r'dong cua|ngung hoat dong|tam nghi|chuyen dia chi|chuyen den|di doi|closed|relocated|moved to', normalize_vi_text(b)) for b in operation_blocks):
+    # Accent stripping confuses “Đông của” with “đóng cửa”; travel directions are not relocations.
+    if any(re.search(r'\b(?:đóng cửa|ngừng hoạt động|tạm nghỉ|chuyển địa chỉ|đã chuyển đến|di dời|closed|relocated|moved to)\b', b, re.I) for b in operation_blocks):
         return False, False, 'OPERATION_CONFLICT'
     if target['category'] == 'FOOD':
         type_ok = bool(re.search(r'\b(restaurant|cafe|coffee|bakery|pizzeria|eatery|nha hang|quan an|ca phe|banh mi|bar)\b', normalize_vi_text(document['title'] + ' ' + ' '.join(subject_blocks))))

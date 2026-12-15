@@ -342,3 +342,14 @@ def test_electric_oven_replacing_wood_fired_oven_is_not_wood_fired_pizza():
     source = record(amenity='restaurant', website='https://hoahienrestaurant.com', **{'addr:housenumber': '35', 'addr:street': 'Trần Quang Khải'})
     document = page('https://hoahienrestaurant.com/', '<p>Hoa Hiên: 35 Trần Quang Khải. Hoa Hiên phục vụ pizza lò điện thay lò củi.</p>', 'Hoa Hiên Restaurant')
     assert research.evaluate(target, source, {}, [document])['description'] is None
+
+
+@pytest.mark.parametrize('text', [
+    'Biển Mỹ Khê thuộc phường An Hải, du khách dễ dàng di chuyển đến các điểm tham quan.',
+    'Bãi biển Mỹ Khê thuộc phường An Hải. Phía Đông của bãi biển là biển khơi.',
+])
+def test_directions_and_dong_cua_homophone_are_not_closure_notices(text):
+    document = page('https://danangfantasticity.com/beach', '<p>' + text + '</p>')
+    result = research.evaluate(destination(), record(natural='beach'), {}, [document])
+    assert result['decision'] == 'CANDIDATE_ONLY'
+    assert 'conflicts' not in result
