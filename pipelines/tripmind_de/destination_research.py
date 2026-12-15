@@ -101,7 +101,7 @@ class _Document(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.stack = []
-        self.title, self.blocks, self.links, self.structured = [], [], [], []
+        self.title, self.blocks, self.links, self.structured, self.feeds = [], [], [], [], []
         self.buffer, self.script = [], []
         self.block_scope = 0
 
@@ -124,6 +124,8 @@ class _Document(HTMLParser):
         self.block_scope = scope
         if tag == 'a' and not ignored and attrs.get('href'):
             self.links.append(attrs['href'])
+        if tag == 'link' and attrs.get('rel', '').lower() == 'alternate' and attrs.get('type') in {'application/rss+xml', 'application/atom+xml'} and attrs.get('href'):
+            self.feeds.append(attrs['href'])
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, ignored, scope, attrs.get('type') == 'application/ld+json'))
 
@@ -172,7 +174,7 @@ def parse_document(html):
     for structured in parser.structured:
         walk(structured)
     return {'title': ' '.join(parser.title).strip(), 'blocks': blocks[:400], 'entities': entities[:100],
-            'links': list(dict.fromkeys(parser.links))[:300]}
+            'links': list(dict.fromkeys(parser.links))[:300], 'feeds': list(dict.fromkeys(parser.feeds))[:10]}
 
 
 def _contains(text, name):
@@ -392,7 +394,7 @@ class Collector:
         save_json(path, {'value': value, 'checksum': compute_payload_checksum(value)})
         return value
 
-    def _get(self, url, *, robots=False):
+    def _get(self, url, *, robots=False, allowed_host=None):
         for _ in range(5):
             url = public_url(url)
             addresses = self.resolve(urlsplit(url).hostname)
@@ -404,7 +406,10 @@ class Collector:
             self.last_request = time.monotonic()
             with self.client.stream('GET', url, follow_redirects=False, headers={'User-Agent': USER_AGENT}, timeout=15) as response:
                 if response.is_redirect:
-                    url = urljoin(url, response.headers['location'])
+                    redirect = urljoin(url, response.headers['location'])
+                    if allowed_host is not None and host(redirect) != allowed_host:
+                        raise ValueError('Direct sources cannot follow an off-host redirect')
+                    url = redirect
                     continue
                 chunks, size = [], 0
                 for chunk in response.iter_bytes():
@@ -507,7 +512,8 @@ def load_research(root, previous_manifest):
 
 
 def collect_research(previous_root, ledger, root, collector, progress=print, discovery=None,
-                     previous_decisions=None, require_search_success=False, on_decision=None):
+                     previous_decisions=None, require_search_success=False, on_decision=None,
+                     provider=None, source_catalog=None):
     from pipelines.tripmind_de.enrichment_job import load_prepared
 
     root, previous_root = Path(root), Path(previous_root)
@@ -521,6 +527,11 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     previous_decisions = previous_decisions if previous_decisions is not None else []
     held = {r['destination_id']: r for r in previous_decisions}
     target_names = {t['id']: t['canonical_name'] for t in targets}
+    catalog = {r['destination_id']: r for r in source_catalog or []}
+    if len(catalog) != len(source_catalog or []) or any(target_names.get(i) != r['name'] for i, r in catalog.items()):
+        raise ValueError('Source catalog differs from frozen identities')
+    if provider not in {None, 'direct', 'brave'} or (provider == 'direct' and (discovery is not None or require_search_success)):
+        raise ValueError('Direct sources cannot depend on API or connected search results')
     if len(held) != len(previous_decisions) or any(target_names.get(i) != r['name'] for i, r in held.items()):
         raise ValueError('Previous research decisions differ from frozen identities')
     if require_search_success and (not collector.search_api_key or discovery is not None):
@@ -536,6 +547,8 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
     if previous_decisions or require_search_success:
         binding.update(previous_decisions_checksum=compute_payload_checksum(previous_decisions),
                        require_search_success=require_search_success)
+    if provider is not None:
+        binding.update(provider=provider, source_catalog_checksum=compute_payload_checksum(source_catalog))
     root.mkdir(parents=True, exist_ok=True)
     if (root / 'binding.json').exists():
         if json.loads((root / 'binding.json').read_text()) != binding:
@@ -557,13 +570,17 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
         tags = source_payload(source).get('tags', {})
         address = ' '.join(tags.get(k, '') for k in ('addr:housenumber', 'addr:street', 'addr:city'))
         query = f'"{target["canonical_name"]}" {address or target["locality"]} Đà Nẵng Quảng Nam'
-        search = {**discovered[identifier], 'status': 'CONNECTED_SEARCH'} if identifier in discovered else collector.search(query[:240])
-        if require_search_success and search['status'] != 'OK':
-            raise RuntimeError('Search API unavailable; publication blocked')
-        candidates = search['candidates'] + list(row.get('candidates', []))
+        seeds = list(catalog.get(identifier, {}).get('candidates', [])) + list(row.get('candidates', []))
         website = tags.get('website', '')
         if website:
-            candidates.insert(0, {'title': 'Mapped operator website', 'url': website})
+            seeds.insert(0, {'title': 'Mapped operator website', 'url': website})
+        if provider == 'direct':
+            search = collector.direct_candidates(target, source, seeds)
+        else:
+            search = {**discovered[identifier], 'status': 'CONNECTED_SEARCH'} if identifier in discovered else collector.search(query[:240])
+        if require_search_success and search['status'] != 'OK':
+            raise RuntimeError('Search API unavailable; publication blocked')
+        candidates = search['candidates'] + seeds
         urls, documents, skipped = [], [], []
         for candidate in candidates:
             try:
@@ -623,6 +640,8 @@ def collect_research(previous_root, ledger, root, collector, progress=print, dis
                 'descriptions_updated': sum(d['description'] is not None for d in decisions),
                 'decision_counts': dict(Counter(d['decision'] for d in decisions)),
                 'page_status_counts': dict(Counter(p['status'] for d in decisions for p in d['pages'])),
-                'new_search_candidates': sum(d['candidates_discovered'] for d in decisions)}
+                'new_search_candidates': 0 if provider == 'direct' else sum(d['candidates_discovered'] for d in decisions)}
+    if provider == 'direct':
+        manifest['direct_candidates_discovered'] = sum(d['candidates_discovered'] for d in decisions)
     save_json(root / 'manifest.json', manifest)
     return manifest
