@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+  "bronze_snapshot_before": 1489018660393610588,
+  "bronze_snapshot_after": 1489018660393610588,
+  "release_pointer_unchanged": true,
+  "no_duplicate_enrichment_versions": true
+}

@@ -11,6 +11,7 @@ import {
   apiFetch,
   DestinationItem,
   formatVnd,
+  formatOpeningHours,
   RouteSegment,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -541,9 +542,19 @@ function ExploreWorkspace() {
                         </span>
                       </div>
 
+                      {poi.description && (
+                        <p className="mt-2 text-body-sm text-on-surface-variant leading-relaxed">
+                          {poi.description}
+                        </p>
+                      )}
+
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-on-surface-variant font-body-sm text-body-sm">
+                        <span className="inline-flex items-start gap-1">
+                          <span className="material-symbols-outlined text-[15px] shrink-0">schedule</span>
+                          <span>Giờ mở cửa: {formatOpeningHours(poi.opening_hours_json)}</span>
+                        </span>
                         <span className="inline-flex items-center gap-1 font-mono-sm text-mono-sm">
-                          <span className="material-symbols-outlined text-[15px]">schedule</span>
+                          <span className="material-symbols-outlined text-[15px]">confirmation_number</span>
                           <span>
                             {formatVnd(poi.estimated_ticket_price_vnd)}
                           </span>

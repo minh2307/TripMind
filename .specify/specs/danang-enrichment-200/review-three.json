@@ -1,0 +1,71 @@
+[
+  {
+    "destination_id": "2cfd780e-5072-5846-9658-b92336886c04",
+    "name": "Kazimierz Kwiatkowski",
+    "decision": "PERSON_LINK_REJECTED_PLACE_CORROBORATED",
+    "wikidata_match_accepted": false,
+    "description": "Tượng đài Kazimierz Kwiatkowski (Kazik) nằm trong công viên tại 138 Trần Phú, Phường Hội An, Đà Nẵng. Công trình tưởng nhớ kiến trúc sư Ba Lan có đóng góp cho công tác bảo tồn phố cổ Hội An.",
+    "identity_basis": "OSM historic=monument and Hội An coordinates; newspaper identifies the memorial at 138 Trần Phú. Q11738068 is a person (Q5), not this monument.",
+    "sources": [
+      {
+        "url": "https://tuoitre.vn/khanh-thanh-khuon-vien-tuong-dai-kien-truc-su-kazik-236794.htm",
+        "kind": "NEWS",
+        "facts": [
+          "Memorial at 138 Trần Phú",
+          "Commemorates Polish conservation architect Kazik"
+        ]
+      }
+    ],
+    "reviewed_at": "2026-12-14T16:10:25.075Z",
+    "usage": "Original factual paraphrase; no article text, images, hours or prices imported."
+  },
+  {
+    "destination_id": "e8d9ade6-4218-5e2e-8be4-b8c348200128",
+    "name": "Núi Ngok Linh",
+    "decision": "REGIONAL_CONTEXT_ONLY_COORDINATE_CONFLICT_RETAINED",
+    "wikidata_match_accepted": false,
+    "description": "Núi Ngok Linh là ngọn núi tại Xã Trà Linh, Đà Nẵng. Vùng núi Ngọc Linh ở Trà Linh gắn với những vườn sâm dưới tán rừng và đời sống của cộng đồng Xơ Đăng.",
+    "identity_basis": "Retain OSM peak 15.0690415,107.9749364. Wikidata Q7022474 describes the massif and its coordinate remains outside the 500 m gate. Newspaper supports regional context only, not surveyed peak coordinates or elevation.",
+    "sources": [
+      {
+        "url": "https://baodanang.vn/dinh-ngoc-linh-va-nhung-nguoi-giu-sam-3346916.html",
+        "kind": "NEWS",
+        "facts": [
+          "Trà Linh communities grow Ngọc Linh ginseng under forest canopy",
+          "Xơ Đăng community context"
+        ],
+        "scope": "REGIONAL_CONTEXT"
+      }
+    ],
+    "reviewed_at": "2026-12-14T16:10:25.075Z",
+    "usage": "Original factual paraphrase; no article text, images, hours or prices imported."
+  },
+  {
+    "destination_id": "ff8c89bc-e45a-5704-8c3f-8198c6b38b5c",
+    "name": "Tháp Bằng An",
+    "decision": "PLACE_CORROBORATED_WIKIDATA_COORDINATES_STILL_MISSING",
+    "wikidata_match_accepted": false,
+    "description": "Tháp Bằng An là tháp Chăm bằng gạch có mặt bằng bát giác tại Phường An Thắng, Đà Nẵng. Công trình có tiền sảnh hướng đông và phần mái thu nhỏ dần lên đỉnh.",
+    "identity_basis": "Exact tower name and current An Thắng locality agree with the existing OSM destination. Q10825831 has neither coordinates nor usable instance-of evidence, so no Wikidata match is accepted.",
+    "sources": [
+      {
+        "url": "https://baodanang.vn/bao-ve-yeu-to-kien-truc-goc-khi-tu-bo-thap-bang-an-3337193.html",
+        "kind": "NEWS",
+        "facts": [
+          "Tower in An Thắng",
+          "Octagonal brick architecture",
+          "East-facing entrance"
+        ]
+      },
+      {
+        "url": "https://baodanang.vn/thang-tram-thap-co-bang-an-3233278.html",
+        "kind": "NEWS",
+        "facts": [
+          "Entrance and tapered roof"
+        ]
+      }
+    ],
+    "reviewed_at": "2026-12-14T16:10:25.075Z",
+    "usage": "Original factual paraphrase; no article text, images, hours or prices imported."
+  }
+]

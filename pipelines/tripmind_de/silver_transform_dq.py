@@ -12,6 +12,7 @@ import pyarrow as pa
 from pyiceberg.types import StringType
 
 from pipelines.tripmind_de.attribute_parser import parse_destination_attributes
+from pipelines.tripmind_de.destination_enrichment import validated_enrichment_description
 from pipelines.tripmind_de.contracts import (
     BreakingSchemaError, load_silver_contract, validate_bronze_schema_compatibility,
     validate_silver_schema, validate_silver_table_schema, run_silver_expectations,
@@ -361,6 +362,10 @@ def run_silver_transform_and_dq(
         if isinstance(updated_at, datetime) and updated_at.tzinfo is not None:
             updated_at = updated_at.astimezone(timezone.utc).replace(tzinfo=None)
 
+        enriched_description = validated_enrichment_description(
+            payload, row["source_name"], row["source_record_id"], previous_ids.get(_source_identity(row)),
+            approved_sources=approved_sources,
+        )
         valid_candidates.append(
             {
                 "raw_name": raw_name,
@@ -374,7 +379,8 @@ def run_silver_transform_and_dq(
                 "opening_hours_json": json.dumps(opening_hours, ensure_ascii=False)
                 if opening_hours is not None else None,
                 "estimated_ticket_price_vnd": ticket_price,
-                "description": payload.get("description") or payload.get("description_vi"),
+                "description": payload.get("description") or payload.get("description_vi")
+                or enriched_description,
                 "source_name": row["source_name"],
                 "source_record_id": row["source_record_id"],
                 "ingestion_id": row["ingestion_id"],

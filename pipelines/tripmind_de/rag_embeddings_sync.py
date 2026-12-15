@@ -84,7 +84,7 @@ def sync_rag_embeddings(
     db_conn: Any,
     province_codes: list[str] | None = None,
 ) -> dict[str, int]:
-    """Incrementally upsert Gold POI embeddings into pgvector when updated_at advances."""
+    """Refresh changed Gold content even when its original source edit time is unchanged."""
     with db_conn.cursor() as cur:
         cur.execute("SELECT to_regclass('public.knowledge_rag_chunks')")
         reg = cur.fetchone()
@@ -113,7 +113,9 @@ def sync_rag_embeddings(
                     FROM destination_aliases da
                     WHERE da.destination_id = d.id
                 ) AS aliases_text,
-                c.source_updated_at AS existing_updated_at
+                c.source_updated_at AS existing_updated_at,
+                c.content AS existing_content,
+                c.embedding_version AS existing_embedding_version
             FROM destinations d
             LEFT JOIN administrative_units au
               ON au.id = d.administrative_unit_id
@@ -144,6 +146,8 @@ def sync_rag_embeddings(
                     row["updated_at"],
                     row["aliases_text"],
                     row["existing_updated_at"],
+                    row.get("existing_content"),
+                    row.get("existing_embedding_version"),
                 )
             else:
                 row_tuple = row
@@ -154,11 +158,12 @@ def sync_rag_embeddings(
             dest_updated_at = row_tuple[10]
             existing_updated_at = row_tuple[12]
 
-            if existing_updated_at is not None and existing_updated_at >= dest_updated_at:
+            content = _build_chunk_text(row_tuple[:13])
+            if (existing_updated_at is not None and existing_updated_at >= dest_updated_at
+                    and row_tuple[13] == content and row_tuple[14] == EMBEDDING_VERSION):
                 skipped += 1
                 continue
 
-            content = _build_chunk_text(row_tuple)
             vec_literal = _embed_text_384(content)
             cur.execute(
                 """

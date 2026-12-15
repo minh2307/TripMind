@@ -1,0 +1,13 @@
+{
+  "target_descriptions_in_retrieval_chunks": 200,
+  "original_source_times_preserved": true,
+  "cache": {
+    "attempted": 1,
+    "pending": 0,
+    "status": "SUCCESS"
+  },
+  "idempotent_retry": {
+    "chunks_upserted": 0,
+    "skipped_unchanged": 2997
+  }
+}

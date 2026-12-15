@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "count": 200,
+  "province_code": "48",
+  "prepared_at": "2026-12-14T15:08:57.294240+00:00",
+  "bronze_snapshot_id": 5970694555615043179,
+  "files": {
+    "baseline.json": "2fb97644c5220df5dab62c0d00cf782baa4ce4e36b159e3515cceea76535fb61",
+    "source-state.json": "cf4bc1f816c8aef0456b045ae9db017dea9b02efacaf7cee2eedffe216948de0",
+    "targets.json": "a3dd58a7e14fa9ae388b9ae2ab2785e626b46d39f9c8e1a816e8b72e3489910d",
+    "records.json": "9e6b3f382da1fed4a5cec100234f087a4a3640734b1b377209b9a7cddec10b01",
+    "report.json": "4f7ad7a1e70cf5f902f975679146e5f6a0a203da5a3c6a17f58d72b4c7a198ef",
+    "entities.json": "32be944bb59c88aa88a95594e21037c75334d62e9eec95eaa477ea702d032182",
+    "discovery-complete.json": "3d35de92dcd60900eb608f60fc66aa3fa9ee602efe97f5da00b9d90d2829a1f9"
+  },
+  "comparison_counts": {
+    "MATCHED": 14,
+    "REVIEW_REQUIRED": 3,
+    "NO_MATCH": 183
+  }
+}

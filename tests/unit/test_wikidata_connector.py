@@ -103,3 +103,13 @@ def test_registry_gate_precedes_any_network_request(monkeypatch):
 
     with pytest.raises(LicenseGateError):
         wiki.ingest_wikidata(None, None, ["Q1"], "48", connector=Connector())
+
+
+def test_entity_evidence_can_retain_non_place_records_without_ingesting_them():
+    data = entity()
+    data['claims'] = {'P31':[{'mainsnak':{'datavalue':{'value':{'id':'Q5'}}}}]}
+    with httpx.Client(transport=httpx.MockTransport(lambda request:httpx.Response(200,json={'entities':{'Q1':data}}))) as client:
+        connector=wiki.WikidataConnector(client=client,user_agent='TripMind/1.0 (mailto:ops@example.org)')
+        assert connector.fetch_entities(['Q1']) == [data]
+        with pytest.raises(ValueError,match='coordinates'):
+            connector.fetch(['Q1'],'48')
