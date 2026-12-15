@@ -1,0 +1,4095 @@
+[
+  {
+    "destination_id": "02ce901e-735f-52a1-bbdb-ec6b4b19f202",
+    "name": "Bãi Biển Sơn Trà",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 10,
+    "pages": [
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-5/",
+        "requested_url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-5/",
+        "status": "OK",
+        "title": "ĐÓN GIÁNG SINH TẠI KHÁCH SẠN MẶT BIỂN SƠN TRÀ – TRỌN VẸN KỲ NGHỈ CÙNG SONTRA SEA HOTEL - SONTRA SEA HOTEL",
+        "checksum": "eef43a0361a018ba83fd3dde410146cfb083774c78e345f88c573457c9fb7944"
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-ho-tro-du-lich/",
+        "requested_url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-ho-tro-du-lich/",
+        "status": "OK",
+        "title": "Khách sạn mặt biển Sơn Trà | Sontra Sea Hotel hỗ trợ tour.3",
+        "checksum": "b2d315a5763fa3b6c980a51c4ea7f27e60ca0ff371901fdeba392852facfb264"
+      },
+      {
+        "url": "https://sontraseahotel.com/sontra-sea-hotel-bao-ve-moi-truong-bien-son-tra/",
+        "requested_url": "https://sontraseahotel.com/sontra-sea-hotel-bao-ve-moi-truong-bien-son-tra/",
+        "status": "OK",
+        "title": "Sontra Sea Hotel Chung Tay Bảo Vệ Môi Trường Biển Sơn Trà.3",
+        "checksum": "b1b3ab5de4228bc2349f77a519b37374f454563ac96348f09eb50c5874c2ff76"
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-mua-phao-hoa-2026/",
+        "requested_url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-mua-phao-hoa-2026/",
+        "status": "OK",
+        "title": "Khách Sạn Mặt Biển Sơn Trà – Nghỉ Dưỡng Mùa Pháo Hoa.2026",
+        "checksum": "ed8e45ec3331e74cad3853baee4df9a9df79247fb8cb4d2edd761ebb6e724438"
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-30-4/",
+        "requested_url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-30-4/",
+        "status": "OK",
+        "title": "KHÁCH SẠN MẶT BIỂN SƠN TRÀ – 30/4 BIỂN XANH, VIEW ĐẸP, GIÁ TỐT;2",
+        "checksum": "c68ec317f1c643195f775087d627ee3508b19d76008c32f14a6e53b77979fe2f"
+      },
+      {
+        "url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-3/",
+        "requested_url": "https://sontraseahotel.com/khach-san-mat-bien-son-tra-3/",
+        "status": "OK",
+        "title": "KHÁCH SẠN MẶT BIỂN SƠN TRÀ – NGHỈ DƯỠNG YÊN BÌNH .2",
+        "checksum": "61406af401a729912294f3e821cba5881577522e445630fbdc5d9da676a5d1d5"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "PAGE_BUDGET": 6,
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "030e36be-e789-5f93-9b1b-a488aa48ecaf",
+    "name": "Roots Plant-Based Café",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Official current branch address is 266 Trần Bạch Đằng; frozen OSM says 27. Do not relocate or apply branch-specific facts.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://rootsplantbasedcafe.com/",
+        "requested_url": "https://rootsplantbasedcafe.com/",
+        "status": "OK",
+        "title": "ROOTS Plant-based Café – Vegan Café in Saigon & Da Nang Where ROOTS ingredients come from across Vietnam",
+        "checksum": "bfa1d47484bb4b07ad7d9110d8edf9d9ddfa3d7363cf993ee5cdfff7a6b79282"
+      },
+      {
+        "url": "https://rootsplantbasedcafe.com/da-nang/",
+        "requested_url": "https://rootsplantbasedcafe.com/da-nang/",
+        "status": "OK",
+        "title": "Healthy Brunch Cafe in Da Nang, near My Khe Beach – ROOTS Plant-based Café",
+        "checksum": "7c6b5fa3ca094a0eb9faee70fb41a135055d14633aaccad43799cde1cb89d155"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "03845e81-609d-55aa-bdb9-ac32d3b4d8a2",
+    "name": "Bãi biển Mỹ Khê",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/bien-vi/bien-my-khe",
+        "requested_url": "https://danangfantasticity.com/en/bien-vi/bien-my-khe",
+        "status": "OK",
+        "title": "Biển Mỹ Khê  - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "0259eb5b3457511ca3a58b0e779f7ee1b7a19b4ff12523fe0d111c737beafde8"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "046d8c54-7415-5f69-a935-162d0ecf8096",
+    "name": "Hòn Biền",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/thong-tin-ve-mieu-ba-mu-xa-tan-hiep-976.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/thong-tin-ve-mieu-ba-mu-xa-tan-hiep-976.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "5edc9d38a9fb41dade5455fbe3643598050a0feeced94b0f6a65913f6310ccab"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/khudutrusinhquyen/di-san-van-hoa-vat-the/di-san-van-hoa-vat-the-2.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/khudutrusinhquyen/di-san-van-hoa-vat-the/di-san-van-hoa-vat-the-2.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "26d07848877702235ca6ab50367c998fc245c60cbf955756cafba6a1319e2acf"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/hoi-ky-dien-da-ghi-chep-o-cu-lao-cham-741.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/hoi-ky-dien-da-ghi-chep-o-cu-lao-cham-741.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "89ae1d1163f0da0ff02c443fc60fed429a3a98f2d4a0a8e94a1293dc337c44b4"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "05256402-1f73-5bd1-a4dc-8b9e3170b36e",
+    "name": "Khu Tưởng Niệm Các Anh Hùng Liệt Sĩ Huyện Núi Thành",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/nui-thanh-ky-niem-35-nam-ngay-thanh-lap-huyen-3084146.html",
+        "requested_url": "https://baodanang.vn/nui-thanh-ky-niem-35-nam-ngay-thanh-lap-huyen-3084146.html",
+        "status": "OK",
+        "title": "Núi Thành kỷ niệm 35 năm ngày thành lập huyện",
+        "checksum": "6779ac94e707678fe78d6804cb41b1c465199c5164d483172fb14f28cc54c3a3"
+      },
+      {
+        "url": "https://baodanang.vn/nhieu-hoat-dong-ky-niem-ngay-thuong-binh-liet-si-27-7-3122595.html",
+        "requested_url": "https://baodanang.vn/nhieu-hoat-dong-ky-niem-ngay-thuong-binh-liet-si-27-7-3122595.html",
+        "status": "OK",
+        "title": "Nhiều hoạt động kỷ niệm ngày Thương binh liệt sĩ 27.7",
+        "checksum": "d1b2691a5b292c1b6e6cf6b0ec9aefd9dfd0594a81def030bbe52e330a3cd72d"
+      },
+      {
+        "url": "https://baodanang.vn/nui-thanh-tri-an-nguoi-co-cong-3103543.html",
+        "requested_url": "https://baodanang.vn/nui-thanh-tri-an-nguoi-co-cong-3103543.html",
+        "status": "OK",
+        "title": "Núi Thành tri ân người có công",
+        "checksum": "9dccd678d2a88d2c8815f3fe344a1ef40088ce8b293578f6e8655cce3b96ecc5"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "06e4d280-5e69-513d-84a6-08cda1777ef7",
+    "name": "Hoa Hiên",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoahienrestaurant.com/",
+        "requested_url": "https://hoahienrestaurant.com/",
+        "status": "OK",
+        "title": "Hội An Restaurant – Hoa Hiên  – Hoi An signature cuisine",
+        "checksum": "7e18962073d9aa29b02045d941adb6ad2598b8a9b48d77042174cb3d21c671a2"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "07513a6b-925e-50da-9a0b-27f9c659bea4",
+    "name": "Quán ăn ngon Thìa Gỗ Danang-style",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Current Thìa Gỗ listing is 53 Phan Thúc Duyện, Mỹ An; target is in Hải Châu. Branch identity unresolved.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "08a925ba-b5a9-540d-a8e9-8e089a1fdae5",
+    "name": "Loving Vegan",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "0ccb958c-8cf5-5b11-a656-84b0b78a0340",
+    "name": "Phin Coffee Restaurant",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Official Phin site lists a new home at 47/28 Trần Hưng Đạo; target is 132/7 Trần Phú. Keep the historical target unchanged.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 1,
+    "pages": [
+      {
+        "url": "https://phincoffeehoian.com/location/phin-coffee-restaurant/",
+        "requested_url": "https://phincoffeehoian.com/location/phin-coffee-restaurant/",
+        "status": "OK",
+        "title": "Phin Coffee Restaurant Hoi An | Breakfast, Lunch & Dinner",
+        "checksum": "c22bc317e109c7b0c80eb7cc1fda8988ca657e8a801f39e297abc1910b89181a"
+      },
+      {
+        "url": "https://phincoffeehoian.com/",
+        "requested_url": "https://www.phincoffeehoian.com/",
+        "status": "OK",
+        "title": "Phin Coffee Hoi An | Restaurant, Coffee & Local Experiences",
+        "checksum": "2a1f33f118f2ea5989c4b3ab88054e163da4208f8acbb671d178501ab4fdb352"
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/",
+        "requested_url": "https://phincoffeehoian.com/location/",
+        "status": "OK",
+        "title": "Phin Coffee Hoi An Locations | Restaurants & Roastery",
+        "checksum": "8d66fcdc6304c56e14f504f6f23f8b2c21baacb05cd83b87ec798a271a133f5a"
+      },
+      {
+        "url": "https://phincoffeehoian.com/",
+        "requested_url": "https://phincoffeehoian.com/",
+        "status": "OK",
+        "title": "Phin Coffee Hoi An | Restaurant, Coffee & Local Experiences",
+        "checksum": "b730809d10ccf578894b45e279c93a8a0278edf7ffdceae720d03e76cc21db99"
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-lounge-an-bang/",
+        "requested_url": "https://phincoffeehoian.com/location/phin-lounge-an-bang/",
+        "status": "OK",
+        "title": "Phin Lounge An Bang | Garden Restaurant Near An Bang Beach",
+        "checksum": "94c637ba12c105882c0003a1428a93fab34192170187898fe7d90f45bd714f8c"
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-lab-roastery/",
+        "requested_url": "https://phincoffeehoian.com/location/phin-lab-roastery/",
+        "status": "OK",
+        "title": "Phin Lab Roastery Hoi An | Vietnamese Coffee Roastery",
+        "checksum": "2a59e532e456a779eec813df74a3d67b998ea5af85bf11695dc9076a00d7e6db"
+      },
+      {
+        "url": "https://phincoffeehoian.com/location/phin-coffee-breakfast-brunch/",
+        "requested_url": "https://phincoffeehoian.com/location/phin-coffee-breakfast-brunch/",
+        "status": "OK",
+        "title": "Phin Brunch Hoi An | Breakfast & Coffee in Hoi An Old Town",
+        "checksum": "3c69b6e69a8766033bf28396ae926bb3f0c17e6de4ec2c18c32dc6f8c941c1bc"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "14f41dbe-0ca1-5974-8694-847a88ba477e",
+    "name": "Bánh Mì BÀ RY I Madam Ry",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://banhmibary.vn/",
+        "requested_url": "https://banhmibary.vn/",
+        "status": "ROBOTS_DENIED",
+        "title": "",
+        "checksum": "9132e31cde6659130068b9347353993a815e05dc77ffdc415be20be60aa3eb7c"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "1549c3df-c973-5541-b3ba-103d467c47c1",
+    "name": "Yesh!",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://yesh.vn/",
+        "requested_url": "https://yesh.vn/",
+        "status": "OK",
+        "title": "YESH! Tribe | Eat & Vibe - Soft Mornings in Hoi An\n American Express Apple Pay Diners Club Discover Google Pay JCB Mastercard Visa",
+        "checksum": "2f7b6ab8dffa44aaf01ca4983f87b1aff696f626f2a3d7bdd8b6c72589769a65"
+      },
+      {
+        "url": "https://yesh.vn/policies/contact-information",
+        "requested_url": "https://yesh.vn/policies/contact-information",
+        "status": "OK",
+        "title": "Contact information\n – YESH! Tribe American Express Apple Pay Diners Club Discover Google Pay JCB Mastercard Visa",
+        "checksum": "dd346054aaec66df4f79be15e7868a19b58119b6fd366682c2be8aab49efa182"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "173b0710-aaf8-5d5b-a659-fa26f278f88a",
+    "name": "Spanda Yoga Café",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.spandayoga.vn/",
+        "requested_url": "https://spandayoga.vn/",
+        "status": "OK",
+        "title": "200hour Yoga Teacher Training Vietnam",
+        "checksum": "197ca027ad2190c4bed73e46d32130b14669859dcde8346a7608ddc49fb06860"
+      },
+      {
+        "url": "https://www.spandayoga.vn/",
+        "requested_url": "https://www.spandayoga.vn/home",
+        "status": "OK",
+        "title": "200hour Yoga Teacher Training Vietnam",
+        "checksum": "91f07ac062bc92526df9b1bafdae71cf8bd8059de9d2048100d8846bce2e36a9"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "18326aa5-b422-5623-a0ac-f713a22a6641",
+    "name": "Hoi An Basket Boat",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 8,
+    "pages": [
+      {
+        "url": "https://hoianbasketboats.com/hoi-an-basket-boat-transportation",
+        "requested_url": "https://hoianbasketboats.com/hoi-an-basket-boat-transportation",
+        "status": "OK",
+        "title": "Da Nang Airport Pickup to Hoi An – English Driver from $13 | Book Direct",
+        "checksum": "6b12432ab61566cf6660d23b3588381b5153e5b74e3eb1a0806b10112662ded4"
+      },
+      {
+        "url": "https://hoianbasketboats.com/blog/hoi-an-basket-boat-guide",
+        "requested_url": "https://hoianbasketboats.com/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "title": "Hoi An Basket Boat Guide: Bay Mau Coconut Forest (2026)",
+        "checksum": "33ff2d0d224d77fea69c37f8a7ffa340cfdf51a0062047cdbbbc5342cf9ad5be"
+      },
+      {
+        "url": "https://hoianbasketboats.com/vi/blog/hoi-an-basket-boat-guide",
+        "requested_url": "https://hoianbasketboats.com/vi/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "title": "Cẩm nang thuyền thúng Hội An: Rừng dừa Bảy Mẫu (2026)",
+        "checksum": "4ce95be4e4d208d942e3f9055f3b5fb867c7afbbc186022006c5b4b992a5a310"
+      },
+      {
+        "url": "https://hoianbasketboats.com/ja/blog/hoi-an-basket-boat-guide",
+        "requested_url": "https://hoianbasketboats.com/ja/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "title": "ホイアン バスケットボートガイド：バイ・マウのヤシ林（2026年版）",
+        "checksum": "70e82ca402b5468daa3bd213e7cb4800236cdc61fff06ea7f45022081693a4e3"
+      },
+      {
+        "url": "https://hoianbasketboats.com/ko/blog/hoi-an-basket-boat-guide",
+        "requested_url": "https://hoianbasketboats.com/ko/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "title": "호이안 바구니배 가이드: 바이 마우 코코넛 숲 (2026)",
+        "checksum": "2cc3898789c53a3c2d097e97f0908fd6b582e347f5ae5574cf5c1920c049af22"
+      },
+      {
+        "url": "https://hoianbasketboats.com/zh/blog/hoi-an-basket-boat-guide",
+        "requested_url": "https://hoianbasketboats.com/zh/blog/hoi-an-basket-boat-guide",
+        "status": "OK",
+        "title": "會安竹筐船攻略：拜毛椰子林（2026）",
+        "checksum": "7e387bab96ed6235e1abd49229b2c82bc83232f3e3f502d67b9de038ef2d0d7e"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "PAGE_BUDGET": 4,
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "1a2efefd-10fd-5d74-824c-2d557c0b7e63",
+    "name": "dau bep banh mi",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 16
+    }
+  },
+  {
+    "destination_id": "1d8d7fe4-68c4-5ec8-9d79-46a407bf607d",
+    "name": "Bãi Bà Đa",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "20b4c0ea-e6f9-5414-8e1c-a90edf028575",
+    "name": "Bãi biển Tân Trà",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://vnexpress.net/hai-nam-sinh-mat-tich-khi-tam-bien-da-nang-3960932.html",
+        "requested_url": "https://vnexpress.net/hai-nam-sinh-mat-tich-khi-tam-bien-da-nang-3960932.html",
+        "status": "OK",
+        "title": "Hai nam sinh mất tích khi tắm biển Đà Nẵng - Báo VnExpress",
+        "checksum": "ff128b2cec9624571a3e458e6e122913a0f243fbb7cf588d4c7ac9bac14ea7cb"
+      },
+      {
+        "url": "https://baodanang.vn/thanh-nien-da-nang-chung-tay-bao-ve-moi-truong-bien-3340446.html",
+        "requested_url": "https://baodanang.vn/thanh-nien-da-nang-chung-tay-bao-ve-moi-truong-bien-3340446.html",
+        "status": "OK",
+        "title": "Thanh niên Đà Nẵng chung tay bảo vệ môi trường biển.",
+        "checksum": "cd7a50b3f5841acb03030fa7c258b139f99aa5f063ed3d10fce8284f5314c8c6"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/tin-tuc/le-cau-ngu-lang-ong-luu-giu-gia-tri-cua-truyen-thong-van-hoa-tam-linh-cong-dong-dan-cu-vung-bien",
+        "requested_url": "https://danangfantasticity.com/tin-tuc/le-cau-ngu-lang-ong-luu-giu-gia-tri-cua-truyen-thong-van-hoa-tam-linh-cong-dong-dan-cu-vung-bien.html",
+        "status": "OK",
+        "title": "Lễ cầu Ngư Lăng Ông: Lưu giữ giá trị của truyền thống văn hóa, tâm linh cộng đồng dân cư vùng biển - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "92d3793a429307554d5c92a3bf7f2cb7206463b91f57fd9b67e71196d17d44e6"
+      },
+      {
+        "url": "https://tuoitre.vn/nld/nhuong-phao-cho-du-khach-nguoi-nuoc-ngoai-nam-nhan-vien-cuu-ho-o-da-nang-bi-song-cuon-mat-tich-196250105122722397.htm",
+        "requested_url": "https://tuoitre.vn/nld/nhuong-phao-cho-du-khach-nguoi-nuoc-ngoai-nam-nhan-vien-cuu-ho-o-da-nang-bi-song-cuon-mat-tich-196250105122722397.htm",
+        "status": "OK",
+        "title": "Nhường phao cho du khách người nước ngoài, nam nhân viên cứu hộ ở Đà Nẵng bị sóng cuốn mất tích - Báo Người Lao Động",
+        "checksum": "a79e84df18601798731979e90b6399c01bd1040c6078fe9c8635600ca0d42aaf"
+      },
+      {
+        "url": "https://tuoitre.vn/nld/hai-anh-em-sinh-doi-cung-mat-tich-khi-tam-bien-196240412132858107.htm",
+        "requested_url": "https://tuoitre.vn/nld/hai-anh-em-sinh-doi-cung-mat-tich-khi-tam-bien-196240412132858107.htm",
+        "status": "OK",
+        "title": "Hai anh em sinh đôi cùng mất tích khi tắm biển - Báo Người Lao Động",
+        "checksum": "e92db0aceff547ce6ed3bf00ca9b897b8117a8a950ad19a1972a72c5e56e962b"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "21ec2b0c-b290-5645-85aa-09c01dd4bf0e",
+    "name": "Trại gà Đông Tảo - 2 Lúa",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://dantri.com.vn/kinh-doanh/bo-tui-tram-trieu-moi-thang-nho-ga-dong-tao-20151222065846112.htm",
+        "requested_url": "https://dantri.com.vn/kinh-doanh/bo-tui-tram-trieu-moi-thang-nho-ga-dong-tao-20151222065846112.htm",
+        "status": "OK",
+        "title": "Bỏ túi trăm triệu mỗi tháng nhờ gà Đông Tảo | Báo Dân trí Tin tức mới nhất",
+        "checksum": "63522af24bca55657b9dd419cdc0d41a47df2776096915a6a8383236c719b480"
+      },
+      {
+        "url": "https://vnexpress.net/chu-trang-trai-lam-giau-tu-2-trieu-dong-2923168.html",
+        "requested_url": "https://vnexpress.net/chu-trang-trai-lam-giau-tu-2-trieu-dong-2923168.html",
+        "status": "OK",
+        "title": "Chủ trang trại làm giàu từ 2 triệu đồng - Báo VnExpress Kinh doanh",
+        "checksum": "c6c6d88601b40f19c021cbc2c8c67ab5faf2bb9f120422b7b6ee94ab488e74c4"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "24a70dc7-8cce-5355-bcf9-83c550d5ef7c",
+    "name": "Cafe Caracoli",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "2918bead-ec97-5ada-8eb7-ac051088a975",
+    "name": "An Bang beach village",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2a10bee5-c511-5fc5-a23e-a86849ae251e",
+    "name": "Rainbowl Poke",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://rainbowlpoke.com/",
+        "requested_url": "https://rainbowlpoke.com/",
+        "status": "OK",
+        "title": "Rainbowl Poke - Rainbowl Poke",
+        "checksum": "0dc36ecbd5aee7e5d66427e222b7b9389375dfebce168ffb92100cc2a6a68acc"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2b8a4129-6cf6-5670-a0ca-4c70b36062a0",
+    "name": "Art Gallery",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/top-10-dia-chi-ve-tranh-tuong-tranh-treo-tuong-tai-da-nang-uy-tin-chuyen-nghiep-3292341.html",
+        "requested_url": "https://baodanang.vn/top-10-dia-chi-ve-tranh-tuong-tranh-treo-tuong-tai-da-nang-uy-tin-chuyen-nghiep-3292341.html",
+        "status": "OK",
+        "title": "Top 10 địa chỉ vẽ tranh tường, tranh treo tường tại Đà Nẵng uy tín, chuyên nghiệp",
+        "checksum": "8dcaf71c5d16bdb7c941a879f6a06a7f80f07515f78126f2afccddf6886c4a9d"
+      },
+      {
+        "url": "https://baodanang.vn/my-thuat-da-nang-co-hoi-va-thach-thuc-3229632.html",
+        "requested_url": "https://baodanang.vn/my-thuat-da-nang-co-hoi-va-thach-thuc-3229632.html",
+        "status": "OK",
+        "title": "Mỹ thuật Đà Nẵng: Cơ hội và thách thức",
+        "checksum": "313d269e02c9adf632435d9425f665560e01a1d1eb4f9de4148a0eff3d6c38be"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "requested_url": "https://danangfantasticity.com/en/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "title": "Visit the Son Tra District Art Gallery for a new check-in spot popular with young people. - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "85a20bb769eabf9f43de6de0ec1401efb31e14fa047c0722afc8db86bbde9230"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "requested_url": "https://danangfantasticity.com/en/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "title": "Visit the Son Tra District Art Gallery for a new check-in spot popular with young people. - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "b211677d3c54c5458a1bfb086bdf66df91062d738a97093918b81637bf6b4d11"
+      },
+      {
+        "url": "https://danangfantasticity.com/ru/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "requested_url": "https://danangfantasticity.com/ru/discovery/visit-the-son-tra-district-art-gallery-for-a-new-check-in-spot-popular-with-young-people",
+        "status": "OK",
+        "title": "Visit the Son Tra District Art Gallery for a new check-in spot popular with young people. - Туристический портал города Дананг",
+        "checksum": "f7fd15fbba21ee347afadc7b6437b3c1acbc7537237f3f41b7d96b1921b8efca"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "2bcb62b1-8289-5505-b812-bfb23f2f6702",
+    "name": "Becoming Specialty Coffee",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "A specialist directory reports permanent closure. No first-party confirmation; do not assert current operation.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "2ca428de-3a78-5793-9c3f-e2050370cb72",
+    "name": "Bai Bien Tan An",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/mot-ngay-2-thi-the-troi-dat-vao-bai-bien-da-nang-20251214121356823.htm",
+        "requested_url": "https://tuoitre.vn/mot-ngay-2-thi-the-troi-dat-vao-bai-bien-da-nang-20251214121356823.htm",
+        "status": "OK",
+        "title": "Một ngày, 2 thi thể trôi dạt vào hai bãi biển ở Đà Nẵng - Tuổi Trẻ Online",
+        "checksum": "492b1ca9ca5f17c464c77e411f23fc8395861c3e123add91b921b7af773a02d7"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "2e661241-255a-577b-ad14-a8ef86e840b1",
+    "name": "Thom's Sourdough Bakery & Coffee - Hoi An Ancient Town",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "requested_url": "https://thomsbakery.cafe/",
+        "status": "OK",
+        "title": "Thom's Sourdough Bakery",
+        "checksum": "98ed2678f592d9f06051dfc8b258ff35ee0f08b0c536fa18b1ff734eef6c0ac6"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "2f0c7636-b2f0-5e7c-b2ae-d9d1bdc8da68",
+    "name": "Núi Khe Kha To",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "2fc8d2b1-1fd2-5913-b681-3b7350ad879a",
+    "name": "Bãi Bìm",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "e69ae061e2f30c0a918e453cad71cc777f80ee8c6732b31103f33d7df6abb362"
+      },
+      {
+        "url": "https://baodanang.vn/nham-nho-du-an-du-lich-tren-dao-cu-lao-cham-3021623.html",
+        "requested_url": "https://baodanang.vn/nham-nho-du-an-du-lich-tren-dao-cu-lao-cham-3021623.html",
+        "status": "OK",
+        "title": "Nham nhở dự án du lịch trên đảo Cù Lao Chàm",
+        "checksum": "3b51ae37abaca80db288afbe492c541da3b46d0a7ccb1059c804add9519f6c2f"
+      },
+      {
+        "url": "https://baodanang.vn/tan-hoang-bo-bien-bai-bim-3109219.html",
+        "requested_url": "https://baodanang.vn/tan-hoang-bo-bien-bai-bim-3109219.html",
+        "status": "OK",
+        "title": "Tan hoang bờ biển Bãi Bìm",
+        "checksum": "e4b3927cca5211b1df6f066427861ac0734ac694e847f1bdbfa91d9e75c627f7"
+      },
+      {
+        "url": "https://tuoitre.vn/hoi-an-25-ty-dong-xay-dung-ket-cau-ha-tang-cu-lao-cham-162067.htm",
+        "requested_url": "https://tuoitre.vn/hoi-an-25-ty-dong-xay-dung-ket-cau-ha-tang-cu-lao-cham-162067.htm",
+        "status": "OK",
+        "title": "Hội An: 25 tỷ đồng xây dựng kết cấu hạ tầng Cù Lao Chàm - Tuổi Trẻ Online",
+        "checksum": "25b7de390295a18c4750032641f7e38c098515a1f997aa5ca75606a1620d7eb1"
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "requested_url": "https://hoianheritage.net/uploads/download/files/dac-san-di-san-0165_2024.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "63da8c93c5745f8d507f481d3c847d0479fe1dce1e82a1f01a32960dd414ac2b"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2017.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2017.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "b3c6e42805c8f73de8a6d7216699d13e74570961bcf1727ce57c7332120fec55"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5,
+      "PAGE_BUDGET": 2
+    }
+  },
+  {
+    "destination_id": "304466e7-9c21-51be-8370-b2b7917a24f3",
+    "name": "Cargo Club Cafe & Restaurant",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tastevietnam.asia/cargo-club-cafe-restaurant-hoi-an",
+        "requested_url": "https://tastevietnam.asia/cargo-club-cafe-restaurant-hoi-an",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "2f043d8849ae158f7cbd4b3e741d0f1d3da101b194139d95760c11d4e57706b4"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "30e00d7b-82a3-57fb-a5ad-eabd3ad94405",
+    "name": "Caddilac Bar & Grill",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "31551a86-b8c3-5dca-a366-5718a3f8d14b",
+    "name": "Tượng Mẹ Nhu",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/ba-bieu-tuong-bao-dung-o-xu-quang-3143918.html",
+        "requested_url": "https://baodanang.vn/ba-bieu-tuong-bao-dung-o-xu-quang-3143918.html",
+        "status": "OK",
+        "title": "Ba biểu tượng bao dung ở xứ Quảng",
+        "checksum": "36f3b3cb6faf81f2145af116803f6f007beb73bb9f3c01f98e9240bcd9d3e793"
+      },
+      {
+        "url": "https://baodanang.vn/uy-nghiem-tuong-dai-me-dung-si-thanh-khe-3196042.html",
+        "requested_url": "https://baodanang.vn/uy-nghiem-tuong-dai-me-dung-si-thanh-khe-3196042.html",
+        "status": "OK",
+        "title": "Uy nghiêm tượng đài Mẹ Dũng sĩ Thanh Khê",
+        "checksum": "46067e471ffa1d724df31b41ee2f85200e1e600b61eef006602992905c9826b9"
+      },
+      {
+        "url": "https://vnexpress.net/ky-uc-ve-nguoi-me-nuoi-giau-7-dung-si-thanh-khe-4740278.html",
+        "requested_url": "https://vnexpress.net/ky-uc-ve-nguoi-me-nuoi-giau-7-dung-si-thanh-khe-4740278.html",
+        "status": "OK",
+        "title": "Ký ức về người mẹ nuôi giấu 7 dũng sĩ Thanh Khê - Báo VnExpress",
+        "checksum": "3407e3e8110726fafd7a7cd1c0fb540221166328b37bfe3eca912572acdfcb07"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "334e231f-9baf-50eb-8b8b-a2e7e588241c",
+    "name": "Café Sputnik",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "3549e540-e0c4-5fc5-9617-9a16ce8131e9",
+    "name": "Núi Khe Xương",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "38565b20-3b2a-52da-9cc4-ef1acf3e370f",
+    "name": "Small Secluded Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "39926ab7-6a77-5e65-ba38-e1400224d248",
+    "name": "Làng truyền thống Cơ Tu",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/ru/ngay-hoi-van-hoa-co-tu-xa-tay-giang-lan-thu-i-nam-2026",
+        "requested_url": "https://danangfantasticity.com/ngay-hoi-van-hoa-co-tu-xa-tay-giang-lan-thu-i-nam-2026",
+        "status": "OK",
+        "title": "Chạm đại ngàn Tây Giang – Hòa nhịp mùa hội Cơ Tu 2026 - Туристический портал города Дананг",
+        "checksum": "426fb20c2ffd942177a1123cb139502d67bf813bb545d3bb612ea93609a63977"
+      },
+      {
+        "url": "https://thanhnien.vn/chiem-nguong-lang-truyen-thong-co-tu-duoc-unesco-bao-tro-di-san-185560895.htm",
+        "requested_url": "https://thanhnien.vn/chiem-nguong-lang-truyen-thong-co-tu-duoc-unesco-bao-tro-di-san-185560895.htm",
+        "status": "OK",
+        "title": "Chiêm ngưỡng làng truyền thống Cơ Tu được UNESCO bảo trợ di sản",
+        "checksum": "215477c40bd015048b2c27385191f9be0c4fdbda76efcd56f089c5615bf9d756"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "3cb05808-9d40-5b85-a2f4-7ed38e7e3dbe",
+    "name": "Núi Đồng Đen",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/ru/tin-tuc/len-lich-kham-pha-da-nang-2026-cap-nhat-gia-ve-tham-quan-cac-diem-khu-du-lich",
+        "requested_url": "https://danangfantasticity.com/tin-tuc/len-lich-kham-pha-da-nang-2026-cap-nhat-gia-ve-tham-quan-cac-diem-khu-du-lich",
+        "status": "OK",
+        "title": "Lên lịch khám phá Đà Nẵng 2026 – Cập nhật giá vé tham quan các điểm, khu du lịch - Туристический портал города Дананг",
+        "checksum": "3c9d04381c9acb035b0019c8e22c9af3f3f8327d26b13822037db9b731b7ae6c"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "3d97cd53-bcf1-5503-a824-ee61cc42d1fd",
+    "name": "Bảo tàng Quân đội tỉnh Quảng Nam",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.net/index.php/vi/laws/detail/Ban-hanh-Quy-che-ve-quan-ly-bao-ve-va-phat-huy-gia-tri-di-tich-lich-su-van-hoa-va-danh-lam-thang-canh-tren-dia-ban-tinh-Quang-Nam-12.html?download=1&id=0",
+        "requested_url": "https://hoianheritage.net/index.php/vi/laws/detail/Ban-hanh-Quy-che-ve-quan-ly-bao-ve-va-phat-huy-gia-tri-di-tich-lich-su-van-hoa-va-danh-lam-thang-canh-tren-dia-ban-tinh-Quang-Nam-12.html?download=1&id=0",
+        "status": "UNSUPPORTED_CONTENT",
+        "title": "",
+        "checksum": "bca24e27c1472acb493b0be08d012ec82b1957dc45895897e19b7ed93aa64d94"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "3f75372e-c53c-5523-95a8-4f8df116c4b4",
+    "name": "Tunnel Entrance",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "43d16c82-9a09-57f3-ac08-4c4318546408",
+    "name": "Old Jets",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "45aa4777-b2e3-550b-b999-2443808e84f9",
+    "name": "Bia Nghĩa trủng Phước Ninh",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/ru/di-tich-lich-su/di-tich-quoc-gia-tai-da-nang",
+        "requested_url": "https://danangfantasticity.com/di-tich-lich-su/di-tich-quoc-gia-tai-da-nang",
+        "status": "OK",
+        "title": "Hệ thống di tích lịch sử quốc gia tại Đà Nẵng - Туристический портал города Дананг",
+        "checksum": "fb7b61714dcb34864a446e36e9c54a5933a75ac4f4214e3ad942a5277875c189"
+      },
+      {
+        "url": "https://baodanang.vn/kham-pha-4-hien-vat-da-nang-de-nghi-cong-nhan-bao-vat-quoc-gia-3195740.html",
+        "requested_url": "https://baodanang.vn/kham-pha-4-hien-vat-da-nang-de-nghi-cong-nhan-bao-vat-quoc-gia-3195740.html",
+        "status": "OK",
+        "title": "Khám phá 4 hiện vật Đà Nẵng đề nghị công nhận bảo vật quốc gia",
+        "checksum": "06f80477e4593e4da5471ead2dd4df386c7f6963bd2637f6f9642181fdc7a733"
+      },
+      {
+        "url": "https://baodanang.vn/bia-nghia-trung-phuoc-ninh-3195759.html",
+        "requested_url": "https://baodanang.vn/bia-nghia-trung-phuoc-ninh-3195759.html",
+        "status": "OK",
+        "title": "Bia Nghĩa trủng Phước Ninh",
+        "checksum": "10f7b49adae5cf0ca31d7d880a26cb55a942c822bf7b6701189e55e725d624f8"
+      },
+      {
+        "url": "https://baodanang.vn/upload/others/202408/18303_8673.pdf",
+        "requested_url": "https://baodanang.vn/upload/others/202408/18303_8673.pdf",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "76da54a23571a5cba27de948e6db9b8da35e4dbe8ab109958441405eb5f9315b"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 6
+    }
+  },
+  {
+    "destination_id": "46cd5866-2adc-5a16-9702-b3e93a26963b",
+    "name": "Đi Outdoor",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Official operator identifies an equipment shop and a different address, while OSM marks a camp site. No campsite description added.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://dioutdoor.vn/",
+        "requested_url": "https://dioutdoor.vn/",
+        "status": "OK",
+        "title": "Cửa Hàng Đồ Dã Ngoại - Cắm Trại - Camping Toàn Quốc",
+        "checksum": "31385104f0d0c340e7df72f9fc5d015a23ebb725ff0ba855cd281a8b741d8487"
+      },
+      {
+        "url": "https://dioutdoor.vn/contact",
+        "requested_url": "https://dioutdoor.vn/contact",
+        "status": "OK",
+        "title": "Contact • Đi Outdoor",
+        "checksum": "0f5fcecd3109a74086f4f82b3059729fc8c49d8db8d4ca4992de9769cdf8ebb6"
+      },
+      {
+        "url": "https://dioutdoor.vn/cua-hang",
+        "requested_url": "https://dioutdoor.vn/cua-hang",
+        "status": "OK",
+        "title": "Vị Trí Cửa Hàng Đi Outdoor • Đi Outdoor",
+        "checksum": "6e7ad8365b983d5517325e114958eab84383442a67721b6410b814dd04c4c11c"
+      },
+      {
+        "url": "https://dioutdoor.vn/about-us",
+        "requested_url": "https://dioutdoor.vn/about-us",
+        "status": "OK",
+        "title": "Giới Thiệu Thông Tin Đi Outdoor Đồ Cắm Trại - Du Lịch Dã Ngoại",
+        "checksum": "e92bc3511cb688ff81151a4abcdd651bf5baefb634d85abe7af276b714bfceca"
+      },
+      {
+        "url": "https://dioutdoor.vn/dieu-khoan-va-dieu-kien",
+        "requested_url": "https://dioutdoor.vn/dieu-khoan-va-dieu-kien",
+        "status": "OK",
+        "title": "Điều Khoản Và điều Kiện • Đi Outdoor",
+        "checksum": "cb3858694e3a14f25949f8353896e2bfe6dfd8354fa868084f5d5a075c35967f"
+      },
+      {
+        "url": "https://dioutdoor.vn/brands/di-outdoor",
+        "requested_url": "https://dioutdoor.vn/brands/di-outdoor",
+        "status": "OK",
+        "title": "Đi Outdoor Archives • Đi Outdoor",
+        "checksum": "c68da4933fa708c4aa58366a43ca6595df59d2fc7436b14d1fdbc512e001b174"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5
+    }
+  },
+  {
+    "destination_id": "4ae9a92e-0a0a-5015-8720-e3b905905610",
+    "name": "Bo De Tam;Bodhicitta",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "4b3f85f5-e77c-5e2c-b224-4a73c09365b6",
+    "name": "Tượng Bồ Câu",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "4bbbfe57-8c5b-5a37-84c7-b32af17179b2",
+    "name": "Danasol - Eatery Cafe Workspace",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danasol-dn.com/",
+        "requested_url": "https://danasol-dn.com/",
+        "status": "OK",
+        "title": "Danasol – All-Day Eatery, Brunch & Coworking Cafe in Da Nang",
+        "checksum": "3d4f5bc21272492aaea4d3fe02991b804f9b54f97f09d65ce7e22edf92c585c5"
+      },
+      {
+        "url": "https://danasol-dn.com/danasol-menu-vi",
+        "requested_url": "https://danasol-dn.com/danasol-menu-vi",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "92a342a4871cf08e5e48c6d933b21c44e8c9c4afbd406546aabf228cbe8c7d2d"
+      },
+      {
+        "url": "https://danasol-dn.com/danasol-menu",
+        "requested_url": "https://danasol-dn.com/danasol-menu",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "d8b7525f0a940b088cd865e4708adccc71f50281dcfb73bd4ec9b471519b88b5"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "4cb222d1-5c88-59ce-ab25-7ccafaf0e640",
+    "name": "Đồn Nam Chơn",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/cong-trinh-hao-sau-duoi-chan-deo-hai-van-co-gia-tri-lich-su-ra-sao-100260803124337622.htm",
+        "requested_url": "https://tuoitre.vn/cong-trinh-hao-sau-duoi-chan-deo-hai-van-co-gia-tri-lich-su-ra-sao-100260803124337622.htm",
+        "status": "OK",
+        "title": "Công trình hào sâu dưới chân đèo Hải Vân có giá trị lịch sử ra sao? - Tuổi Trẻ Online",
+        "checksum": "b07b6c730830fb7bfd2db30a4c259c1c91342be1d26c76817a83f0608e7be93e"
+      },
+      {
+        "url": "https://thanhnien.vn/di-tim-co-thanh-don-chon-sang-va-tran-thu-hung-dich-thuc-185231103231006702.htm",
+        "requested_url": "https://thanhnien.vn/di-tim-co-thanh-don-chon-sang-va-tran-thu-hung-dich-thuc-185231103231006702.htm",
+        "status": "OK",
+        "title": "Đi tìm cổ thành: Đồn Chơn Sảng và trận 'thư hùng đích thực'",
+        "checksum": "722314f6721e8de4dc167fab7472c84e5f3d4411d06c8383ec1074860d5ebaff"
+      },
+      {
+        "url": "https://baodanang.vn/hai-tran-danh-tren-deo-hai-van-3086451.html",
+        "requested_url": "https://baodanang.vn/hai-tran-danh-tren-deo-hai-van-3086451.html",
+        "status": "OK",
+        "title": "Hai trận đánh trên đèo Hải Vân",
+        "checksum": "59f4b672269a3636f79cc722abf390471028d82e10e45a85a4649a1b90f353c0"
+      },
+      {
+        "url": "https://thanhnien.vn/phat-hien-khao-co-moi-ve-vanh-dai-phong-thu-da-nang-185260731220649369.htm",
+        "requested_url": "https://thanhnien.vn/phat-hien-khao-co-moi-ve-vanh-dai-phong-thu-da-nang-185260731220649369.htm",
+        "status": "OK",
+        "title": "Phát hiện khảo cổ mới về vành đai phòng thủ Đà Nẵng",
+        "checksum": "15c79a3a40d2e4f2af51b00f21f9a4e64b445786863d84c6e86dbfcd6649c8dd"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 6
+    }
+  },
+  {
+    "destination_id": "4ef89e82-3eec-5015-83b1-70832156d4f8",
+    "name": "Bảo tàng Điện Bàn",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danang.gov.vn/vi/web/dng/w/phuong-dien-ban-bac-1",
+        "requested_url": "https://danang.gov.vn/vi/web/dng/w/phuong-dien-ban-bac-1",
+        "status": "OK",
+        "title": "Phường Điện Bàn Bắc - Cổng Thông tin điện tử thành phố Đà Nẵng - Cổng thông tin thành phố Đà Nẵng",
+        "checksum": "17cad7b66dcdc6de1fc721451365c70918363ff3738463e057d763301cafe1f8"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "509e98e9-ab00-5781-9ea8-9d0bbb6399fd",
+    "name": "Firefly Restaurant & Bar",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "520e5e57-5006-5af9-beef-e3e5c4d8f6d6",
+    "name": "Babylon Steakgarden",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/upload/others/201702/16595_chung_nhan.pdf",
+        "requested_url": "https://baodanang.vn/upload/others/201702/16595_chung_nhan.pdf",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "f95e22190b35d616d306da7ce798e4f73a77991e9836e624064bf7ceb935e2bb"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "5770d250-66aa-5828-888a-b2a4eb8e4063",
+    "name": "Di tích Đình Thanh Tẩy",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/dinh-thanh-dong-o-cam-thanh-qua-tai-lieu-dieu-tra-ve-lang-xa-o-quang-nam-nam-1941-1943-685.html",
+        "requested_url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/dinh-thanh-dong-o-cam-thanh-qua-tai-lieu-dieu-tra-ve-lang-xa-o-quang-nam-nam-1941-1943-685.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "7b3556ea859783ebb9a7caf11c39fd2e8d8b30337da14280b712cfe7a6cfbecc"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-1-2017.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-1-2017.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "20bbd3cd212830151f35b86cf798c77b3b467f0443a665caa2177c93463cf000"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/vai-thong-tin-ve-di-tich-dinh-lang-thanh-tay-594.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/vai-thong-tin-ve-di-tich-dinh-lang-thanh-tay-594.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "a5b9c08a274e46c2a39456e76afce4b1abae56facdfdddbb2accd6682cfb4718"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/Tin-tuc-su-kien/ban-giao-mat-bang-thi-cong-tu-bo-di-tich-dinh-thanh-tay-va-mieu-ong-dia-phuong-cam-chau-866.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/news/Tin-tuc-su-kien/ban-giao-mat-bang-thi-cong-tu-bo-di-tich-dinh-thanh-tay-va-mieu-ong-dia-phuong-cam-chau-866.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "8711afd84411911097840443ab3ac5ee58d010d39d8a1a0ffb40091285b603c4"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Dinh/dinh-lang-ap-236.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Dinh/dinh-lang-ap-236.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "ee10bd2e383bfdd7a756dc070da745c2d58d53af7ba13058c77a79276a147e79"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/tag/quan-tr%E1%BB%8Dng",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/tag/quan-tr%E1%BB%8Dng",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "96a301f961cf9d9dfd56675365e8d90ec703a5ca5604a741b649b563109f7f19"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 4
+    }
+  },
+  {
+    "destination_id": "57a9f871-f30f-5f7b-878b-6a1976c9f47c",
+    "name": "Đài Kỷ Niệm Danh Nhân Chí Sĩ Quảng Nam",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Dai-ky-niem-danh-nhan-chi-si-Quang-Nam-192.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Dai-ky-niem-danh-nhan-chi-si-Quang-Nam-192.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "cfaaa83d974f6a6aa84a2c310c3647e280fd50cf2d144cc37d0bb088aee15ff3"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-3-2013.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-3-2013.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "96224866feb31c9d84e559c7ab7e32464c92e90223f4a55bec31660c94129021"
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/bt-66-2024.pdf",
+        "requested_url": "https://hoianheritage.net/uploads/download/files/bt-66-2024.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "8c58201412eb940b0b7ea7eaf334974ca5ed62a254adf7b4f73ab9caf0f2081f"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "34abb7ab0ce4496d440415ef43de71a8d92cc173848faa3628bc2e8dc5164512"
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/KHONG-TU-MIEU-O-HOI-AN-154.html",
+        "requested_url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/KHONG-TU-MIEU-O-HOI-AN-154.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "4e1d69a3b37cc16dfae4818fb863857254645922380c4be46a685d4212ab5e69"
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/files/ban-tin-3-2017.pdf",
+        "requested_url": "https://hoianheritage.net/uploads/download/files/ban-tin-3-2017.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "8170bad2357a25335666476b44eb6c65f65bf6eaa87404b1819b9f4f4f9be371"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 1,
+      "PAGE_BUDGET": 3
+    }
+  },
+  {
+    "destination_id": "5a623a7c-7d69-58fb-986e-741bf0efdba5",
+    "name": "Banh Mi Phuong",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/saigontimes/banh-mi-phuong-tro-lai-phuc-vu-du-khach-tai-hoi-an-106871084.htm",
+        "requested_url": "https://tuoitre.vn/saigontimes/banh-mi-phuong-tro-lai-phuc-vu-du-khach-tai-hoi-an-106871084.htm",
+        "status": "OK",
+        "title": "Bánh mì Phượng trở lại phục vụ du khách tại Hội An",
+        "checksum": "9f0b75012962f0d576f0755c963b70a092de6f14740752ac938ffaf678c1e866"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "5aad8080-0722-5556-96e1-ec77a1b11f8f",
+    "name": "Havana",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Directory reports closure; no first-party confirmation of operation.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.tripadvisor.fr/Restaurant_Review-g298082-d10243479-Reviews-Cafe_Havana_Bar_Restaurant-Hoi_An_Quang_Nam_Province.html",
+        "requested_url": "https://www.tripadvisor.fr/Restaurant_Review-g298082-d10243479-Reviews-Cafe_Havana_Bar_Restaurant-Hoi_An_Quang_Nam_Province.html",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "8734abf03a152b014e0f28d786101493ba5db4882d972acdf2364fa54b1ae4bd"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "5bd4a5c6-03f7-51e2-919e-0885ef5cc36c",
+    "name": "Núi Hòng Chan",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "5c6dd71f-85fa-5e55-a771-ecb3ab779098",
+    "name": "Arung",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://dantri.com.vn/du-lich/kham-pha-rung-do-quyen-ngan-nam-tuoi-tren-dinh-truong-son-20161106224731841.htm",
+        "requested_url": "https://dantri.com.vn/du-lich/kham-pha-rung-do-quyen-ngan-nam-tuoi-tren-dinh-truong-son-20161106224731841.htm",
+        "status": "OK",
+        "title": "Khám phá rừng đỗ quyên ngàn năm tuổi trên đỉnh Trường Sơn | Báo Dân trí Tin tức mới nhất",
+        "checksum": "666ffd39b62ae8bf68ceec9a21e9f5321f20b8213ff9665c2f80385e7874dcff"
+      },
+      {
+        "url": "https://dantri.com.vn/thoi-su/phat-hien-rung-do-quyen-ngan-nam-tuoi-tren-day-truong-son-20160903152607039.htm",
+        "requested_url": "https://dantri.com.vn/thoi-su/phat-hien-rung-do-quyen-ngan-nam-tuoi-tren-day-truong-son-20160903152607039.htm",
+        "status": "OK",
+        "title": "Phát hiện rừng đỗ quyên ngàn năm tuổi trên dãy Trường Sơn | Báo Dân trí Tin tức mới nhất",
+        "checksum": "d2382778c0bc679cdc8c820a29d76257fe27bde457ea00b539881f42d32602cc"
+      },
+      {
+        "url": "https://dantri.com.vn/tim-kiem/ph%C3%A1t%2Bhi%E1%BB%87n%2Bra%2Bkhu%2Br%E1%BB%ABng.htm",
+        "requested_url": "https://dantri.com.vn/tim-kiem/ph%C3%A1t%2Bhi%E1%BB%87n%2Bra%2Bkhu%2Br%E1%BB%ABng.htm",
+        "status": "OK",
+        "title": "Tổng hợp tin tức, video hình ảnh về phát hiện ra khu rừng | Báo Dân trí Tin tức mới nhất",
+        "checksum": "56d1a68489ef34f37096af220b3de1adbf4c4bbbb1c6b947b3c17a2671b3fb0d"
+      },
+      {
+        "url": "https://thanhnien.vn/chiem-nguong-rung-do-quyen-tram-tuoi-tren-dinh-truong-son-1851511470.htm",
+        "requested_url": "https://thanhnien.vn/chiem-nguong-rung-do-quyen-tram-tuoi-tren-dinh-truong-son-1851511470.htm",
+        "status": "OK",
+        "title": "Chiêm ngưỡng rừng đỗ quyên trăm tuổi trên đỉnh Trường Sơn",
+        "checksum": "2435f3fa9f755c4295cdcf3e9290869bc51bca0d248dea579e062224e9f562e7"
+      },
+      {
+        "url": "https://tuoitre.vn/nld/thoi-su-trong-nuoc/chuyen-mot-nguoi-mu-gui-dan-20090502122813527.htm",
+        "requested_url": "https://tuoitre.vn/nld/thoi-su-trong-nuoc/chuyen-mot-nguoi-mu-gui-dan-20090502122813527.htm",
+        "status": "OK",
+        "title": "Chuyện một người mù gùi đạn - Báo Người Lao Động",
+        "checksum": "a8fd4e0af91a28d225275221e9ca6f673c0bdb12e30eb51094cb1527e3c186ba"
+      },
+      {
+        "url": "https://thanhnien.vn/huyen-thoai-truong-son-alang-bhuoch-da-tu-tran-185514926.htm",
+        "requested_url": "https://thanhnien.vn/huyen-thoai-truong-son-alang-bhuoch-da-tu-tran-185514926.htm",
+        "status": "OK",
+        "title": "Huyền thoại Trường Sơn Alăng Bhuôch đã từ trần",
+        "checksum": "59af6a240678189dc23c4a81918fb24f7d476dc067cbac2bd7f9b8574e85cd48"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8,
+      "PAGE_BUDGET": 1
+    }
+  },
+  {
+    "destination_id": "5cce1bae-dea6-5d88-80e5-b47e49a9b471",
+    "name": "Nhà thờ Tộc Nguyễn Văn",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Heritage pages describe similarly named houses in Thanh Hà and Cẩm Kim; target is at Xuân Đông far from both.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "58e0b024b724d9cc7c942454b9f06c443c7964e4739ad5d95eee5a0e8d46f567"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2021.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-2-2021.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "f6266113642cc7248ecaa261f148d2224d47b2fe7faf519e2a06d0007cb225fd"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-o-xa-cam-kim-1192.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-o-xa-cam-kim-1192.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "2219ab4c56996aca571640a24db57afa49e521d99a9708a4266a0a4f56ebad94"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/nha-tho-toc-nguyen-van-phuong-thanh-ha-1044.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "c1811fbe7b491214ab5808ea758f73943d5e3236f269a72cc540024668dfd304"
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/di-san-van-hoa/Nha-tho-toc/nha-tho-toc-247.html",
+        "requested_url": "https://hoianheritage.net/vi/di-san-van-hoa/Nha-tho-toc/nha-tho-toc-247.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "7abb68cfc89e61f0aa600d123ab9f1267ecf07fa13e6ef39b7528125b5ea0915"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/page-10.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/page-10.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "17446662173320465fdfa19ded0a32bed0a0b9b2d438b31f4720dd0703188c73"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "5cec0379-a48f-5131-9b26-489586f1b2a9",
+    "name": "Vanessa Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/neon-vanessa-beach-party-cocobay-danang",
+        "requested_url": "https://danangfantasticity.com/en/neon-vanessa-beach-party-cocobay-danang",
+        "status": "OK",
+        "title": "Neon Vanessa Beach Party – Cocobay Danang - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "11346c0f7caf8756585c22d3377407eaca8652165f292a4b78fb960a8a5ea151"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "5ee7c220-c2a8-5e24-94b8-900e7d79b378",
+    "name": "Bánh Xèo, Thịt Nướng, Nem Lụi Bà 9",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "5f056219-cb82-5ea4-a47f-ea18550cf43b",
+    "name": "Tượng Phật Phước Lý",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chua-chuc-thanh-hoi-an-quang-nam-790.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chua-chuc-thanh-hoi-an-quang-nam-790.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "e7a6903e2735733a183ae9e3119116be336a3b3b282ef73cb5fd1fe37dea54c3"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "6220f691-5056-5750-a812-c39df85958cd",
+    "name": "Bao An Macrobiotic",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://thucduongbaoan.com.vn/",
+        "requested_url": "https://thucduongbaoan.com.vn/",
+        "status": "OK",
+        "title": "Thực dưỡng bảo an – Tự nhiên thì sẽ an yên",
+        "checksum": "dddcb5755a5e0d7b372016f82ba683219e3ab102315102c1413ea0ca466ced68"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "65b7a5e2-c28c-51b6-84aa-1ec52aa70434",
+    "name": "iVegan Supershop",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://ivegansupershop.com/",
+        "requested_url": "https://ivegansupershop.com/",
+        "status": "OK",
+        "title": "A Plant-Based Café & Vegan Coffee in Vietnam | IVEGAN",
+        "checksum": "4f0bd88f4d6d33e1f0101997c0466d6972f5a305bdc51ec94cf361dd2fdf7c5e"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/tay-ho/",
+        "requested_url": "https://ivegansupershop.com/menu/tay-ho/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN Tô Ngọc Vân, Hanoi",
+        "checksum": "5318a1c33dc4327b1d787954949cbfee76d8235394bea1b89642de7ee42a3a7f"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/hang-dieu/",
+        "requested_url": "https://ivegansupershop.com/menu/hang-dieu/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN Hàng Điếu, Hanoi",
+        "checksum": "7d1050b74f63ef8f95fcf7b629755e35627c9684c0169396378be13018db264c"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/da-nang/",
+        "requested_url": "https://ivegansupershop.com/menu/da-nang/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN An Thượng, Da Nang",
+        "checksum": "f07d65f8f74d8657c95887c880a3a28dcec27577457cd17171fc74b4e4dc9381"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/hoi-an/",
+        "requested_url": "https://ivegansupershop.com/menu/hoi-an/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN Hai Bà Trưng, Hoi An",
+        "checksum": "fd2660f298d5e3f9242e238e56d107c6b03189e4bbe6b9077bf4f7bf7e8d534b"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/nha-trang/",
+        "requested_url": "https://ivegansupershop.com/menu/nha-trang/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN Hùng Vương, Nha Trang",
+        "checksum": "c67d7351b4d4667e637a50b39164258e6f636c1c23b0c0828d338070037f0b34"
+      },
+      {
+        "url": "https://ivegansupershop.com/menu/tp-hcm/",
+        "requested_url": "https://ivegansupershop.com/menu/tp-hcm/",
+        "status": "OK",
+        "title": "Plant-Based Café & Coffee Menu – IVEGAN Ho Chi Minh City",
+        "checksum": "2265abfa980172de4016ee4b276eeaf03c3b22962136f547ea2ad7d60bae5ef7"
+      },
+      {
+        "url": "https://ivegansupershop.com/blog/vegan-buddha-bowl-vietnam-protein-menu/",
+        "requested_url": "https://ivegansupershop.com/blog/vegan-buddha-bowl-vietnam-protein-menu/",
+        "status": "OK",
+        "title": "Vegan Buddha Bowl Vietnam: High-Protein Bowls | IVEGAN",
+        "checksum": "1b271c4960060314d8251a3cc0a39b2f86dd1989a1cc408bc44397ec6514bb4f"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "6f65f998-3373-5e53-b12c-d8e9fb32173c",
+    "name": "Tượng đài Dũng sĩ Điện Ngọc",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/nld/ban-doc/bang-ten-tuong-dai-bi-rot-chu-20181218213340727.htm",
+        "requested_url": "https://tuoitre.vn/nld/ban-doc/bang-ten-tuong-dai-bi-rot-chu-20181218213340727.htm",
+        "status": "OK",
+        "title": "Bảng tên tượng đài bị rớt chữ - Báo Người Lao Động",
+        "checksum": "a5f8660ead83930bae52e20f19fcec75e396645f838eb6ac526df4afad7a7c23"
+      },
+      {
+        "url": "https://thanhnien.vn/quang-nam-yeu-cau-giai-trinh-ve-viec-xay-moi-tuong-dai-dung-si-dien-ngoc-185240806170320923.htm",
+        "requested_url": "https://thanhnien.vn/quang-nam-yeu-cau-giai-trinh-ve-viec-xay-moi-tuong-dai-dung-si-dien-ngoc-185240806170320923.htm",
+        "status": "OK",
+        "title": "Quảng Nam yêu cầu giải trình về việc xây mới tượng đài Dũng sĩ Điện Ngọc",
+        "checksum": "6d49f26dee05d5eadb5f2f876833ab301d37e0d517f14137c477fe0095841db8"
+      },
+      {
+        "url": "https://thanhnien.vn/quang-nam-xay-dung-tuong-dai-dung-si-dien-ngoc-185143203.htm",
+        "requested_url": "https://thanhnien.vn/quang-nam-xay-dung-tuong-dai-dung-si-dien-ngoc-185143203.htm",
+        "status": "OK",
+        "title": "Quảng Nam xây dựng tượng đài Dũng sĩ Điện Ngọc",
+        "checksum": "3c774ca30b1c6552517ff23f323d1d3b1c3c80bcbac4ffabcf64b2fc04728709"
+      },
+      {
+        "url": "https://bvhttdl.gov.vn/diem-bao-hoat-dong-nganh-van-hoa-the-thao-va-du-lich-ngay-7-8-2024-20240807105758293.htm",
+        "requested_url": "https://bvhttdl.gov.vn/diem-bao-hoat-dong-nganh-van-hoa-the-thao-va-du-lich-ngay-7-8-2024-20240807105758293.htm",
+        "status": "OK",
+        "title": "Điểm báo hoạt động ngành Văn hóa, Thể thao và Du lịch ngày 7/8/2024",
+        "checksum": "9ad08a593e23756579e83bc2cbb4ca68bdb08f7d51caaf12c720f7558937b000"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "705b186f-174f-5978-a4db-af5f4f400af3",
+    "name": "Bamboo Bob Coffee",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://bamboo-bob.com/",
+        "requested_url": "https://bamboo-bob.com/",
+        "status": "OK",
+        "title": "Direct Trade, Family Farmed, Coffees and agricultural products – Bamboo Bob Direct Trade Coffee Cooperative\n   American Express Apple Pay Diners Club Discover Google Pay Mastercard Satispay Shop Pay Visa",
+        "checksum": "a9c42974c3912e3ed996ae081e8a6c4f5db6400867ba39c8f1e73e66a988aaea"
+      },
+      {
+        "url": "https://bamboo-bob.com/pages/bamboo-bob-cafe-menu",
+        "requested_url": "https://bamboo-bob.com/pages/bamboo-bob-cafe-menu",
+        "status": "OK",
+        "title": "Bamboo Bob Cafe Menu – Bamboo Bob Direct Trade Coffee Cooperative\n   American Express Apple Pay Diners Club Discover Google Pay Mastercard Satispay Shop Pay Visa",
+        "checksum": "41951e83cef08d2bf9b3c42356a3b05668910f89f4af3dc1a55475d782b202ff"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "71829bf6-1e28-5ea7-857d-7d4b8630b2dd",
+    "name": "Thom's Sourdough Bakery & Coffee - Tan Thanh Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "requested_url": "https://thomsbakery.cafe/",
+        "status": "OK",
+        "title": "Thom's Sourdough Bakery",
+        "checksum": "98ed2678f592d9f06051dfc8b258ff35ee0f08b0c536fa18b1ff734eef6c0ac6"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "71c4bbeb-befc-5f46-9ec5-f7be98ac073e",
+    "name": "Bao's coffee place",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "7441cc6a-33b2-5d5b-8b5c-86f4a39c9b6d",
+    "name": "CSO Gallery",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "requested_url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "3a54e935a0fca42d2f9e8afc6d7140c8176510640f104d9810a7903a12471a0c"
+      },
+      {
+        "url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Di-san-Da-Nang.pdf",
+        "requested_url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "9359e686a9ccaf12ec3bfcc404b76575cb6f3f8e19a2f93ab85d86a6d2912a49"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "74a00ec8-b827-5191-9bcb-8014d1728c1e",
+    "name": "Đức Mẹ Trà kiệu",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "784ec039-6a68-5ac8-a845-2284dc502034",
+    "name": "Le Comptoir",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://lecomptoirdng.com/en/",
+        "requested_url": "https://lecomptoirdng.com/en/",
+        "status": "OK",
+        "title": "Le Comptoir | Best French Restaurant & Fine Dining in Da Nang",
+        "checksum": "14aaed0c99292b498d992c8aaa84db7334bbe93800db7a80cab14b904b66563c"
+      },
+      {
+        "url": "https://lecomptoirdng.com/vi/contact-us/",
+        "requested_url": "https://lecomptoirdng.com/vi/contact-us/",
+        "status": "OK",
+        "title": "Liên hệ - Le Comptoir",
+        "checksum": "31cb058413e22c451820e00616facdb87d7280eb9ce9897c29e8e0e03458a19a"
+      },
+      {
+        "url": "https://lecomptoirdng.com/vi/",
+        "requested_url": "https://lecomptoirdng.com/vi/",
+        "status": "OK",
+        "title": "Le Comptoir | Nhà hàng Pháp & Fine Dining hàng đầu tại Đà Nẵng",
+        "checksum": "564b6c20014a9f7a448dd1ea17d10373fec7ec866e8b1e78a058a9b7d9ba8cdc"
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/contact-us/",
+        "requested_url": "https://lecomptoirdng.com/en/contact-us/",
+        "status": "OK",
+        "title": "Contact us - LeCompToir",
+        "checksum": "5af361c85f344a3796fe4116e5ec2b9cee0d5456a924bfc8b65c6a14f7b87dd8"
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/faq/",
+        "requested_url": "https://lecomptoirdng.com/en/faq/",
+        "status": "OK",
+        "title": "Frequently Asked Questions about Le Comptoir - LeCompToir",
+        "checksum": "8e7bf804642b5b0abe63e9c84f691f4c51fd0619cacfaad67fd33d5851f8ab10"
+      },
+      {
+        "url": "https://lecomptoirdng.com/en/menu/",
+        "requested_url": "https://lecomptoirdng.com/en/menu/",
+        "status": "OK",
+        "title": "Menu - LeCompToir",
+        "checksum": "a4ae9de019cebf700d16f710e75317edb98807768c66b41767ea012cd560c409"
+      },
+      {
+        "url": "https://lecomptoirdng.com/ko/contact-us/",
+        "requested_url": "https://lecomptoirdng.com/ko/contact-us/",
+        "status": "OK",
+        "title": "문의하기 - Le Comptoir",
+        "checksum": "3cbe62b963d5e2c895daa667e5fde934eb12b5ec60efd968cc2a2e50f531747e"
+      },
+      {
+        "url": "https://lecomptoirdng.com/cn/contact-us/",
+        "requested_url": "https://lecomptoirdng.com/cn/contact-us/",
+        "status": "OK",
+        "title": "联系我们 - Le Comptoir",
+        "checksum": "4177e5c47fd4820e91f78cdc48e7bde100f703c6860fc269a728488487be6f34"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "79981906-7acf-51b4-bf84-ebdeedcd858c",
+    "name": "Lam Vien Restaurant",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/cuisine/standardized-food-providers-in-danang-city",
+        "requested_url": "https://danangfantasticity.com/en/cuisine/standardized-food-providers-in-danang-city",
+        "status": "OK",
+        "title": "Standardized food providers in Danang city - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "431caa80f8c4550c0c13eb09343e42df74db0a3be83698fadcf4b11bd1736038"
+      },
+      {
+        "url": "https://danangfantasticity.com/cn/cuisine/standardized-food-providers-in-danang-city",
+        "requested_url": "https://danangfantasticity.com/cn/cuisine/standardized-food-providers-in-danang-city",
+        "status": "OK",
+        "title": "Standardized food providers in Danang city - 岘港市旅游信息门户",
+        "checksum": "c89d9fdb56e23a2f76285c008bea919ba39a413062e1f372afbf7fc6ce8ac7c6"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "7bfe4f14-7798-583d-bf1d-e2e055d90c1f",
+    "name": "Marble Mountains Museum",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/plan-your-da-nang-journey-2026-updated-admission-prices-for-attractions-and-tourist-sites",
+        "requested_url": "https://danangfantasticity.com/en/plan-your-da-nang-journey-2026-updated-admission-prices-for-attractions-and-tourist-sites",
+        "status": "OK",
+        "title": "Plan Your Da Nang Journey 2026 – Updated Admission Prices for Attractions and Tourist Sites - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "e4c08b6f50254fc9515ebfc5fa86e6bf708166f382ebf0e6dbc7337b65dd40e8"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "7e579b9a-34fd-556d-a236-f934f64db6c3",
+    "name": "Annien",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.annenhoian.com/",
+        "requested_url": "https://www.annenhoian.com/",
+        "status": "ROBOTS_DENIED",
+        "title": "",
+        "checksum": "061062dbd13ff828c31d452d5893a42d213a599eb862619b8cde0418cfaf7037"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "7eed3067-b559-5e32-bc34-64b660c4eed5",
+    "name": "Thom's Sourdough Bakery & Coffee - An Bang Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.thomsbakery.cafe/en",
+        "requested_url": "https://thomsbakery.cafe/",
+        "status": "OK",
+        "title": "Thom's Sourdough Bakery",
+        "checksum": "98ed2678f592d9f06051dfc8b258ff35ee0f08b0c536fa18b1ff734eef6c0ac6"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "7ffe093f-7f95-5780-8bab-574aa7bd7fa7",
+    "name": "Bikini Bottom Express An Bang",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://bikinibottomexpress.com/",
+        "requested_url": "https://bikinibottomexpress.com/",
+        "status": "OK",
+        "title": "Bikini Bottom Express - Smash Burger and All Day Breakfast",
+        "checksum": "2475d2d3681fea02e47bc51d0463a7f1310194ca7ddfb2f993d50076d75dca7d"
+      },
+      {
+        "url": "https://bikinibottomexpress.com/menu",
+        "requested_url": "https://bikinibottomexpress.com/menu",
+        "status": "OK",
+        "title": "Menu - Bikini Bottom Express",
+        "checksum": "c8dff6f7b9edb9421da46b8b8d0261449f793a5bed5289b0d05344ef7425b2f4"
+      },
+      {
+        "url": "https://bikinibottomexpress.com/about",
+        "requested_url": "https://bikinibottomexpress.com/about",
+        "status": "OK",
+        "title": "About - Bikini Bottom Express",
+        "checksum": "42c4b15017d14c970b473106d958d3f90595220bbd550aafe3506b71045d56e0"
+      },
+      {
+        "url": "https://bikinibottomexpress.com/locations",
+        "requested_url": "https://bikinibottomexpress.com/locations",
+        "status": "OK",
+        "title": "Locations - Bikini Bottom Express",
+        "checksum": "3aef88eb96d84784417a5296a2a85ff9c77b251fc3632afc32ea3ef14bfb0cfa"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "84e7ef4e-a012-51e5-8019-6a3ce2d7da84",
+    "name": "Karma Waters",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "88464ef2-bef4-589d-ae04-37e52336d7e7",
+    "name": "Cabanon Café",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "8898b840-b832-545e-8404-b5b42b15825b",
+    "name": "Sauce Nuoc Mam",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/cau-ky-nuoc-mam-viet-186070.htm",
+        "requested_url": "https://tuoitre.vn/cau-ky-nuoc-mam-viet-186070.htm",
+        "status": "OK",
+        "title": "Cầu kỳ nước mắm Việt - Tuổi Trẻ Online",
+        "checksum": "0d98cd185e7a579d5e9af0ddd262f482f68305aca51719d329c6efefa300a4af"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "88f837c5-8a9e-50e3-8884-448ab9b23e29",
+    "name": "Nguyen Duy Hieu",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-655.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-655.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "90edff978b5d9be9223133b2b021695fce8e4547f36b94ecb1009388c1b06998"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "c3e2f95ce93db67ab44157ea0f6c7b0eadbf20b272fb685b82c022c33fee254c"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2017.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2017.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "17e06b4ec66b70669425905de1dd06aa2cd3af8252f110d88e5dd12e935dae5b"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ttbt-01-69-2025-full.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ttbt-01-69-2025-full.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "8041c60ad750578f1bce8f0a0b664a366418290980fae1af7e1bdafde71d2b79"
+      },
+      {
+        "url": "https://hoianheritage.net/uploads/download/ly-lich-di-tich-mo-nguyen-duy-hieu-chinh-thuc.pdf",
+        "requested_url": "https://hoianheritage.net/uploads/download/ly-lich-di-tich-mo-nguyen-duy-hieu-chinh-thuc.pdf",
+        "status": "UNSUPPORTED_CONTENT",
+        "title": "",
+        "checksum": "4d2a96d71e458953f6ce9d02b5e37ebac51cefc777f3d891f746c4daacdb7c38"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/chi-si-nguyen-duy-hieu-voi-phong-trao-can-vuong-va-nghia-hoi-quang-nam-962.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "0ab47447788c9a32fad5f5ede1862a6992f53f004dfec450c285e0b6e5f7e6cb"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 2
+    }
+  },
+  {
+    "destination_id": "8b347c9b-5606-5775-b576-1fbb85468f86",
+    "name": "Nghĩa trang Liệt Sĩ",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 2,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/vo-liet-si-khoc-nghen-tim-chong-o-nghia-trang-liet-si-vi-xuyen-100261205150055066.htm",
+        "requested_url": "https://tuoitre.vn/vo-liet-si-khoc-nghen-tim-chong-o-nghia-trang-liet-si-vi-xuyen-100261205150055066.htm",
+        "status": "OK",
+        "title": "Vợ liệt sĩ khóc nghẹn tìm chồng ở Nghĩa trang liệt sĩ Vị Xuyên - Tuổi Trẻ Online",
+        "checksum": "cf790418e052012fb7b60b5491d546fc9ed7579201d1749173585c064ca5666c"
+      },
+      {
+        "url": "https://tuoitre.vn/don-190-hai-cot-liet-si-ve-nghia-trang-liet-si-quoc-gia-vi-xuyen-100261205114730711.htm",
+        "requested_url": "https://tuoitre.vn/don-190-hai-cot-liet-si-ve-nghia-trang-liet-si-quoc-gia-vi-xuyen-100261205114730711.htm",
+        "status": "OK",
+        "title": "Đón 190 hài cốt liệt sĩ về Nghĩa trang liệt sĩ quốc gia Vị Xuyên - Tuổi Trẻ Online",
+        "checksum": "1cddf1c40dfc5816fbd1baeb5ba3ab960afc7a596e49dbf379258f197b3659ac"
+      },
+      {
+        "url": "https://tuoitre.vn/14-liet-si-duoc-nguoi-dan-chi-noi-chon-cat-da-ve-an-nghi-tai-nghia-trang-liet-si-hoi-an-100261013095549043.htm",
+        "requested_url": "https://tuoitre.vn/14-liet-si-duoc-nguoi-dan-chi-noi-chon-cat-da-ve-an-nghi-tai-nghia-trang-liet-si-hoi-an-100261013095549043.htm",
+        "status": "OK",
+        "title": "14 liệt sĩ được người dân chỉ nơi chôn cất đã an nghỉ tại Hội An - Tuổi Trẻ Online",
+        "checksum": "8d9806526bd252d44269a26c30f65ebc226ffac7728ad5bc7b442dd7fd753b10"
+      },
+      {
+        "url": "https://thanhnien.vn/trang-nghiem-le-truy-dieu-an-tang-14-hai-cot-liet-si-tai-da-nang-185261013104614868.htm",
+        "requested_url": "https://thanhnien.vn/trang-nghiem-le-truy-dieu-an-tang-14-hai-cot-liet-si-tai-da-nang-185261013104614868.htm",
+        "status": "OK",
+        "title": "Trang nghiêm lễ truy điệu, an táng 14 hài cốt liệt sĩ tại Đà Nẵng",
+        "checksum": "b5afbc43927ec33304a083343b1416ba1ad7a4bcc6f1cf6dd31ff3e18b5a489d"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "8bc6b153-06fe-55fb-94c6-2f730e6309e7",
+    "name": "Tháp Khương Mỹ",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://dsvh.gov.vn/Upload/files/Tap%20chi%20DSVH/So%2043/4320_Di%20tim%20nhung%20dau%20an%20cua%20than%20Vishu%20trong%20ton%20giao%20Hiudu%20cua%20nguoi%20Cham.pdf",
+        "requested_url": "https://dsvh.gov.vn/Upload/files/Tap%20chi%20DSVH/So%2043/4320_Di%20tim%20nhung%20dau%20an%20cua%20than%20Vishu%20trong%20ton%20giao%20Hiudu%20cua%20nguoi%20Cham.pdf",
+        "status": "UNSUPPORTED_CONTENT",
+        "title": "",
+        "checksum": "d15daaa6d74f7743900cb6567d2b4620f1ecae957a430cad9a6d20e1ca15f167"
+      },
+      {
+        "url": "https://dantri.com.vn/van-hoa/bi-an-bo-ba-thap-cham-hon-nghin-tuoi-o-quang-nam-20230203100935010.htm",
+        "requested_url": "https://dantri.com.vn/van-hoa/bi-an-bo-ba-thap-cham-hon-nghin-tuoi-o-quang-nam-20230203100935010.htm",
+        "status": "OK",
+        "title": "Bí ẩn bộ ba tháp Chăm hơn nghìn tuổi ở Quảng Nam | Báo Dân trí Tin tức mới nhất",
+        "checksum": "f543a930c324f48c45eebc732d293d8ed0bcbb502239ab360115ab386a241f83"
+      },
+      {
+        "url": "https://dsvh.gov.vn/bo-van-hoa%2C-the-thao-va-du-lich-tham-dinh-du-an-bao-ton%2C-tu-bo%2C-phuc-hoi-di-tich-thap-khuong-my-1529",
+        "requested_url": "https://dsvh.gov.vn/bo-van-hoa%2C-the-thao-va-du-lich-tham-dinh-du-an-bao-ton%2C-tu-bo%2C-phuc-hoi-di-tich-thap-khuong-my-1529",
+        "status": "OK",
+        "title": "Bộ Văn hóa, Thể thao và Du lịch thẩm định Dự án bảo tồn, tu bổ, phục hồi di tích Tháp Khương Mỹ",
+        "checksum": "43cf67dc9cc751475b24a2d11c86ec592081637122d296ac244aaf38bc805849"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "8d533aee-3bf8-5342-9d10-9eb292a0db2d",
+    "name": "Nhà Thờ Bình An",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/danh-sach-94-xa-phuong-dac-khu-cua-thanh-pho-da-nang-2026",
+        "requested_url": "https://danangfantasticity.com/en/danh-sach-94-xa-phuong-dac-khu-cua-thanh-pho-da-nang-2026",
+        "status": "OK",
+        "title": "Danh sách 94 xã, phường, đặc khu của thành phố Đà Nẵng 2026 - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "99b81a112d936825c35e0bfe866ad316f0044242fb2a9db014c1ee62989f7e8e"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "8f47e6d7-c585-5eeb-a50b-fea2ee35770e",
+    "name": "Cementerio militar franco-español de Y Pha Nho",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "91e417c7-be0d-5298-ab55-85e4ca1be7ff",
+    "name": "Bảo tàng Đà Nẵng",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Frozen address is 42 Trần Phú while current museum pages list 31 Trần Phú and event pages 42 Bạch Đằng. Address and relocation need review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/bao-tang-da-nang-co-so-2",
+        "requested_url": "https://danangfantasticity.com/en/bao-tang-da-nang-co-so-2",
+        "status": "OK",
+        "title": "Bảo tàng Đà Nẵng cơ sở 2 - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "cc86d0f9acd3c4e35df8e86e154d3a3f82a91b23663e32a0189f0f1d88046f8c"
+      },
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "requested_url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Di-san-Da-Nang.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "3a54e935a0fca42d2f9e8afc6d7140c8176510640f104d9810a7903a12471a0c"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "94b3e07a-af4e-51c5-b96e-09d1290344e3",
+    "name": "Nhà Bia",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://sunworld.vn/vi/banahills/check-in/nha-bia",
+        "requested_url": "https://sunworld.vn/vi/banahills/check-in/nha-bia",
+        "status": "OK",
+        "title": "Nhà Bia – SUN WORLD  BA NA HILLS",
+        "checksum": "aeafe3ad45488633cfff6c7f042fd737ae69c543553e5fc9ee8eafe97d4a9e93"
+      },
+      {
+        "url": "https://sunworld.vn/banahills/check-in/nha-bia",
+        "requested_url": "https://sunworld.vn/banahills/check-in/nha-bia",
+        "status": "OK",
+        "title": "Nhà Bia – SUN WORLD  BA NA HILLS",
+        "checksum": "c0b08a5aba241a50ecc9a385abde766e239dd15c5e738659345cafee05fee453"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/natural/ba-na-hills-to-chuc-chuong-trinh-tri-an-nguoi-dan-quang-nam-da-nang",
+        "requested_url": "https://danangfantasticity.com/en/natural/ba-na-hills-to-chuc-chuong-trinh-tri-an-nguoi-dan-quang-nam-da-nang",
+        "status": "OK",
+        "title": "Bà Nà Hills – Tổ chức chương trình tri ân người dân Quảng Nam – Đà Nẵng - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "790ad10d85bb1c8c7a38c61c75d8ab28327ed222e6f25940982065406c0749c8"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "94b9c04d-732e-53fa-850e-1f1f9f465226",
+    "name": "Khu tưởng niệm vụ thảm sát đập Vĩnh Trinh",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/?t=Hu%E1%BB%B3nh%2BTh%E1%BB%8B%2BHuy%E1%BB%81n%2BNh%C6%B0",
+        "requested_url": "https://tuoitre.vn/?t=Hu%E1%BB%B3nh%2BTh%E1%BB%8B%2BHuy%E1%BB%81n%2BNh%C6%B0",
+        "status": "OK",
+        "title": "Báo Tuổi Trẻ - Tin tức mới nhất, tin nhanh, tin nóng 24h - Tuổi Trẻ Online",
+        "checksum": "4aade50640581c05111710b011452c97eb44d67eee094c0a183c5ce5c5563b5e"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/di-san-unesco-vi/do-thi-co-hoi-an",
+        "requested_url": "https://danangfantasticity.com/en/di-san-unesco-vi/do-thi-co-hoi-an",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "e1fd1f9168947e4d5bc44c510feb7a4a18c17452bb29030cf33352e285a2d88a"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "95b30995-c947-57d0-bccd-1a29ab68a2e3",
+    "name": "Hỏa Sơn",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/kham-pha/danh-thang-ngu-hanh-son-da-nang",
+        "requested_url": "https://danangfantasticity.com/en/kham-pha/danh-thang-ngu-hanh-son-da-nang",
+        "status": "OK",
+        "title": "Danh Thắng Ngũ Hành Sơn - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "26696668fd99b7fdfc1127334c5ec58ef550217bc492b56b978909c666660049"
+      },
+      {
+        "url": "https://danang.gov.vn/ttdt/csdl/duong-pho/chi-tiet/252",
+        "requested_url": "https://danang.gov.vn/ttdt/csdl/duong-pho/chi-tiet/252",
+        "status": "OK",
+        "title": "Thông tin Đường phố Đà Nẵng - Hệ thống thông tin Cơ sở dữ liệu",
+        "checksum": "bec6c66318464510fe11ac4d67210fb2a0bd7580288ff05b785f943a2c839504"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "971709de-8a9c-50f7-8976-eb05e91b23d2",
+    "name": "Bãi Xoan",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 8
+    }
+  },
+  {
+    "destination_id": "98244f26-1def-516e-93dc-ffabe3b7eac9",
+    "name": "Bãi biển Bình Minh",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/bien-vi/bien-binh-minh-cham-nguyen-so-noi-ngay-moi-bat-dau",
+        "requested_url": "https://danangfantasticity.com/bien-vi/bien-binh-minh-cham-nguyen-so-noi-ngay-moi-bat-dau",
+        "status": "OK",
+        "title": "Biển Bình Minh - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "8e7f6c1e27e39f1c6d0160acf91d7eb943b08f3acc256c9574208c6626b1335f"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "9ab31f81-0147-5b95-ba83-ac48e24c7957",
+    "name": "Khu tưởng niệm Hà My",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/phuong-dien-ban-dong-event111.html",
+        "requested_url": "https://baodanang.vn/phuong-dien-ban-dong-event111.html",
+        "status": "OK",
+        "title": "Phường Điện Bàn Đông",
+        "checksum": "fffc4c010c3510a2918f422aa7d6c76a9d2a6e0e63159150581d41f77e295b7c"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "9abcb4b9-aa6e-5cb3-b979-08b50fa5bd1b",
+    "name": "Nghĩa trang liệt sĩ xã Điện Hồng",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/truy-dieu-va-an-tang-5-hai-cot-liet-si-tai-nghia-trang-liet-si-dien-ban-tay-3356284.html",
+        "requested_url": "https://baodanang.vn/truy-dieu-va-an-tang-5-hai-cot-liet-si-tai-nghia-trang-liet-si-dien-ban-tay-3356284.html",
+        "status": "OK",
+        "title": "Truy điệu và an táng 5 hài cốt liệt sĩ tại Nghĩa trang liệt sĩ Điện Bàn Tây",
+        "checksum": "242ed01fad52503a22c5c406a8ecde1ac94fd4beb5a561ad248f3d3f27a34294"
+      },
+      {
+        "url": "https://baodanang.vn/chuyen-o-nghia-trang-liet-si-dien-ban-3096325.html",
+        "requested_url": "https://baodanang.vn/chuyen-o-nghia-trang-liet-si-dien-ban-3096325.html",
+        "status": "OK",
+        "title": "Chuyện ở Nghĩa trang liệt sĩ Điện Bàn",
+        "checksum": "90d6f9e014ec9a6c773632871fe3af175d1ffd3b1d9feb4d40d46fb6d3a90ff2"
+      },
+      {
+        "url": "https://baodanang.vn/nhung-dau-chan-di-tim-dong-doi-3138592.html",
+        "requested_url": "https://baodanang.vn/nhung-dau-chan-di-tim-dong-doi-3138592.html",
+        "status": "OK",
+        "title": "Những dấu chân đi tìm đồng đội",
+        "checksum": "7b2ad4701d369167d496a1af32d855abe2d2fef20c511602140d2febac1f9896"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "9af445a5-bbdb-5302-bd76-1e74ea3ffc0a",
+    "name": "Núi Eo",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://thanhnien.vn/thong-ham-nui-eo-du-an-duong-cao-toc-da-nang-quang-ngai-185502726.htm",
+        "requested_url": "https://thanhnien.vn/thong-ham-nui-eo-du-an-duong-cao-toc-da-nang-quang-ngai-185502726.htm",
+        "status": "OK",
+        "title": "Thông hầm núi Eo dự án đường cao tốc Đà Nẵng - Quảng Ngãi",
+        "checksum": "b94efe88c0d17cd460ea2c6be7361b8d8c21b435fb30f779af3ba8353cf76b1b"
+      },
+      {
+        "url": "https://thanhnien.vn/xe-tai-no-lop-trong-ham-cao-toc-da-nang---quang-ngai-giao-thong-ach-tac-nghiem-trong-1851497377.htm",
+        "requested_url": "https://thanhnien.vn/xe-tai-no-lop-trong-ham-cao-toc-da-nang---quang-ngai-giao-thong-ach-tac-nghiem-trong-1851497377.htm",
+        "status": "OK",
+        "title": "Xe tải nổ lốp trong hầm cao tốc Đà Nẵng - Quảng Ngãi, giao thông ách tắc nghiêm trọng",
+        "checksum": "56fd83a3253e7f8277f72d463638cb96a979a56dbe6eaa8e921d5f7929027997"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "9e10548b-2997-54e9-a548-28905ce062a7",
+    "name": "Alt: Plant Based Vegan Café",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "requested_url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "title": "Chickpea Eatery – Peaceful food, restful mind",
+        "checksum": "051d1ed1abb57cee035df977e48c4409c3c5682554098cac65e12459dcb06b56"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "9f5879fb-114b-5550-abd5-14b1adcd3fea",
+    "name": "Dragon's Head",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "a0bd4101-d763-51e5-9b30-08e58f7316c6",
+    "name": "Highlands Coffee",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.highlandscoffee.com.vn/",
+        "requested_url": "https://www.highlandscoffee.com.vn/",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "d3822665678dbcf68caa1281ba098a35ee7d087d0502773d2b48f4830a5584a5"
+      },
+      {
+        "url": "https://www.highlandscoffee.com.vn/vn/he-thong-cua-hang/386/highlands-coffee-azura-da-nang.html",
+        "requested_url": "https://www.highlandscoffee.com.vn/vn/he-thong-cua-hang/386/highlands-coffee-azura-da-nang.html",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "c48689a5765ee57702b00c8e79a1755b894d95c3272901dbad90bbbfedcc3028"
+      },
+      {
+        "url": "https://www.highlandscoffee.com.vn/en/dealer/621/highlands-coffee-xvnt-da-nang.html",
+        "requested_url": "https://www.highlandscoffee.com.vn/en/dealer/621/highlands-coffee-xvnt-da-nang.html",
+        "status": "HTTP_ERROR",
+        "title": "",
+        "checksum": "1c97a063021007c36b88058c19697eb82e473f2617552db7f93c14de1cbdb855"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "a1a2bd54-0dbf-5c89-9775-7f841a76ba19",
+    "name": "Bãi San Hô",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danang.gov.vn/vi/web/dng/w/thong-tin-bao-chi-sang-31-7-2026",
+        "requested_url": "https://danang.gov.vn/vi/web/dng/w/thong-tin-bao-chi-sang-31-7-2026",
+        "status": "OK",
+        "title": "Thông tin báo chí sáng 31-7-2026 - Cổng Thông tin điện tử thành phố Đà Nẵng - Cổng thông tin thành phố Đà Nẵng",
+        "checksum": "b4e2beafb33fef5250e53590307f8a85d48057d585cc93f60e341c51ff000716"
+      },
+      {
+        "url": "https://vnexpress.net/nhung-diem-lan-bien-ngam-san-ho-doc-viet-nam-4754020.html",
+        "requested_url": "https://vnexpress.net/nhung-diem-lan-bien-ngam-san-ho-doc-viet-nam-4754020.html",
+        "status": "OK",
+        "title": "Những điểm lặn biển ngắm san hô dọc Việt Nam - Báo VnExpress Du lịch",
+        "checksum": "d5fbbbddceb3d25e8d4a1cedb27e931fc917406b0f6eed1daf501ebc1b0fc6a2"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "a2be9335-d336-5c84-a2ae-afcd76de2b81",
+    "name": "Xanh Design DN Tiệm Cây và Nước",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "a4102969-afd9-5f55-a243-f02f50157d29",
+    "name": "Art in Paradise Da Nang 3D Museum",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "a4df5389-3bf6-5930-a27d-2cf22b547f36",
+    "name": "Núi Phước Tường",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://baodanang.vn/phuoc-tuong-nui-giua-pho-3092762.html",
+        "requested_url": "https://baodanang.vn/phuoc-tuong-nui-giua-pho-3092762.html",
+        "status": "OK",
+        "title": "Phước Tường, núi giữa phố",
+        "checksum": "94974092e46a053d1faf31c93e19a2de578646067af1e9fe1136fa14c2e31278"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 7
+    }
+  },
+  {
+    "destination_id": "a761fce3-9486-5620-b037-ec5c03a8b4d0",
+    "name": "DI TÍCH LỊCH SỬ CÁCH MẠNG",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/di-san-van-hoa-hoi-an-25-nam.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/di-san-van-hoa-hoi-an-25-nam.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "4d22ca6f276d71ac325c25755b33052925fd1b200f55fb757326b7845349177c"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-4-2014.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "34abb7ab0ce4496d440415ef43de71a8d92cc173848faa3628bc2e8dc5164512"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Huynh-Du-178.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Huynh-Du-178.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "d5f501800b56adb0163b5b00e35663679eaffe4386e0a0181f97b67db603d145"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Nguyen-Gung-179.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Di-tich-lich-su/Di-tich-lich-su-cach-mang-nha-ong-Nguyen-Gung-179.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "476d45ca0ae8a1c9a37bfc864de794d62c7139504dd1b945d35e382d3de0b435"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/di-san-van-hoa/Di-tich-lich-su.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Di-tich-lich-su.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "00240894c621ba7afcb7c518cd309a784c67295e026ba29c6cc58a6863d3d2d1"
+      },
+      {
+        "url": "https://hoianheritage.net/index.php/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Thong-tin-ve-cac-di-tich-lich-su-cach-mang-o-Hoi-An-14.html",
+        "requested_url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/Thong-tin-ve-cac-di-tich-lich-su-cach-mang-o-Hoi-An-14.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "a1303f924b818e623a201a85924a5213382b513b742751c7bb3382633b501d76"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 2,
+      "PAGE_BUDGET": 4
+    }
+  },
+  {
+    "destination_id": "a94d64ed-e3fb-5055-b31a-c7e3409f6e76",
+    "name": "Military blockhouse ruins",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "a9a659cc-c4cc-5737-a6c3-9a14445cc7fe",
+    "name": "Bai Bien Ha Binh",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "a9bf63be-de95-5bb0-bf04-2fececdb6054",
+    "name": "NOURISH eatery",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://nourisheatery.com/",
+        "requested_url": "https://www.nourisheatery.com/",
+        "status": "OK",
+        "title": "nourish eatery. | Breakfast, Lunch & Brunch restaurant in Hoi An",
+        "checksum": "2c08a8eaa7d7c3194e588e3d2f3ad898003a95228761970a18de395d6d582b4b"
+      },
+      {
+        "url": "https://nourisheatery.com/menu/",
+        "requested_url": "https://nourisheatery.com/menu/",
+        "status": "OK",
+        "title": "menu - nourish eatery. - Cafe & Restaurant Hoi An",
+        "checksum": "094d8107e14d806cf650984680d7cb15f3c0b759ec68a639c0c0a941f6128230"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "ab0267a3-2e7a-5588-9ef5-b1336976d7c3",
+    "name": "My Son Museum",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://vietnam.travel/things-to-do/explore-global-cultural-and-historical-values-my-son-sanctuary/",
+        "requested_url": "https://vietnam.travel/things-to-do/explore-global-cultural-and-historical-values-my-son-sanctuary/",
+        "status": "OK",
+        "title": "Explore the global cultural and historical values of My Son Sanctuary | Vietnam Tourism",
+        "checksum": "5688cc9621a1d52aca3df6d9f6dc9541515230205a34db35a723af19d75b7551"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/everything-you-need-to-know-about-visiting-hours-and-cultural-performances-at-my-son-sanctuary",
+        "requested_url": "https://danangfantasticity.com/en/everything-you-need-to-know-about-visiting-hours-and-cultural-performances-at-my-son-sanctuary",
+        "status": "OK",
+        "title": "Everything you need to know about visiting hours and cultural performances at My Son Sanctuary - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "f7d90780a12fba1eb0a8177bf401e8b22ddc55a1ba5b7fa823d55314a93502c5"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "aecffbd7-96c4-5fe7-8677-3524643723aa",
+    "name": "Dinh Dong Museum and Café",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "aeebf8a1-9f6f-591f-aede-7d5dd111b32c",
+    "name": "Family Reataurant & Cafe",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "af3d8976-9a3d-5d69-a478-601b4031d73f",
+    "name": "To Quoc Ghi Cong",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danang.gov.vn/documents/37638/3398453/142%2Bbc.signed.pdf/590e2759-4e40-e080-fc78-32827477a6f5?t=1773997535805",
+        "requested_url": "https://danang.gov.vn/documents/37638/3398453/142%2Bbc.signed.pdf/590e2759-4e40-e080-fc78-32827477a6f5?t=1773997535805",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "104c8458cdc13c98141d0fab1703ae3fc3160f7369482655df9e8ef5797880fe"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "b0a9720c-76a2-5227-a2e8-d7a034e7bbc9",
+    "name": "nghĩa trang liệt sĩ tổ quốc ghi công",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "b13d6aeb-9f31-5153-b9a1-12a5fca94afa",
+    "name": "Mate Restaurant and Coffee Hoi An",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://matehoian.com/",
+        "requested_url": "https://matehoian.com/",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "d4f7b258a9f5d94c78ea86cd106c1d7ba1d60f3febd01b4bb952e0c3cd607b83"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "b49798cc-e26c-56ab-8541-930f689ce6c1",
+    "name": "Faifoo Central Restaurant",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://faifoocentralrestaurant.com/",
+        "requested_url": "https://faifoocentralrestaurant.com/",
+        "status": "OK",
+        "title": "Faifoo Central Restaurant",
+        "checksum": "0b03bb8bfd00f0a91ccec7412304ae216d7becd5754d0af3b06ceec7d1c354a9"
+      },
+      {
+        "url": "https://faifoocentralrestaurant.com/wp-content/uploads/2024/09/FAIFOO-MENU-IN-ENGLISH-.pdf",
+        "requested_url": "https://faifoocentralrestaurant.com/wp-content/uploads/2024/09/FAIFOO-MENU-IN-ENGLISH-.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "614c31edc7411a7d5fc4f3ed4799c0501723debf260c6beaefd86a70b83d6a11"
+      },
+      {
+        "url": "https://faifoocentralrestaurant.com/about/",
+        "requested_url": "https://faifoocentralrestaurant.com/about/",
+        "status": "OK",
+        "title": "About - faifoocentralrestaurant",
+        "checksum": "d7a444aad0d55b088c28d249655d2946365afa5e09db4f7093d4ee0968455eaf"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "b4d4c72d-1658-5bc6-8d71-e2cb59aef63d",
+    "name": "Phan Kim Chi Art Gallery",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "b4e75ce6-20c3-508f-adb5-f8c495d018b8",
+    "name": "Luna Castle",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "b747b83c-caf7-507b-aef5-e0167afafcb7",
+    "name": "Nghé Coffee Hội An",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "b781b808-0cb7-536b-894d-f5c73424a618",
+    "name": "Đỉnh Quế",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/dulichtphcm/chinh-phuc-thien-duong-san-may-dinh-que-10778734.htm",
+        "requested_url": "https://tuoitre.vn/dulichtphcm/chinh-phuc-thien-duong-san-may-dinh-que-10778734.htm",
+        "status": "OK",
+        "title": "Chinh phục 'thiên đường săn mây' đỉnh Quế",
+        "checksum": "e681e2bdbd14d4821bdf3c459ec09cfd896d14f477e45f906e35ffedacff017c"
+      },
+      {
+        "url": "https://tuoitre.vn/san-may-tam-gio-mua-ha-tren-dinh-que-quang-nam-20240523111215634.htm",
+        "requested_url": "https://tuoitre.vn/san-may-tam-gio-mua-ha-tren-dinh-que-quang-nam-20240523111215634.htm",
+        "status": "OK",
+        "title": "Săn mây, tắm gió mùa hạ trên đỉnh Quế Quảng Nam - Tuổi Trẻ Online",
+        "checksum": "3225896cb3ab613a1fce86512433cfb04828151b54c492a89c078cfaccfd635e"
+      },
+      {
+        "url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Hanh-Trinh-Xanh.pdf",
+        "requested_url": "https://danangfantasticity.com/wp-content/uploads/2026/01/Ho-Chieu-Hanh-Trinh-Xanh.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "4d025bb7fd5074736a92791616e21343f1bb462c3e4c95736d2b7a0401352726"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "b964acbd-d2c6-5fa7-b119-17aea6f072f6",
+    "name": "Chickpea Eatery",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "requested_url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "title": "Chickpea Eatery – Peaceful food, restful mind",
+        "checksum": "051d1ed1abb57cee035df977e48c4409c3c5682554098cac65e12459dcb06b56"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "ba43c342-819f-592f-959a-35ae75cceeb4",
+    "name": "Chu coffee",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.chucoffee.com/",
+        "requested_url": "https://www.chucoffee.com/",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "06e74443abf0bcf08c9853933546328149d378984e2677a6d665c7c0f15f4b6c"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "bb457fc8-3ecb-55d7-931d-f96d2e995576",
+    "name": "Núi Cẩm Khê",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "c0fa3240-2c0e-5e1a-a6af-0b54fbcda056",
+    "name": "Little HaNoi Egg Coffee (Da Nang)",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://littlehanoieggcoffee.vn/",
+        "requested_url": "https://littlehanoieggcoffee.vn/",
+        "status": "OK",
+        "title": "Little Hanoi Egg Coffee",
+        "checksum": "a37a771c2334380574751686a27c2a232e4067ebcf8cea479c9e55edd32310f7"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c226fd7d-9356-5546-8a6b-152fbda97635",
+    "name": "Lapin Ca Phe",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c28cc38b-12e1-526a-9524-5757037e3193",
+    "name": "My An Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "c2e6cb56-a293-5eba-a5ef-39c03fa9f528",
+    "name": "Cardi Pizzeria",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Operator has multiple Cardi venues; exact correspondence to frozen 124 Bạch Đằng not established.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://cardipizzeria.com/",
+        "requested_url": "https://cardipizzeria.com/",
+        "status": "OK",
+        "title": "TRANG CHỦ - Cardi Pizzeria",
+        "checksum": "6e2f742ce6e8c155aeba4dd1da3864462ba1c57aca5b452f537cc5e25eb8b1cb"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c2f8265c-686f-5cc7-a121-d72a39c47cc4",
+    "name": "Terracotta Park",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "c7ebb5cb-e1ed-57e8-8b74-2fed9d0ad954",
+    "name": "7 Bridges Hoi An Craft Beer Tap Room",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.7bridges.vn/",
+        "requested_url": "https://www.7bridges.vn/",
+        "status": "OK",
+        "title": "7 Bridges Brewing Co | Vietnamese craft beer",
+        "checksum": "104340e6393ced7bfe5d7a02c6e796d16e764758130df500ea58fd9a2b508927"
+      },
+      {
+        "url": "https://www.7bridges.vn/hanoi-menu",
+        "requested_url": "https://www.7bridges.vn/hanoi-menu",
+        "status": "OK",
+        "title": "Hanoi Taproom Menu | 7 Bridges Brewing Co",
+        "checksum": "5f72c0478ce3120abca96a319e90d06d40e0e986ae4e27f891e6f49072a37ae0"
+      },
+      {
+        "url": "https://www.7bridges.vn/hoian-menu",
+        "requested_url": "https://www.7bridges.vn/hoian-menu",
+        "status": "OK",
+        "title": "Hoi An Taproom Menu | 7 Bridges Brewing Co",
+        "checksum": "2e913ccb9f709159e8888df764d905609b79ac21948adc131a3ef408e5eecb6d"
+      },
+      {
+        "url": "https://www.7bridges.vn/ninh-binh-taproom-menu",
+        "requested_url": "https://www.7bridges.vn/ninh-binh-taproom-menu",
+        "status": "OK",
+        "title": "Ninh Bình Taproom Menu | 7 Bridges Brewing Co",
+        "checksum": "0f4b1973d038fcdc3056895fef41566dfea23a8ce8bca8fa1cff250e7428eb0a"
+      },
+      {
+        "url": "https://www.7bridges.vn/binhduongtaproom-menu",
+        "requested_url": "https://www.7bridges.vn/binhduongtaproom-menu",
+        "status": "OK",
+        "title": "7 Bridges Bình Dương Taproom Menu",
+        "checksum": "c6fee128ea272f4e1695397b92421d9d1d39c04a000f51d82f59455effedaeeb"
+      },
+      {
+        "url": "https://www.7bridges.vn/lethanhton-menu",
+        "requested_url": "https://www.7bridges.vn/lethanhton-menu",
+        "status": "OK",
+        "title": "Saigon Lê Thánh Tôn Taproom Menu | 7 Bridges Brewing Co",
+        "checksum": "d2b5ecd81675adfc70aac9653e4f594ca2f652258f7056f3bfdc56742cfbbc3e"
+      },
+      {
+        "url": "https://www.7bridges.vn/dongdu-menu",
+        "requested_url": "https://www.7bridges.vn/dongdu-menu",
+        "status": "OK",
+        "title": "Saigon Dong Du Street Taproom Menu  | 7 Bridges Brewing Co",
+        "checksum": "ae1b065cd8b0bf3c156fc5bf28fde198c45ba3544befc0e6b9d8fce049813a59"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "c932f2f1-101e-52c7-9622-de1f9e9db328",
+    "name": "BaBaBa Japanese Restaurant",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Indexed Bababa official-looking site must be matched to frozen 333 Hồ Nghinh before branch-specific facts are used.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.bababajapan.com/",
+        "requested_url": "https://www.bababajapan.com/",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "f649d89a8bb6fd2e1d51729199f22f50be8cf71fb4202e9d1d4d260f8ab4a49b"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "c94ec573-c07f-5c3a-89cf-d4db14e4ad07",
+    "name": "Hoi An Hideout Fishing Barbecue Tour",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.hoianhideoutfishing.com/",
+        "requested_url": "https://www.hoianhideoutfishing.com/",
+        "status": "OK",
+        "title": "HoiAn Hideout Fishing",
+        "checksum": "1a94b69839d5ade3c1e164a45eec1790a49ebe00b703692fc51889c3915dfce8"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "cbc59ac7-eb26-5cbd-b3a0-b861b68b8ee0",
+    "name": "Bản sao nhà sàn",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "cdcbe895-f3b4-5483-a9b7-1f389c030a76",
+    "name": "IVegan",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "cf0123cf-a4dd-5b6a-83bc-9c22ce5d2c84",
+    "name": "Hùng Đông về và bạn tránh",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "cff59d12-18f2-5aeb-b4a0-ca4904bc6c41",
+    "name": "Chickpea Eatery",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Business-register result reports ceased tax registration at a different address; cannot infer venue closure or identity.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "requested_url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "title": "Chickpea Eatery – Peaceful food, restful mind",
+        "checksum": "051d1ed1abb57cee035df977e48c4409c3c5682554098cac65e12459dcb06b56"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "d06e3186-9b9a-520d-ab3f-6c6896e36b49",
+    "name": "Nhà hàng Chay",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 15
+    }
+  },
+  {
+    "destination_id": "d0c4a948-d949-5144-89fa-a60dc0569ac1",
+    "name": "Dy Ban Nhân Dân Tinh Quang Nam",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "d1251021-9ef6-5989-9559-caa825e089e4",
+    "name": "Cầu Gò Nổi mới",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://thanhnien.vn/noi-nhip-cau-go-noi-hang-ngan-ho-dan-thoat-khoi-co-lap-185388411.htm",
+        "requested_url": "https://thanhnien.vn/noi-nhip-cau-go-noi-hang-ngan-ho-dan-thoat-khoi-co-lap-185388411.htm",
+        "status": "OK",
+        "title": "Nối nhịp cầu Gò Nổi, hàng ngàn hộ dân thoát khỏi cô lập",
+        "checksum": "62f513a0232244a39677b0070becb09abf9f40ef35136089c7ef78537536027a"
+      },
+      {
+        "url": "https://www.vietnamplus.vn/quang-nam-thong-xe-cau-cot-thep-vuot-song-thu-bon-post218906.vnp",
+        "requested_url": "https://www.vietnamplus.vn/quang-nam-thong-xe-cau-cot-thep-vuot-song-thu-bon-post218906.vnp",
+        "status": "OK",
+        "title": "Quảng Nam thông xe cầu cốt thép vượt sông Thu Bồn",
+        "checksum": "8a8edd8c36f2d86a99c2748778dd1e7e4d58c7ca53fdd3f1a97734729d567782"
+      },
+      {
+        "url": "https://dantri.com.vn/thoi-su/khanh-thanh-cay-cau-bi-sap-3-nam-truoc-1378759243.htm",
+        "requested_url": "https://dantri.com.vn/thoi-su/khanh-thanh-cay-cau-bi-sap-3-nam-truoc-1378759243.htm",
+        "status": "OK",
+        "title": "Khánh thành cây cầu bị sập 3 năm trước | Báo Dân trí Tin tức mới nhất",
+        "checksum": "ac77eeeab3d1fee2b60cdc3f974ae1a81d93eb10f95c614a5fe68fa1b21504ca"
+      },
+      {
+        "url": "https://baodanang.vn/cong-ty-cp-cong-trinh-giao-thong-van-tai-quang-nam-ghi-dau-an-giao-thong-xu-quang-3156956.html",
+        "requested_url": "https://baodanang.vn/cong-ty-cp-cong-trinh-giao-thong-van-tai-quang-nam-ghi-dau-an-giao-thong-xu-quang-3156956.html",
+        "status": "OK",
+        "title": "Công ty CP Công trình Giao thông vận tải Quảng Nam: Ghi dấu ấn giao thông xứ Quảng",
+        "checksum": "94784da484dc1007308f4f0d1ad5d7a1f44a76de83651030225b0e196e5804ac"
+      },
+      {
+        "url": "https://baodanang.vn/lien-ket-vung-tay-3013570.html",
+        "requested_url": "https://baodanang.vn/lien-ket-vung-tay-3013570.html",
+        "status": "OK",
+        "title": "Liên kết vùng tây",
+        "checksum": "7f745c07eb4848dde6591077a73693bbb960f980aaf41d002ee6d6b08c76a80c"
+      },
+      {
+        "url": "https://baodanang.vn/noi-nhip-go-noi-3023910.html",
+        "requested_url": "https://baodanang.vn/noi-nhip-go-noi-3023910.html",
+        "status": "OK",
+        "title": "Nối nhịp Gò Nổi",
+        "checksum": "02fc0acf27e59a6b2b0d1b2ca01f944124070516a423912ad3f83c744bdf1483"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 5
+    }
+  },
+  {
+    "destination_id": "d176e2cc-8213-56cf-88cd-24c3bde1a097",
+    "name": "Non Nuoc Beach",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "d1d10448-e26c-5ea6-84f5-84336c10661b",
+    "name": "Hiên Sushi Bar",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Directory says closed; no verified operator update.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Am-Thuc-danangfantasticity.pdf",
+        "requested_url": "https://danangfantasticity.com/api/ebook/proxy?url=https%3A%2F%2Fdanangfantasticity.com%2Fwp-content%2Fuploads%2F2026%2F01%2FHo-Chieu-Am-Thuc-danangfantasticity.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "e234315a9764f306b5d0fd944f2ff95db043c84661f6cd9d23c3424015ce039d"
+      },
+      {
+        "url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-so-3-2023.pdf",
+        "requested_url": "https://hoianheritage.danang.gov.vn/uploads/download/files/ban-tin-so-3-2023.pdf",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "09454b4ac80be9c2c832a4db891e95b56b64693ff11c9e272382eafc070160f6"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "d1ef6a4d-18c6-538d-b370-a3edb30e1676",
+    "name": "Mom's Vegan Kitchen by Chickpea Eatery",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "A business-register result for Chickpea at 73/12 Trương Định reports ceased registration. Does not prove current venue closure.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://chickpeaeatery.com/",
+        "requested_url": "https://chickpeaeatery.com/",
+        "status": "OK",
+        "title": "Chickpea Eatery – Peaceful food, restful mind",
+        "checksum": "051d1ed1abb57cee035df977e48c4409c3c5682554098cac65e12459dcb06b56"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "d3faa7fa-a2d6-530d-858a-870eb3e69455",
+    "name": "Rosie's Cafe",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.rosiecafe.com/",
+        "requested_url": "https://www.rosiecafe.com/",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "472c7b938976f6e878281a349ffbb368d2cf48c324be9e5007a5c82fc4d20a1f"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 14
+    }
+  },
+  {
+    "destination_id": "d4ebc596-e5af-5453-9941-66674f27b85c",
+    "name": "Cua Dai",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/Tin-tuc-su-kien/le-hoi-cau-ngu-o-cua-dai-phuong-hoi-an-dong-1733.html",
+        "requested_url": "https://hoianheritage.danang.gov.vn/index.php/vi/news/Tin-tuc-su-kien/le-hoi-cau-ngu-o-cua-dai-phuong-hoi-an-dong-1733.html",
+        "status": "OK",
+        "title": "Đô thị cổ Hội An",
+        "checksum": "e92346ef0dbd36064fc3242afa7398f5006e0fb2434cf770a7d1cd1363d45701"
+      },
+      {
+        "url": "https://www.hoianworldheritage.org.vn/en/news/Sightseeing/Cua-Dai-Beach-185.hwh",
+        "requested_url": "https://www.hoianworldheritage.org.vn/en/news/Sightseeing/Cua-Dai-Beach-185.hwh",
+        "status": "OK",
+        "title": "Cua Dai Beach - Hoi An Ancient Town - Hoi An World Heritage",
+        "checksum": "72f40ecbaf64f314089fbd69d31590d8c366422c1dd8d0eb2620d20381a9c531"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "d5ada5e2-fa02-5052-807c-b4bf68b00ecc",
+    "name": "Chill Coffee & Milktea - 61 Đỗ Thế Chấp",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 11
+    }
+  },
+  {
+    "destination_id": "d7f9c20d-1766-5f04-8e44-71cd059bdf56",
+    "name": "Bãi Đá",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://danangfantasticity.com/en/kham-pha/den-da-nang-quang-nam-dung-quen-check-in-03-dia-diem-sieu-dep-nay",
+        "requested_url": "https://danangfantasticity.com/kham-pha/den-da-nang-quang-nam-dung-quen-check-in-03-dia-diem-sieu-dep-nay",
+        "status": "OK",
+        "title": "Đến Đà Nẵng, Quảng Nam đừng quên check-in 03 địa điểm SIÊU ĐẸP này! - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "751ebb3da70354e9ba19dce9efdf618867ba49df4ef62c00e640641a630dfc31"
+      },
+      {
+        "url": "https://danangfantasticity.com/en/tin-tuc/ban-dao-son-tra-3",
+        "requested_url": "https://danangfantasticity.com/en/tin-tuc/ban-dao-son-tra-3",
+        "status": "OK",
+        "title": "Bán đảo Sơn Trà – Đà Nẵng - Danang Fantasticity - Da Nang City Tourism Information Portal",
+        "checksum": "90690f29946273ccc35b5189f69176921c5d4d5679b19a209d959407a5948463"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "e094fdb6-f0a1-5b79-ba90-11c02a107e2a",
+    "name": "Từ đường tộc Lương Phú Trà",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "e43dc2e5-dbc1-5687-9869-c89d761c9254",
+    "name": "TASY STUDIO",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "e62ddf93-189d-508f-86d2-8c17a56f33a2",
+    "name": "Peanuts - Vegan Vietnamese Food",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://peanuts-restaurant.com/en/",
+        "requested_url": "https://peanuts-restaurant.com/",
+        "status": "OK",
+        "title": "Peanuts Restaurant",
+        "checksum": "69519e508fa2cef0e6b61abe42242ccab5fad129281a6d764b42d3948c25b33a"
+      },
+      {
+        "url": "https://peanuts-restaurant.com/en/menu",
+        "requested_url": "https://peanuts-restaurant.com/en/menu",
+        "status": "OK",
+        "title": "Peanuts Restaurant - Menu",
+        "checksum": "a806223194353182989d2e1090a4caf6b1c44651f814be17cf9c6ec0a8fe4cc4"
+      },
+      {
+        "url": "https://peanuts-restaurant.com/en/about-us",
+        "requested_url": "https://peanuts-restaurant.com/en/about-us",
+        "status": "OK",
+        "title": "Peanuts Restaurant - About",
+        "checksum": "c865ddbd531a3e01fbf96cc3a3011617dee2ee1e5de9b03d0f0572f62460adfd"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "e9ea9a2c-07de-5bc5-a2e3-1b79c88cd7e5",
+    "name": "Bếp Của Mạ - Cơm niêu và món Huế",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "eb2d09e4-41b1-531c-91d0-d197f3b03490",
+    "name": "Diep Dong Nguyen",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Heritage article mentions 80 Nguyễn Thái Học; frozen house address is 58. No automatic number correction.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.hoianworldheritage.org.vn/en/news/Monument/Diep-Dong-Nguyen-old-house-241.hwh",
+        "requested_url": "https://www.hoianworldheritage.org.vn/en/news/Monument/Diep-Dong-Nguyen-old-house-241.hwh",
+        "status": "OK",
+        "title": "Diep Dong Nguyen Old House - Hoi An Ancient Town - Hoi An World Heritage",
+        "checksum": "89a12197b21ce275b4e7799397d431a94cbcbb71d02a2038a714db8f4eb045e9"
+      },
+      {
+        "url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/bang-hieu-xua-tai-mot-so-di-tich-trong-khu-pho-co-hoi-an-1280.html",
+        "requested_url": "https://hoianheritage.net/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/bang-hieu-xua-tai-mot-so-di-tich-trong-khu-pho-co-hoi-an-1280.html",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "c4fb56eaba728ba426ab3851f6953b0cb05314ccee2e4e80f83d36ee40b6ee4d"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "eccd76c6-22a0-5a60-8fc4-e9d5bca2de19",
+    "name": "Carol Lounge",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "New source conflicts require human review.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://carollounge.com/",
+        "requested_url": "https://carollounge.com/",
+        "status": "FETCH_FAILED",
+        "title": "",
+        "checksum": "b6bf2b6f55c9e29eca5ee20782a12d53d292665c9abf2668ed32fe29ebdcc5f2"
+      },
+      {
+        "url": "https://thanhnien.vn/da-nang-cong-an-dot-kich-quan-bar-carol-lounge-phat-hien-khach-duong-tinh-ma-tuy-1851537960.htm",
+        "requested_url": "https://thanhnien.vn/da-nang-cong-an-dot-kich-quan-bar-carol-lounge-phat-hien-khach-duong-tinh-ma-tuy-1851537960.htm",
+        "status": "OK",
+        "title": "Đà Nẵng: Công an 'đột kích' quán bar Carol Lounge, phát hiện khách dương tính ma túy",
+        "checksum": "7ddf6393530422e067a388bc403f4a0d4a3ce34fdd62633d474e994e47724032"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "f37dffe7-caf1-55c6-8a5c-59472e79acc4",
+    "name": "Art Coffee",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 13
+    }
+  },
+  {
+    "destination_id": "fbf6ee9a-3557-5c77-8254-d06ca692ab22",
+    "name": "Đài Tưởng niệm Liệt sỹ thành phố Đà Nẵng",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 12
+    }
+  },
+  {
+    "destination_id": "fc22b19e-16bb-542b-bc59-a191983a392b",
+    "name": "Memorial to the victims of the Flight 229 plane crash on March 15, 1979.",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 10
+    }
+  },
+  {
+    "destination_id": "fcd618a9-312a-5a2f-9f58-7b6826a18ae5",
+    "name": "Tượng đài anh hùng dân tộc Tây Giang",
+    "description": null,
+    "decision": "CANDIDATE_ONLY",
+    "identity_basis": "No independently grounded new fact.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://tuoitre.vn/phunuonline/nhie-u-sau-pha-m-trong-xay-du-ng-tuo-ng-da-i-n-trang-long-vo-i-kinh-phi-146-ty-do-ng-110117171.htm",
+        "requested_url": "https://tuoitre.vn/phunuonline/nhie-u-sau-pha-m-trong-xay-du-ng-tuo-ng-da-i-n-trang-long-vo-i-kinh-phi-146-ty-do-ng-110117171.htm",
+        "status": "OK",
+        "title": "Nhiều sau phạm trong xây dựng tượng đài N’Trang Lơng với kinh phí 146 tỷ đồng",
+        "checksum": "bc4fca6a8bf057a55ec10905939297d815524b5b9c7e7900810680ca9da21e4f"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  },
+  {
+    "destination_id": "ffa4bace-4793-5a03-a0cc-ce6654d20a94",
+    "name": "Driftwood Village",
+    "description": null,
+    "decision": "IDENTITY_OR_OPERATION_REVIEW",
+    "identity_basis": "Operator lists 02A Lê Hồng Phong; mapped point has no address. Current venue-to-point correspondence needs confirmation.",
+    "wikidata_match_accepted": false,
+    "sources": [],
+    "automation_policy": 3,
+    "search_status": "DIRECT_SOURCES",
+    "candidates_discovered": 0,
+    "pages": [
+      {
+        "url": "https://www.vietnamplus.vn/tu-tan-du-bao-to-den-tuyet-tac-nghe-thuat-lang-cui-lu-giua-long-hoi-an-post1082716.vnp",
+        "requested_url": "https://www.vietnamplus.vn/tu-tan-du-bao-to-den-tuyet-tac-nghe-thuat-lang-cui-lu-giua-long-hoi-an-post1082716.vnp",
+        "status": "OK",
+        "title": "Từ tàn dư bão tố đến tuyệt tác nghệ thuật Làng Củi Lũ Hội An",
+        "checksum": "24b3bddbc721f2f0888c655a100e3569bd800b61499536610b8d15ef09d9fa58"
+      },
+      {
+        "url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Fbien-cui-lu-thanh-tac-pham-nghe-thuat-2024021307210212.htm",
+        "requested_url": "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Fbien-cui-lu-thanh-tac-pham-nghe-thuat-2024021307210212.htm",
+        "status": "UNSUPPORTED_CONTENT",
+        "title": "",
+        "checksum": "e703214b2e69d4988d45ab244bb6ca05192cda1159b1c397ccb8529dc3fdd281"
+      }
+    ],
+    "skipped_candidate_counts": {
+      "UNAPPROVED_PUBLISHER": 9
+    }
+  }
+]
