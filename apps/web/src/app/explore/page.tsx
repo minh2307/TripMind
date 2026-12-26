@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AdminUnitItem,
   AffiliateLinkItem,
@@ -12,14 +12,20 @@ import {
   DestinationItem,
   formatVnd,
   formatOpeningHours,
+  getDateForDayNumber,
   RouteSegment,
+  TripDetail,
+  TripStop,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { DestinationKnowledge } from "@/components/DestinationKnowledge";
 import { PoiMap } from "@/components/PoiMap";
 import { FieldError } from "@/components/FieldError";
 import {
   FieldErrors,
   hasValidationErrors,
+  validateInt,
+  validateIsoDate,
   validateOneOf,
   validateOptionalText,
   validateRequiredText,
@@ -50,32 +56,24 @@ const CATEGORY_LABELS: Record<string, string> = {
   ENTERTAINMENT: "Giải trí",
 };
 
-interface AiPlanResult {
-  status: string;
-  transport_mode: string;
-  stops: DestinationItem[];
-  route_segments: RouteSegment[];
-  tool_loops_used: number;
-  grounded_100_pct: boolean;
+function normalizeAreaName(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replaceAll("đ", "d").trim().replace(/\s+/g, " ");
 }
 
-interface RagResult {
-  answer: string;
-  grounded: boolean;
-  out_of_scope: boolean;
-  citations: {
-    destination_id: string;
-    canonical_name: string;
-    province_code: string;
-    source_name: string;
-    similarity: number;
-  }[];
-  latency_ms: number;
-  cached: boolean;
+interface AiPlanResult {
+  transport_mode: TripDetail["transport_mode"];
+  num_days?: number;
+  stops: (DestinationItem & Partial<Pick<TripStop, "day_number" | "planned_time" | "duration_minutes">>)[];
+  route_segments: RouteSegment[];
+  plan_b_alternatives?: DestinationItem[];
+  free_time_suggestions?: (DestinationItem & { distance_km?: number })[];
 }
 
 function ExploreWorkspace() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const focusedPoiId = searchParams.get("poi");
   const { token } = useAuth();
 
   const [provinces, setProvinces] = useState<AdminUnitItem[]>([]);
@@ -89,6 +87,8 @@ function ExploreWorkspace() {
 
   // Filters
   const [q, setQ] = useState("");
+  const [poiSearch, setPoiSearch] = useState({ keyword: "" });
+  const [resolvingArea, setResolvingArea] = useState(false);
   const [adminUnit, setAdminUnit] = useState(searchParams.get("admin_unit") || "");
   const [category, setCategory] = useState("");
   const [dqOnly, setDqOnly] = useState(false);
@@ -103,37 +103,38 @@ function ExploreWorkspace() {
   const [issueType, setIssueType] = useState("WRONG_HOURS");
   const [feedbackNote, setFeedbackNote] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [sendingFeedback, setSendingFeedback] = useState(false);
   const feedbackAttempt = useRef<{ payload: string; key: string } | null>(null);
 
   // AI Planner
   const [planPrompt, setPlanPrompt] = useState("Gợi ý lịch trình Đà Nẵng - Hội An 1 ngày");
   const [planMode, setPlanMode] = useState<"CAR" | "MOTORCYCLE" | "WALKING">("CAR");
+  const [planOptions, setPlanOptions] = useState({ days: "1", lat: "", lng: "", minutes: "120" });
+  const [planMetadata, setPlanMetadata] = useState({ title: "", date: "" });
   const [planResult, setPlanResult] = useState<AiPlanResult | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
-
-  // AI RAG M9
-  const [ragQuestion, setRagQuestion] = useState("Đà Nẵng có điểm văn hóa hoặc biển nào nổi bật?");
-  const [ragResult, setRagResult] = useState<RagResult | null>(null);
-  const [ragError, setRagError] = useState<string | null>(null);
-  const [askingRag, setAskingRag] = useState(false);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [savePlanError, setSavePlanError] = useState<string>();
 
   const [searchError, setSearchError] = useState<string | undefined>(undefined);
   const [feedbackErrors, setFeedbackErrors] = useState<FieldErrors<"issueType" | "note">>({});
-  const [planErrors, setPlanErrors] = useState<FieldErrors<"prompt" | "mode">>({});
-  const [ragFieldError, setRagFieldError] = useState<string | undefined>(undefined);
+  const [planErrors, setPlanErrors] = useState<FieldErrors<"prompt" | "mode" | "days" | "stay">>({});
 
   const loadPois = useCallback(async () => {
     const requestId = ++poisRequestId.current;
     setLoadingPois(true);
     try {
       const params = new URLSearchParams({ page_size: "30", page: String(page) });
-      if (q.trim()) params.set("q", q.trim());
+      if (poiSearch.keyword) params.set("q", poiSearch.keyword);
       if (adminUnit) params.set("admin_unit", adminUnit);
       if (category) params.set("category", category);
       if (dqOnly) params.set("min_dq_score", "80");
 
-      const res = await apiFetch<{ items: DestinationItem[]; total: number }>(
+      const res = focusedPoiId ? {
+        items: [await apiFetch<DestinationItem>(`/api/v1/destinations/${encodeURIComponent(focusedPoiId)}`)],
+        total: 1,
+      } : await apiFetch<{ items: DestinationItem[]; total: number }>(
         `/api/v1/destinations?${params.toString()}`
       );
       if (requestId !== poisRequestId.current) return;
@@ -141,7 +142,7 @@ function ExploreWorkspace() {
       setPois(items);
       setTotalPois(res.total ?? items.length);
       poiListRef.current?.scrollTo({ top: 0 });
-      if (offlineSaved && typeof window !== "undefined") {
+      if (offlineSaved && !focusedPoiId && typeof window !== "undefined") {
         window.localStorage.setItem("tripmind_offline_explore_pois", JSON.stringify(items));
       }
       if (items.length && !items.some((p) => p.destination_id === selectedId)) {
@@ -149,6 +150,11 @@ function ExploreWorkspace() {
       }
     } catch {
       if (requestId !== poisRequestId.current) return;
+      if (focusedPoiId) {
+        setPois([]);
+        setTotalPois(0);
+        return;
+      }
       if (typeof window !== "undefined") {
         const cached = window.localStorage.getItem("tripmind_offline_explore_pois");
         if (cached) {
@@ -161,7 +167,41 @@ function ExploreWorkspace() {
     } finally {
       if (requestId === poisRequestId.current) setLoadingPois(false);
     }
-  }, [q, adminUnit, category, dqOnly, offlineSaved, selectedId, page]);
+  }, [poiSearch, adminUnit, category, dqOnly, offlineSaved, selectedId, page, focusedPoiId]);
+
+  async function handleSearch(event: FormEvent) {
+    event.preventDefault();
+    if (resolvingArea) return;
+    const invalid = validateOptionalText(q, "từ khóa tìm kiếm", 120);
+    setSearchError(invalid);
+    if (invalid) return;
+    const keyword = q.trim();
+    setResolvingArea(true);
+    let exact: AdminUnitItem | undefined;
+    if (keyword) {
+      try {
+        const query = new URLSearchParams({ q: keyword, level_type: "PROVINCE_CITY", include_legacy_aliases: "true" });
+        const result = await apiFetch<{ items: AdminUnitItem[] }>(`/api/v1/admin-units?${query}`);
+        const normalized = normalizeAreaName(keyword);
+        const matches = result.items.filter((unit) =>
+          [unit.name, unit.unit_code, ...(unit.legacy_aliases ?? []).map((alias) => alias.alias_name)]
+            .some((name) => normalizeAreaName(name) === normalized)
+        );
+        if (matches.length === 1) exact = matches[0];
+      } catch {
+        // An unavailable area resolver should not prevent searching for destinations.
+      }
+    }
+    if (exact) {
+      const chosen = exact;
+      setProvinces((current) => current.some((unit) => unit.id === chosen.id) ? current : [...current, chosen]);
+      setAdminUnit(chosen.unit_code);
+      setActiveTab("poi");
+    }
+    setPoiSearch({ keyword: exact ? "" : keyword });
+    setPage(1);
+    setResolvingArea(false);
+  }
 
   function changePage(nextPage: number) {
     setPage(nextPage);
@@ -177,8 +217,12 @@ function ExploreWorkspace() {
   }, []);
 
   useEffect(() => {
+    if (focusedPoiId) setActiveTab("poi");
+  }, [focusedPoiId]);
+
+  useEffect(() => {
     void loadPois();
-  }, [category, dqOnly, adminUnit, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [category, dqOnly, adminUnit, page, focusedPoiId, poiSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selectedId) return;
@@ -191,7 +235,7 @@ function ExploreWorkspace() {
 
   async function handleFeedback(e: FormEvent) {
     e.preventDefault();
-    if (!feedbackTargetId) return;
+    if (!feedbackTargetId || sendingFeedback) return;
     setFeedbackMsg(null);
     const nextErrors: FieldErrors<"issueType" | "note"> = {
       issueType: validateOneOf(issueType, ISSUE_TYPES, "loại sai sót"),
@@ -210,8 +254,9 @@ function ExploreWorkspace() {
     if (feedbackAttempt.current?.payload !== payload) {
       feedbackAttempt.current = { payload, key: crypto.randomUUID() };
     }
+    setSendingFeedback(true);
     try {
-      await apiFetch<{ status: string; event_id: string }>(
+      const result = await apiFetch<{ status: string; event_id: string }>(
         `/api/v1/destinations/${feedbackTargetId}/feedback`,
         {
           method: "POST",
@@ -219,20 +264,38 @@ function ExploreWorkspace() {
           body,
         }
       );
-      setFeedbackMsg("Đã gửi phản hồi. Cảm ơn bạn đã giúp cập nhật thông tin.");
-      feedbackAttempt.current = null;
-      setFeedbackNote("");
+      if (result.status === "queued" && result.event_id) {
+        setFeedbackMsg("Đã gửi phản hồi vào hàng chờ kiểm duyệt.");
+        feedbackAttempt.current = null;
+        setFeedbackNote("");
+      } else if (result.status === "pending") {
+        setFeedbackMsg("Đang chờ xác nhận tiếp nhận phản hồi. Bạn có thể thử lại.");
+      } else {
+        setFeedbackMsg("Chưa xác nhận được phản hồi. Vui lòng thử lại.");
+      }
     } catch (err) {
       setFeedbackMsg(err instanceof ApiError ? err.message : "Lỗi gửi phản hồi.");
+    } finally {
+      setSendingFeedback(false);
     }
   }
 
   async function handleAiPlan(e: FormEvent) {
     e.preventDefault();
+    if (planning || savingPlan) return;
     setPlanError(null);
-    const nextErrors: FieldErrors<"prompt" | "mode"> = {
+    const hasStay = Boolean(planOptions.lat.trim() || planOptions.lng.trim());
+    const lat = Number(planOptions.lat);
+    const lng = Number(planOptions.lng);
+    const nextErrors: typeof planErrors = {
       prompt: validateRequiredText(planPrompt, "yêu cầu lịch trình", { min: 2, max: 1000 }),
       mode: validateOneOf(planMode, TRANSPORT_MODES, "phương tiện"),
+      days: validateInt(planOptions.days, "số ngày", { min: 1, max: 14 }),
+      stay: hasStay
+        ? !(lat >= 8 && lat <= 23.5 && lng >= 102 && lng <= 110)
+          ? "Nhập đủ vĩ độ và kinh độ nơi lưu trú tại Việt Nam."
+          : validateInt(planOptions.minutes, "thời gian rảnh", { min: 30, max: 480 })
+        : undefined,
     };
     if (hasValidationErrors(nextErrors)) {
       setPlanErrors(nextErrors);
@@ -244,10 +307,15 @@ function ExploreWorkspace() {
       return;
     }
     setPlanning(true);
+    setPlanResult(null);
+    setSavePlanError(undefined);
     try {
       const res = await apiFetch<AiPlanResult>("/api/v1/demo/agent/plan", {
         method: "POST",
-        body: JSON.stringify({ prompt: planPrompt.trim(), transport_mode: planMode }),
+        body: JSON.stringify({
+          prompt: planPrompt.trim(), transport_mode: planMode, num_days: Number(planOptions.days),
+          ...(hasStay ? { stay_lat: lat, stay_lng: lng, free_time_minutes: Number(planOptions.minutes) } : {}),
+        }),
       });
       setPlanResult(res);
     } catch (err) {
@@ -257,34 +325,36 @@ function ExploreWorkspace() {
     }
   }
 
-  async function handleRagQuery(e: FormEvent) {
-    e.preventDefault();
-    setRagError(null);
-    const questionErr = validateRequiredText(ragQuestion, "câu hỏi", { min: 2, max: 1000 });
-    if (questionErr) {
-      setRagFieldError(questionErr);
-      return;
-    }
-    setRagFieldError(undefined);
-    if (!token) {
-      setRagError("Vui lòng đăng nhập để hỏi trợ lý du lịch.");
-      return;
-    }
-    setAskingRag(true);
+  async function savePlan(event: FormEvent) {
+    event.preventDefault();
+    if (!planResult?.stops.length || savingPlan) return;
+    const { title, date } = planMetadata;
+    const error = validateRequiredText(title, "tên chuyến đi", { min: 2, max: 200 })
+      || validateIsoDate(date, "ngày bắt đầu");
+    setSavePlanError(error);
+    if (error) return;
+    setSavingPlan(true);
     try {
-      const res = await apiFetch<RagResult>("/api/v1/ai/knowledge-query", {
+      const trip = await apiFetch<{ id: string }>("/api/v1/trips", {
         method: "POST",
         body: JSON.stringify({
-          question: ragQuestion.trim(),
-          province_code: adminUnit || null,
-          top_k: 3,
+          title: title.trim(),
+          start_date: date,
+          end_date: getDateForDayNumber(date, planResult.num_days ?? 1),
+          transport_mode: planResult.transport_mode,
+          stops: planResult.stops.map((stop, index) => ({
+            destination_id: stop.destination_id,
+            day_number: stop.day_number ?? 1,
+            stop_order: index + 1,
+            planned_time: stop.planned_time ?? null,
+            duration_minutes: stop.duration_minutes ?? 60,
+          })),
         }),
       });
-      setRagResult(res);
+      router.push(`/trips/${encodeURIComponent(trip.id)}`);
     } catch (err) {
-      setRagError(err instanceof ApiError ? err.message : "Chưa thể trả lời. Bạn thử lại nhé.");
-    } finally {
-      setAskingRag(false);
+      setSavePlanError(err instanceof ApiError ? err.message : "Không thể lưu chuyến đi.");
+      setSavingPlan(false);
     }
   }
 
@@ -311,19 +381,13 @@ function ExploreWorkspace() {
       <section className="bg-surface-container-lowest border-b border-outline-variant w-full">
         <div className="min-h-[56px] py-2 px-4 md:px-8 w-full flex flex-wrap items-center justify-between gap-3">
           {/* Search Input + Province Selector */}
-          <form
+          {focusedPoiId ? (
+            <Link className="text-body-sm font-semibold text-primary underline" href="/explore">
+              Xem tất cả địa điểm
+            </Link>
+          ) : <form
             noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              const qErr = validateOptionalText(q, "từ khóa tìm kiếm", 120);
-              if (qErr) {
-                setSearchError(qErr);
-                return;
-              }
-              setSearchError(undefined);
-              if (page !== 1) setPage(1);
-              else void loadPois();
-            }}
+            onSubmit={handleSearch}
             className="w-full md:w-auto space-y-1"
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -364,10 +428,10 @@ function ExploreWorkspace() {
               </select>
               <button
                 type="submit"
-                disabled={loadingPois}
+                disabled={loadingPois || resolvingArea}
                 className="h-10 px-3.5 rounded-lg bg-primary text-on-primary font-body-sm font-semibold hover:bg-on-primary-fixed-variant"
               >
-                {loadingPois ? "..." : "Tìm"}
+                {loadingPois || resolvingArea ? "Đang tìm…" : "Tìm"}
               </button>
             </div>
             <FieldError
@@ -375,7 +439,7 @@ function ExploreWorkspace() {
               message={searchError}
               className="text-xs font-medium text-error"
             />
-          </form>
+          </form>}
 
           {/* Category Filter Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
@@ -556,7 +620,7 @@ function ExploreWorkspace() {
                         <span className="inline-flex items-center gap-1 font-mono-sm text-mono-sm">
                           <span className="material-symbols-outlined text-[15px]">confirmation_number</span>
                           <span>
-                            {formatVnd(poi.estimated_ticket_price_vnd)}
+                            {poi.estimated_ticket_price_vnd === 0 ? "Miễn phí" : formatVnd(poi.estimated_ticket_price_vnd)}
                           </span>
                         </span>
                       </div>
@@ -644,14 +708,15 @@ function ExploreWorkspace() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-body-sm text-primary font-medium">
+                            <span role="status" className="text-body-sm text-primary font-medium">
                               {feedbackMsg}
                             </span>
                             <button
                               type="submit"
+                              disabled={sendingFeedback}
                               className="px-3 py-1 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold shrink-0"
                             >
-                              Gửi phản hồi
+                              {sendingFeedback ? "Đang gửi…" : "Gửi phản hồi"}
                             </button>
                           </div>
                         </form>
@@ -742,6 +807,28 @@ function ExploreWorkspace() {
                       className="mt-1 text-xs font-medium text-error"
                     />
                   </div>
+                  <label className="flex items-center gap-2 text-body-sm">
+                    Số ngày
+                    <input type="text" inputMode="numeric" value={planOptions.days}
+                      onChange={(e) => setPlanOptions({ ...planOptions, days: e.target.value })}
+                      className="w-16 rounded-lg border border-outline-variant bg-white p-2" />
+                  </label>
+                  <FieldError message={planErrors.days} />
+                  <details className="space-y-2 text-body-sm">
+                    <summary className="cursor-pointer font-semibold">Gợi ý gần nơi lưu trú</summary>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {([["lat", "Vĩ độ nơi lưu trú"], ["lng", "Kinh độ nơi lưu trú"], ["minutes", "Thời gian rảnh (phút)"]] as const)
+                        .map(([key, label]) => (
+                          <label key={key} className="grid gap-1">
+                            {label}
+                            <input type="text" inputMode={key === "minutes" ? "numeric" : "decimal"}
+                              value={planOptions[key]} onChange={(e) => setPlanOptions({ ...planOptions, [key]: e.target.value })}
+                              className="w-full rounded-lg border border-outline-variant bg-white p-2" />
+                          </label>
+                        ))}
+                    </div>
+                  </details>
+                  <FieldError message={planErrors.stay} />
                   <div className="flex gap-2 items-start">
                     <div>
                       <select
@@ -762,7 +849,7 @@ function ExploreWorkspace() {
                     </div>
                     <button
                       type="submit"
-                      disabled={planning}
+                      disabled={planning || savingPlan}
                       className="flex-1 rounded-lg bg-tertiary text-on-tertiary px-4 py-2 text-body-sm font-semibold hover:bg-on-tertiary-fixed-variant disabled:opacity-60"
                     >
                       {planning ? "Đang lập lịch trình..." : "Gợi ý lịch trình"}
@@ -771,10 +858,13 @@ function ExploreWorkspace() {
                 </form>
 
                 {planError && (
-                  <div className="rounded-lg bg-error-container p-3 text-body-sm text-on-error-container">
+                  <div role="alert" className="rounded-lg bg-error-container p-3 text-body-sm text-on-error-container">
                     {planError}
                   </div>
                 )}
+                <Link href="/trips" className="inline-block text-body-sm font-semibold text-primary underline">
+                  Lập chuyến đi thủ công
+                </Link>
 
                 {planResult && (
                   <div className="space-y-2.5 pt-2">
@@ -791,11 +881,63 @@ function ExploreWorkspace() {
                             #{idx + 1} {s.canonical_name}
                           </p>
                           <p className="font-mono-sm text-on-surface-variant">
-                            {CATEGORY_LABELS[s.category] || "Địa điểm"}
+                            Ngày {s.day_number ?? 1} {s.planned_time ? `• ${s.planned_time}` : ""} • {CATEGORY_LABELS[s.category] || "Địa điểm"}
                           </p>
                         </div>
                       </div>
                     ))}
+                    {Boolean(planResult.stops.length && planResult.plan_b_alternatives?.length) && (
+                      <section className="space-y-2 text-body-sm">
+                        <h4 className="font-semibold">Điểm thay thế cho điểm dừng đầu tiên</h4>
+                        {planResult.plan_b_alternatives?.map((alternative) => (
+                          <button key={alternative.destination_id} type="button" disabled={savingPlan}
+                            onClick={() => {
+                              const { day_number, planned_time, duration_minutes } = planResult.stops[0];
+                              setPlanResult({
+                                ...planResult, route_segments: [],
+                                stops: [{ ...alternative, day_number, planned_time, duration_minutes }, ...planResult.stops.slice(1)],
+                              });
+                            }}
+                            className="block rounded-lg border border-outline-variant px-2 py-1 text-primary">
+                            Thay điểm đầu bằng {alternative.canonical_name}
+                          </button>
+                        ))}
+                      </section>
+                    )}
+                    {Boolean(planResult.free_time_suggestions?.length) && (
+                      <section className="space-y-1 text-body-sm">
+                        <h4 className="font-semibold">Điểm ghé trong thời gian rảnh</h4>
+                        <ul className="list-disc pl-5">
+                          {planResult.free_time_suggestions?.map((stop) => (
+                            <li key={stop.destination_id}>
+                              <Link className="text-primary underline" href={`/explore?poi=${encodeURIComponent(stop.destination_id)}`}>
+                                {stop.canonical_name}
+                              </Link>
+                              {stop.distance_km == null ? "" : ` • ${stop.distance_km} km`}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                    {planResult.stops.length > 0 && (
+                      <form noValidate onSubmit={savePlan} className="space-y-2 rounded-lg border border-outline-variant p-3 text-body-sm">
+                        <label className="grid gap-1">
+                          Tên chuyến đi
+                          <input value={planMetadata.title} onChange={(e) => setPlanMetadata({ ...planMetadata, title: e.target.value })}
+                            className="rounded-lg border border-outline-variant bg-white p-2" />
+                        </label>
+                        <label className="grid gap-1">
+                          Ngày bắt đầu
+                          <input type="date" value={planMetadata.date} onChange={(e) => setPlanMetadata({ ...planMetadata, date: e.target.value })}
+                            className="rounded-lg border border-outline-variant bg-white p-2" />
+                        </label>
+                        <FieldError message={savePlanError} />
+                        <button type="submit" disabled={savingPlan}
+                          className="rounded-lg bg-primary px-3 py-2 font-semibold text-on-primary">
+                          {savingPlan ? "Đang lưu…" : "Lưu và mở chuyến đi"}
+                        </button>
+                      </form>
+                    )}
                   </div>
                 )}
               </div>
@@ -804,87 +946,9 @@ function ExploreWorkspace() {
 
           {/* TAB 3: AI RAG KNOWLEDGE (M9) */}
           {activeTab === "rag" && (
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-              <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-primary">
-                    psychology
-                  </span>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    Hỏi đáp về điểm đến
-                  </h3>
-                </div>
-                <form noValidate onSubmit={handleRagQuery} className="space-y-2.5">
-                  <div>
-                    <textarea
-                      rows={2}
-                      aria-label="Câu hỏi về điểm đến"
-                      value={ragQuestion}
-                      onChange={(e) => {
-                        setRagQuestion(e.target.value);
-                        if (ragFieldError) setRagFieldError(undefined);
-                      }}
-                      aria-invalid={Boolean(ragFieldError)}
-                      aria-describedby={ragFieldError ? "rag-question-error" : undefined}
-                      placeholder="Nhập câu hỏi về điểm đến..."
-                      className={`w-full rounded-lg border bg-surface-container-lowest px-3 py-2 text-body-md ${
-                        ragFieldError ? "border-error" : "border-outline-variant"
-                      }`}
-                    />
-                    <FieldError
-                      id="rag-question-error"
-                      message={ragFieldError}
-                      className="mt-1 text-xs font-medium text-error"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={askingRag}
-                    className="w-full rounded-lg bg-primary text-on-primary px-4 py-2 text-body-sm font-semibold hover:bg-on-primary-fixed-variant disabled:opacity-60"
-                  >
-                    {askingRag ? "Đang tìm câu trả lời..." : "Hỏi trợ lý"}
-                  </button>
-                </form>
-
-                {ragError && (
-                  <div className="rounded-lg bg-error-container p-3 text-body-sm text-on-error-container">
-                    {ragError}
-                  </div>
-                )}
-
-                {ragResult && (
-                  <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-3">
-                    <div className="flex items-center justify-between font-mono-sm">
-                      <span
-                        className={
-                          ragResult.out_of_scope
-                            ? "text-tertiary font-semibold"
-                            : "text-primary font-semibold"
-                        }
-                      >
-                        {ragResult.out_of_scope
-                          ? "Chưa đủ thông tin để trả lời"
-                          : "Gợi ý dành cho bạn"}
-                      </span>
-                    </div>
-                    <p className="whitespace-pre-line text-body-md text-on-surface">
-                      {ragResult.answer}
-                    </p>
-                    {ragResult.citations?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-outline-variant">
-                        {ragResult.citations.map((c) => (
-                          <span
-                            key={c.destination_id}
-                            className="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm"
-                          >
-                            {c.canonical_name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+            <div className="flex-1 overflow-y-auto p-4 md:p-6">
+              <DestinationKnowledge provinceCode={adminUnit || selectedPoi?.province_code}
+                initialQuestion="Đà Nẵng có điểm văn hóa hoặc biển nào nổi bật?" />
             </div>
           )}
         </aside>
@@ -895,7 +959,9 @@ function ExploreWorkspace() {
             points={mapPoints}
             selectedId={selectedId}
             onSelect={(id) => setSelectedId(id)}
-            showRouteLine={activeTab === "ai" && Boolean(planResult?.stops?.length)}
+            routeLines={activeTab === "ai" ? planResult?.route_segments.flatMap((segment) =>
+              segment.routing_engine === "valhalla" && segment.geometry ? [segment.geometry] : []
+            ) ?? [] : undefined}
             className="w-full h-full"
           />
 

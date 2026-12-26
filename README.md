@@ -308,10 +308,29 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Browser tests start a production server on port 3100 with API fixtures. They cover
-map-name text safety, exact budget alert thresholds/progress, and logout retry.
-Live finance and migration/concurrency checks require explicitly configured
-disposable PostgreSQL/Redis; default `make verify test` remains offline.
+Browser tests start a production server on port 3100. API fixtures cover public
+entry, role routing, trip editing and sharing, offline reload, finance, guide,
+affiliate, knowledge citations and Data Portal export/review.
+
+The real-stack browser smoke is opt-in. Configure a disposable API on a loopback
+HTTP origin, allow `http://127.0.0.1:3100` in its CORS origins, and publish an
+approved fixture release with at least three Gold POIs and the 34-province
+scorecard. Set `TRIPMIND_E2E_API_URL` and the seeded account variables
+`TRIPMIND_E2E_<ROLE>_EMAIL` and `TRIPMIND_E2E_<ROLE>_PASSWORD` for `TRAVELER`,
+`TOUR_GUIDE`, and `DATA_ADMIN`. The test creates a trip and a share link in the
+disposable API.
+
+```bash
+NEXT_PUBLIC_API_URL="$TRIPMIND_E2E_API_URL" npm run build
+TRIPMIND_E2E_DISPOSABLE=1 npm run test:e2e -- tests/disposable-stack.spec.ts
+```
+
+Live finance and migration/concurrency tests require the disposable services in
+the verification section above. The default `make verify test` stays offline.
+
+When the FastAPI surface changes, regenerate the checked-in OpenAPI contract
+with `python scripts/validate_sprint1.py --refresh-openapi`, then run
+`make validate-s1` to check it for runtime drift.
 
 ## Scope and project rules
 

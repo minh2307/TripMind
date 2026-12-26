@@ -7,6 +7,8 @@ import { ApiError, apiFetch, formatTransportMode } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Footer } from "@/components/Footer";
 import { FieldError } from "@/components/FieldError";
+import { GuideInquiryForm } from "@/components/GuideInquiryForm";
+import { LivePartnerLinks } from "@/components/LivePartnerLinks";
 import {
   FieldErrors,
   hasValidationErrors,
@@ -29,6 +31,7 @@ interface TripRow {
 
 interface GuideTemplateRow {
   id: string;
+  creator_guide_id: string;
   creator_name: string;
   is_verified_local_guide: boolean;
   province_code: string;
@@ -46,13 +49,14 @@ const COVER_IMAGES = [
 
 export default function TripsPage() {
   const router = useRouter();
-  const { token, loading: authLoading } = useAuth();
+  const { token, user, loading: authLoading } = useAuth();
   const [trips, setTrips] = useState<TripRow[]>([]);
   const [templates, setTemplates] = useState<GuideTemplateRow[]>([]);
   const [filterTab, setFilterTab] = useState<
     "all" | "CAR" | "MOTORCYCLE" | "WALKING"
   >("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [contactTemplateId, setContactTemplateId] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("2026-12-20");
@@ -68,6 +72,8 @@ export default function TripsPage() {
     title: string;
     tripId?: string;
     shareUrl: string;
+    liveId?: string;
+    destinationId?: string;
   } | null>(null);
 
   const loadData = useCallback(async () => {
@@ -183,9 +189,12 @@ export default function TripsPage() {
     }
     try {
       const res = await apiFetch<{
+        id?: string;
         share_token: string;
+        share_url?: string;
         title: string;
         trip_id?: string;
+        active_stops_json?: { destination_id: string }[];
       }>(`/api/v1/guide/templates/${tplId}/clone`, {
         method: "POST",
         body: JSON.stringify({}),
@@ -193,7 +202,9 @@ export default function TripsPage() {
       setClonedNotice({
         title: res.title,
         tripId: res.trip_id,
-        shareUrl: `/shared/${res.share_token}`,
+        shareUrl: res.share_url ?? `/shared/${encodeURIComponent(res.share_token)}`,
+        liveId: res.id,
+        destinationId: res.active_stops_json?.[0]?.destination_id,
       });
       await loadData();
       if (typeof window !== "undefined") {
@@ -271,6 +282,9 @@ export default function TripsPage() {
                 Đã nhận lịch trình &ldquo;{clonedNotice.title}&rdquo; vào Tuyến
                 đi của tôi.
               </span>
+              {clonedNotice.liveId && clonedNotice.destinationId && (
+                <LivePartnerLinks itineraryId={clonedNotice.liveId} destinationId={clonedNotice.destinationId} />
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {clonedNotice.tripId && (
@@ -618,6 +632,14 @@ export default function TripsPage() {
                   >
                     Nhân bản tuyến này
                   </button>
+                  {tpl.creator_guide_id && tpl.creator_guide_id !== user?.id && (
+                    contactTemplateId === tpl.id && token
+                      ? <GuideInquiryForm guideId={tpl.creator_guide_id} guideName={tpl.creator_name}
+                          provinceCode={tpl.province_code} onCancel={() => setContactTemplateId(null)} />
+                      : <button type="button" disabled={authLoading}
+                          onClick={() => token ? setContactTemplateId(tpl.id) : router.push("/login")}
+                          className="text-body-sm font-semibold text-primary underline">Liên hệ hướng dẫn viên</button>
+                  )}
                 </div>
               ))}
             </div>

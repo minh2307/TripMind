@@ -255,7 +255,7 @@ def fetch_live_shared_by_token_hash(db: Any, token_hash: str) -> dict[str, Any] 
                    title, version, is_live, active_stops_json, plan_b_history_json,
                    pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text,
                    checklist_json, meeting_reminder_text, meeting_reminder_at,
-                   updated_at, share_revoked_at, (share_expires_at <= NOW()) AS is_expired
+                   updated_at, share_revoked_at, share_expires_at, (share_expires_at <= NOW()) AS is_expired
             FROM itinerary_clones_and_live
             WHERE share_token_hash = %s
             """,

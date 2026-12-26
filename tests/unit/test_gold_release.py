@@ -1,9 +1,19 @@
 """Release gates use immutable Iceberg snapshots, including real historical contents."""
 from datetime import date, datetime
+import csv
+import io
+from types import SimpleNamespace
 
+import pyarrow.parquet as parquet
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from pyiceberg.catalog.sql import SqlCatalog
 
+from app.core.errors import register_exception_handlers
+from app.core.security import AuthContext, get_current_user
+from app.db.iceberg_reader import IcebergReader
+from app.modules.analytics import router as analytics
 from pipelines.tripmind_de import gold_release
 from pipelines.tripmind_de.lakehouse import TABLE_DEFINITIONS, overwrite_table_rows
 
@@ -77,6 +87,104 @@ def test_release_a_never_reads_b_and_manifest_is_immutable(catalog):
     assert len(gold_release.list_releases(catalog)) == 1
     with pytest.raises(gold_release.ReleaseValidationError):
         gold_release.load_release(catalog, 'latest')
+
+
+def test_admin_gold_coverage_and_exports_read_the_same_pinned_release(catalog):
+    day = 20261211
+    coverage = [dict(date_key=day, province_unit_sk=f'p{i}', province_code=f'{i:02d}',
+        province_name=f'Tỉnh {i}', total_pois=2 if i == 1 else 0, avg_dq_score=85.0 if i == 1 else 0.0,
+        quarantine_count=0, pct_has_hours=50.0 if i == 1 else 0.0, pct_has_price=50.0 if i == 1 else 0.0,
+        pct_stale=0.0) for i in range(1, 35)]
+    overwrite_table_rows(catalog, 'gold.fct_provincial_coverage', coverage)
+    overwrite_table_rows(catalog, 'gold.dim_administrative_unit', [dict(
+        admin_unit_sk='p1', admin_unit_id='province', unit_code='01', name='Tỉnh 1', normalized_name='tinh 1',
+        level_type='PROVINCE_CITY', sub_type='PROVINCE', version='v1', effective_from=date(2026, 1, 1), is_current=True)])
+    overwrite_table_rows(catalog, 'gold.dim_data_source', [
+        dict(source_sk=source, source_name=source, license_type='CC0', tos_approved=True, is_active=True)
+        for source in ('WIKIDATA', 'INTERNAL')])
+    overwrite_table_rows(catalog, 'gold.dim_destination', [dict(
+        destination_sk=key, destination_id=key, canonical_name=f'Điểm {key}', category='CULTURE', province_code='01',
+        primary_source=source, data_quality_score=score, verification_status='VERIFIED', is_stale=False,
+        updated_at=datetime(2026, 12, 11))
+        for key, source, score in [('a', 'WIKIDATA', 90), ('b', 'INTERNAL', 80)]])
+    overwrite_table_rows(catalog, 'gold.fct_poi_snapshot_daily', [dict(
+        date_key=day, destination_sk=key, admin_unit_sk='p1', source_sk=source, dq_score=score,
+        has_opening_hours=available, has_ticket_price=available, is_stale=False)
+        for key, source, score, available in [('a', 'WIKIDATA', 90, True), ('b', 'INTERNAL', 80, False)]])
+    overwrite_table_rows(catalog, 'gold.fct_search_demand_daily', [dict(
+        date_key=day, admin_unit_sk='p1', category='CULTURE', search_count=7, zero_result_count=2)])
+    overwrite_table_rows(catalog, 'gold.fct_affiliate_attribution_daily', [dict(
+        date_key=day, admin_unit_sk='p1', partner_sk='one', service_group='ACTIVITY',
+        attribution_type='PLATFORM_DIRECT', click_count=3, unique_session_count=2,
+        estimated_commission_vnd=10, guide_share_vnd=0, platform_share_vnd=10)])
+    release = make_release(catalog)
+    release_id = release['release_id']
+    overwrite_table_rows(catalog, 'gold.fct_provincial_coverage', [])
+
+    source_rows = [
+        dict(source_name='WIKIDATA', redistribution_policy='PUBLIC_OK', tos_approved=True, is_active=True),
+        dict(source_name='INTERNAL', redistribution_policy='INTERNAL_ONLY', tos_approved=True, is_active=True),
+    ]
+    reader = IcebergReader('', '', '', '')
+    reader._catalog = catalog
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(analytics.router)
+    app.state.iceberg = reader
+    app.state.db = SimpleNamespace(fetch_one=lambda *_: {'release_id': release_id}, fetch_all=lambda *_: source_rows)
+    app.dependency_overrides[get_current_user] = lambda: AuthContext('USER', 'admin', 'DATA_ADMIN')
+    client = TestClient(app)
+    response = client.get('/api/v1/analytics/coverage/gold')
+    assert response.status_code == 200
+    report = response.json()
+    assert report['release_id'] == release_id
+    assert len(report['provinces']) == 34
+    assert report['provinces'][0]['total_pois'] == 2
+    assert report['provinces'][0]['missing_hours'] == report['provinces'][0]['missing_price'] == 1
+    assert report['provinces'][-1]['total_pois'] == 0
+    assert report['search_count'] == 7
+    assert report['search_demand_daily'] == [{'date_key': day, 'search_count': 7, 'zero_result_count': 2}]
+    assert report['affiliate_clicks'] == {'HOTEL': 0, 'FOOD': 0, 'ACTIVITY': 3, 'TRANSPORT': 0}
+
+    filtered = client.get('/api/v1/analytics/coverage/gold', params={
+        'province_code': '01', 'source_name': 'WIKIDATA', 'date_from': '2026-12-11', 'date_to': '2026-12-11',
+    }).json()
+    assert len(filtered['provinces']) == 1 and filtered['provinces'][0]['total_pois'] == 1
+    assert [row['destination_id'] for row in filtered['destinations']['items']] == ['a']
+    csv_result = client.get('/api/v1/analytics/coverage/export', params={'format': 'csv', 'release_id': release_id})
+    pq_result = client.get('/api/v1/analytics/coverage/export', params={'format': 'parquet', 'release_id': release_id})
+    assert csv_result.status_code == pq_result.status_code == 200
+    csv_rows = list(csv.DictReader(io.StringIO(csv_result.content.decode('utf-8-sig'))))
+    pq_rows = parquet.ParquetFile(io.BytesIO(pq_result.content)).read().to_pylist()
+    assert len(csv_rows) == len(pq_rows) == 34
+    assert int(csv_rows[0]['total_pois']) == pq_rows[0]['total_pois'] == 1
+    assert csv_rows[0]['release_id'] == pq_rows[0]['release_id'] == release_id
+    assert 'WIKIDATA' in csv_rows[0]['source_provenance'] and 'INTERNAL' not in csv_rows[0]['source_provenance']
+    app.dependency_overrides[get_current_user] = lambda: AuthContext('USER', 'traveler', 'TRAVELER')
+    assert client.get('/api/v1/analytics/coverage/export').status_code == 403
+
+
+def test_quarantine_queue_filters_feedback_and_paginates_persisted_statuses():
+    items = [
+        {'quarantine_id': 'a', 'source_name': 'USER_FEEDBACK', 'failed_at': '2026-12-10T10:00:00'},
+        {'quarantine_id': 'b', 'source_name': 'USER_FEEDBACK', 'failed_at': '2026-12-11T10:00:00'},
+        {'quarantine_id': 'c', 'source_name': 'WIKIDATA', 'failed_at': '2026-12-11T11:00:00'},
+        {'quarantine_id': 'd', 'source_name': 'USER_FEEDBACK', 'failed_at': '2026-12-11T12:00:00'},
+    ]
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(analytics.router)
+    app.state.iceberg = SimpleNamespace(list_quarantine_records=lambda limit: items)
+    app.state.db = SimpleNamespace(fetch_all=lambda *_: [{'quarantine_id': 'b', 'resolution': 'REPLAYED'}])
+    app.dependency_overrides[get_current_user] = lambda: AuthContext('USER', 'admin', 'DATA_ADMIN')
+    client = TestClient(app)
+    response = client.get('/api/v1/quarantine', params={
+        'source_name': 'USER_FEEDBACK', 'date_from': '2026-12-11', 'limit': 1, 'offset': 1, 'review_status': 'ALL',
+    })
+    assert response.json() == {
+        'items': [{**items[1], 'resolution_status': 'REPLAYED'}], 'total': 2, 'offset': 1, 'limit': 1,
+    }
+    assert client.get('/api/v1/quarantine').json()['total'] == 3
 
 
 def test_snapshot_query_resolves_timestamp_to_exact_old_values(catalog):

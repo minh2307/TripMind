@@ -23,6 +23,8 @@ const BUDGET_ALERT_STYLES = {
 } as const;
 
 type BudgetAlertStatus = keyof typeof BUDGET_ALERT_STYLES;
+type ExpenseField = "payerId" | "title" | "amount" | "participants" | "splits";
+type ExpenseSplit = { member_id: string; amount_vnd: number };
 
 interface CategoryBudget {
   category: string;
@@ -78,12 +80,21 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
   const [payerId, setPayerId] = useState("");
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
+  const [splitMode, setSplitMode] = useState<"EQUAL" | "CUSTOM">("EQUAL");
+  const [excludedMembers, setExcludedMembers] = useState<string[]>([]);
+  const [customShares, setCustomShares] = useState<Record<string, string>>({});
+  const [lastSplits, setLastSplits] = useState<ExpenseSplit[]>([]);
+  const [savingExpense, setSavingExpense] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [limitErrors, setLimitErrors] = useState<FieldErrors<string>>({});
   const [budgetItemErrors, setBudgetItemErrors] = useState<FieldErrors<"category" | "title" | "amount">>({});
   const [memberError, setMemberError] = useState<string | undefined>(undefined);
-  const [groupExpenseErrors, setGroupExpenseErrors] = useState<FieldErrors<"payerId" | "title" | "amount">>({});
+  const [groupExpenseErrors, setGroupExpenseErrors] = useState<FieldErrors<ExpenseField>>({});
+  const participants = members.filter((member) => !excludedMembers.includes(member.id));
+  const balances = settlements?.member_balances ?? [];
+  const maxBalance = balances.reduce((max, member) => Math.max(max, Math.abs(member.net_balance_vnd)), 1);
+  const transfers = settlements?.settlements ?? [];
 
   const loadFinance = useCallback(async () => {
     try {
@@ -101,14 +112,13 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
         setLimits((prev) => ({ ...prev, ...nextLimits }));
       }
       setMembers(mRes.items || []);
-      if (mRes.items?.length && !payerId) {
-        setPayerId(mRes.items[0].id);
-      }
+      setPayerId((current) => mRes.items?.some((member) => member.id === current)
+        ? current : mRes.items?.[0]?.id ?? "");
       setSettlements(sRes);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi tải dữ liệu tài chính.");
     }
-  }, [tripId, payerId]);
+  }, [tripId]);
 
   useEffect(() => {
     void loadFinance();
@@ -203,6 +213,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
 
   async function handleAddGroupExpense(e: FormEvent) {
     e.preventDefault();
+    if (savingExpense) return;
     setError(null);
     const payerError =
       members.length === 0
@@ -210,33 +221,57 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
         : !payerId || !members.some((m) => m.id === payerId)
           ? "Vui lòng chọn người trả tiền."
           : undefined;
-    const nextErrors: FieldErrors<"payerId" | "title" | "amount"> = {
+    const nextErrors: FieldErrors<ExpenseField> = {
       payerId: payerError,
       title: validateRequiredText(expenseTitle, "nội dung chi", { min: 1, max: 200 }),
       amount: validateInt(expenseAmount, "số tiền chia nhóm", { min: 1 }),
+      participants: members.length && !participants.length ? "Chọn ít nhất một người tham gia chia tiền." : undefined,
     };
+    const amount = Number(expenseAmount.trim());
+    const splits: ExpenseSplit[] = [];
+    if (splitMode === "CUSTOM" && participants.length) {
+      for (const member of participants) {
+        const raw = customShares[member.id] ?? "";
+        const message = validateInt(raw, `phần của ${member.display_name}`, { min: 0 });
+        if (message) {
+          nextErrors.splits = message;
+          break;
+        }
+        splits.push({ member_id: member.id, amount_vnd: Number(raw.trim()) });
+      }
+      if (!nextErrors.splits && !nextErrors.amount &&
+        splits.reduce((sum, split) => sum + BigInt(split.amount_vnd), BigInt(0)) !== BigInt(amount)) {
+        nextErrors.splits = "Tổng phần chia phải bằng số tiền chi chung.";
+      }
+    }
     if (hasValidationErrors(nextErrors)) {
       setGroupExpenseErrors(nextErrors);
       return;
     }
     setGroupExpenseErrors({});
-    const amount = Number(expenseAmount.trim());
+    setSavingExpense(true);
     try {
-      await apiFetch(`/api/v1/finance/trips/${tripId}/group-expenses`, {
+      const result = await apiFetch<{ splits: ExpenseSplit[] }>(`/api/v1/finance/trips/${tripId}/group-expenses`, {
         method: "POST",
         body: JSON.stringify({
           payer_member_id: payerId,
           title: expenseTitle.trim(),
           amount_vnd: amount,
-          split_mode: "EQUAL",
-          participant_member_ids: members.map((m) => m.id),
+          split_mode: splitMode,
+          ...(splitMode === "EQUAL"
+            ? { participant_member_ids: participants.map((member) => member.id) }
+            : { custom_splits: splits }),
         }),
       });
       setExpenseTitle("");
       setExpenseAmount("");
+      setCustomShares({});
+      setLastSplits(result.splits);
       await loadFinance();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi chia tiền nhóm.");
+    } finally {
+      setSavingExpense(false);
     }
   }
 
@@ -468,20 +503,24 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
               <FieldError id="add-member-error" message={memberError} className="text-[11px] font-medium text-error" />
             </form>
             <div className="space-y-1.5">
-              {(settlements?.member_balances || []).map((mb) => (
+              {balances.map((mb) => (
                 <div
                   key={mb.member_id}
-                  className="flex items-center justify-between rounded-lg border border-outline-variant/60 bg-white px-3 py-2 text-body-sm"
+                  className="space-y-1 rounded-lg border border-outline-variant/60 bg-white px-3 py-2 text-body-sm"
                 >
-                  <span className="font-medium text-on-surface">{mb.display_name}</span>
-                  <span
-                    className={`font-mono-sm font-bold ${
-                      mb.net_balance_vnd >= 0 ? "text-primary" : "text-error"
-                    }`}
-                  >
-                    {mb.net_balance_vnd >= 0 ? "+" : ""}
-                    {formatVnd(mb.net_balance_vnd)}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-on-surface">{mb.display_name}</span>
+                    <span className={`font-mono-sm font-bold ${mb.net_balance_vnd < 0 ? "text-error" : "text-primary"}`}>
+                      {mb.net_balance_vnd > 0 ? "Cần nhận " : mb.net_balance_vnd < 0 ? "Cần trả " : ""}
+                      {formatVnd(Math.abs(mb.net_balance_vnd))}
+                    </span>
+                  </div>
+                  {mb.net_balance_vnd !== 0 && (
+                    <div className="h-1.5 overflow-hidden rounded bg-surface-container" aria-hidden="true">
+                      <div className={`h-full ${mb.net_balance_vnd < 0 ? "bg-error" : "bg-primary"}`}
+                        style={{ width: `${100 * (Math.abs(mb.net_balance_vnd) / maxBalance)}%` }} />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -489,7 +528,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
 
           <div className="space-y-3 rounded-xl border border-outline-variant bg-surface p-4">
             <h3 className="text-body-md font-bold text-on-surface">
-              Thêm khoản chi chung (Chia đều)
+              Thêm khoản chi chung
             </h3>
             <form noValidate onSubmit={handleAddGroupExpense} className="space-y-2">
               <div>
@@ -572,22 +611,70 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                   />
                 </div>
               </div>
+              <label className="grid gap-1 text-body-sm">
+                Cách chia
+                <select value={splitMode} onChange={(e) => {
+                  setSplitMode(e.target.value === "CUSTOM" ? "CUSTOM" : "EQUAL");
+                  setGroupExpenseErrors((prev) => ({ ...prev, splits: undefined }));
+                }} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5">
+                  <option value="EQUAL">Chia đều</option>
+                  <option value="CUSTOM">Chia tùy chỉnh (VND)</option>
+                </select>
+              </label>
+              {members.length > 0 && (
+                <fieldset className="space-y-2 rounded-lg border border-outline-variant p-2 text-body-sm">
+                  <legend>Người tham gia chia tiền</legend>
+                  {members.map((member) => (
+                    <div className="flex items-center justify-between gap-2" key={member.id}>
+                      <label className="inline-flex items-center gap-2">
+                        <input type="checkbox" checked={!excludedMembers.includes(member.id)}
+                          onChange={(e) => {
+                            const selected = e.target.checked;
+                            setExcludedMembers((prev) => selected ? prev.filter((id) => id !== member.id) : [...prev, member.id]);
+                            setGroupExpenseErrors((prev) => ({ ...prev, participants: undefined, splits: undefined }));
+                          }} />
+                        {member.display_name}
+                      </label>
+                      {splitMode === "CUSTOM" && !excludedMembers.includes(member.id) && (
+                        <input type="text" inputMode="numeric" aria-label={`Phần của ${member.display_name} (VND)`}
+                          placeholder="VND" value={customShares[member.id] ?? ""}
+                          onChange={(e) => {
+                            setCustomShares({ ...customShares, [member.id]: e.target.value });
+                            setGroupExpenseErrors((prev) => ({ ...prev, splits: undefined }));
+                          }}
+                          className="w-28 rounded-lg border border-outline-variant bg-white px-2 py-1" />
+                      )}
+                    </div>
+                  ))}
+                  <FieldError message={groupExpenseErrors.participants || groupExpenseErrors.splits} />
+                </fieldset>
+              )}
               <button
                 type="submit"
-                className="w-full rounded-lg bg-tertiary-container py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary"
+                disabled={savingExpense}
+                className="w-full rounded-lg bg-tertiary-container py-2 text-body-sm font-semibold text-on-tertiary hover:bg-tertiary disabled:opacity-60"
               >
-                Chia đều chi phí
+                {savingExpense ? "Đang lưu…" : splitMode === "CUSTOM" ? "Lưu chia tùy chỉnh" : "Chia đều chi phí"}
               </button>
             </form>
-
-            <div className="space-y-1.5 pt-2">
-              <h4 className="text-body-sm font-bold text-on-surface-variant">
-                Gợi ý chuyển khoản tối ưu:
-              </h4>
-              {(settlements?.settlements || []).length === 0 ? (
-                <p className="text-body-sm text-on-surface-variant">Không phát sinh công nợ.</p>
-              ) : (
-                settlements?.settlements.map((s) => (
+            {lastSplits.length > 0 && (
+              <ul aria-label="Phần chia đã lưu" className="list-disc pl-5 text-body-sm">
+                {lastSplits.map((split) => (
+                  <li key={split.member_id}>
+                    {members.find((member) => member.id === split.member_id)?.display_name}: {formatVnd(split.amount_vnd)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {settlements && [false, true].map((paid) => {
+              const label = paid ? "Lịch sử đã thanh toán" : "Cần chuyển khoản";
+              const rows = transfers.filter((transfer) => transfer.is_settled === paid);
+              if (paid && !rows.length) return null;
+              return (
+                <section key={label} aria-label={label} className="space-y-1.5 pt-2">
+                  <h4 className="text-body-sm font-bold text-on-surface-variant">{label}</h4>
+                  {!rows.length && <p className="text-body-sm text-on-surface-variant">Không phát sinh công nợ.</p>}
+                  {rows.map((s) => (
                   <div
                     key={s.id}
                     className="flex items-center justify-between rounded-lg border border-outline-variant bg-white px-3 py-2 text-body-sm"
@@ -608,12 +695,13 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                       }`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {s.is_settled ? "Đã thanh toán" : "Đánh dấu đã trả"}
+                      {paid ? "Hoàn tác đã trả" : "Đánh dấu đã trả"}
                     </button>
                   </div>
-                ))
-              )}
-            </div>
+                  ))}
+                </section>
+              );
+            })}
           </div>
         </div>
       </section>

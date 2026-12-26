@@ -66,6 +66,24 @@ def test_normalize_and_validate_stops_orders_and_rejects_duplicates() -> None:
         )
 
 
+def test_replace_trip_stops_rejects_an_unknown_gold_id_before_writing() -> None:
+    trip_id, user_id, unknown_id = (str(uuid.uuid4()) for _ in range(3))
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(trips_router.router)
+    app.dependency_overrides[get_current_user] = lambda: AuthContext("USER", user_id, "TRAVELER")
+    app.state.db = SimpleNamespace(
+        fetch_one=lambda *_: {"owner_user_id": user_id},
+        fetch_all=lambda *_: [],
+    )
+    response = TestClient(app).put(
+        f"/api/v1/trips/{trip_id}/stops",
+        json={"stops": [{"destination_id": unknown_id, "stop_order": 1}]},
+    )
+    assert response.status_code == 422
+    assert response.json()["error_code"] == "INVALID_GOLD_DESTINATIONS"
+
+
 def test_compute_trip_route_multi_and_single_stop() -> None:
     single = compute_trip_route(
         [{"destination_id": "a", "latitude": 16.05, "longitude": 108.2, "canonical_name": "A"}],

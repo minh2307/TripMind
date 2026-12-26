@@ -6,7 +6,6 @@ import {
   AdminUnitItem,
   ApiError,
   apiFetch,
-  DailyWeatherResponse,
   DestinationItem,
   formatVnd,
   HourlyWeatherResponse,
@@ -18,7 +17,7 @@ import { FieldError } from "@/components/FieldError";
 import {
   FieldErrors,
   hasValidationErrors,
-  validateIsoDate,
+  validateInt,
   validateOptionalText,
   validateRequiredText,
   validateTimeHHMM,
@@ -36,7 +35,10 @@ interface CommissionSummary {
   payout_eligible: boolean;
   total_valid_clicks: number;
   total_blocked_self_clicks: number;
-  total_guide_share_vnd: number;
+  estimated_click_commission_vnd?: number;
+  pending_maturity_vnd?: number;
+  mature_unpaid_vnd?: number;
+  paid_out_vnd?: number;
   by_service_group: {
     service_group: string;
     valid_clicks: number;
@@ -52,6 +54,38 @@ interface GuideTemplate {
   title: string;
   description: string | null;
   clone_count: number;
+  is_published: boolean;
+}
+
+const inquiryLabels = {
+  PENDING: "Chờ liên hệ",
+  CONTACTED: "Đã liên hệ",
+  ACCEPTED: "Đã chấp nhận",
+  DECLINED: "Đã từ chối",
+} as const;
+type InquiryStatus = keyof typeof inquiryLabels;
+interface Inquiry {
+  id: string;
+  preferred_date: string;
+  group_size: number;
+  message: string;
+  status: InquiryStatus;
+  guide_response_note?: string;
+}
+const emptyTemplateStop = { destination_id: "", day_number: "1", time_slot: "09:00" };
+
+interface LiveItinerary {
+  id: string;
+  title: string;
+  version: number;
+  active_stops_json: { destination_id: string; canonical_name: string }[];
+  pickup_pin_lat?: number | null;
+  pickup_pin_lng?: number | null;
+  pickup_pin_label?: string | null;
+  meeting_time_text?: string | null;
+  checklist_json?: { label: string; done: boolean }[];
+  meeting_reminder_text?: string | null;
+  meeting_reminder_at?: string | null;
 }
 
 export default function GuideStudioPage() {
@@ -69,48 +103,61 @@ export default function GuideStudioPage() {
   const [provinceCode, setProvinceCode] = useState("48");
   const [tplTitle, setTplTitle] = useState("");
   const [tplDesc, setTplDesc] = useState("");
-  const [selectedPoiId, setSelectedPoiId] = useState("");
+  const [templateStops, setTemplateStops] = useState([emptyTemplateStop]);
+  const [templatePois, setTemplatePois] = useState<DestinationItem[]>([]);
+  const [publishing, setPublishing] = useState(false);
 
   // Live Itinerary Plan B
   const [liveItinId, setLiveItinId] = useState("");
+  const [liveChoices, setLiveChoices] = useState<Pick<LiveItinerary, "id" | "title">[]>([]);
+  const [liveRecord, setLiveRecord] = useState<LiveItinerary | null>(null);
+  const [stopIndex, setStopIndex] = useState("");
+  const [liveReload, setLiveReload] = useState(0);
+  const [savingLive, setSavingLive] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const [planBPoiId, setPlanBPoiId] = useState("");
-  const [pickupLabel, setPickupLabel] = useState("Cổng A - Chùa Cầu • 15.8770, 108.3260");
-  const [meetingTime, setMeetingTime] = useState("15:30");
+  const [pickupLabel, setPickupLabel] = useState("");
+  const [pickupCoords, setPickupCoords] = useState({ lat: "", lng: "" });
+  const [meetingTime, setMeetingTime] = useState("");
+  const [reminder, setReminder] = useState("");
+  const [checklistText, setChecklistText] = useState("");
+  const [doneLabels, setDoneLabels] = useState<string[]>([]);
   const [liveWeather, setLiveWeather] = useState<HourlyWeatherResponse | null>(null);
   const [liveWeatherLoading, setLiveWeatherLoading] = useState(false);
 
-  // Micro-tour Inquiry
-  const [inqProvince, setInqProvince] = useState("48");
-  const [inqDate, setInqDate] = useState("2026-12-25");
-  const [inqMsg, setInqMsg] = useState("Cần HDV bản địa dẫn 4 khách tham quan Phố cổ 3 giờ.");
-  const [inqWeather, setInqWeather] = useState<DailyWeatherResponse | null>(null);
+  const [inquiries, setInquiries] = useState<Inquiry[] | null>(null);
+  const [inboxError, setInboxError] = useState<string | null>(null);
+  const [updatingInquiry, setUpdatingInquiry] = useState<string | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [tplErrors, setTplErrors] = useState<FieldErrors<"title" | "provinceCode" | "poiId" | "desc">>({});
-  const [planBErrors, setPlanBErrors] = useState<FieldErrors<"liveItinId" | "planBPoiId" | "pickupLabel" | "meetingTime">>({});
-  const [inqErrors, setInqErrors] = useState<FieldErrors<"province" | "date" | "message">>({});
+  const [planBErrors, setPlanBErrors] = useState<FieldErrors<"liveItinId" | "planBPoiId" | "pickupLabel" | "meetingTime" | "details">>({});
+  const publishedTemplates = templates.filter((template) => template.is_published);
+  const checklistLabels = checklistText.split("\n").map((label) => label.trim()).filter(Boolean);
+  const lat = Number(pickupCoords.lat);
+  const lng = Number(pickupCoords.lng);
+  const validPin = lat >= 8 && lat <= 23.5 && lng >= 102 && lng <= 110;
 
   const loadStudio = useCallback(async () => {
+    if (!token || !isGuideRole(user?.role)) return;
     try {
       const [provRes, poiRes, tplRes] = await Promise.all([
         apiFetch<{ items: AdminUnitItem[] }>("/api/v1/admin-units?level_type=PROVINCE_CITY"),
         apiFetch<{ items: DestinationItem[] }>("/api/v1/destinations?page_size=25"),
-        apiFetch<{ items: GuideTemplate[] }>("/api/v1/guide/templates"),
+        apiFetch<{ items: GuideTemplate[] }>("/api/v1/guide/studio/templates"),
       ]);
       setProvinces(provRes.items || []);
       setPois(poiRes.items || []);
       if (poiRes.items?.length) {
-        setSelectedPoiId(poiRes.items[0].destination_id);
-        setPlanBPoiId(poiRes.items[Math.min(1, poiRes.items.length - 1)].destination_id);
+        setPlanBPoiId((current) => current || poiRes.items[Math.min(1, poiRes.items.length - 1)].destination_id);
       }
       setTemplates(tplRes.items || []);
-    } catch {
-      // ignore
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không thể tải lịch trình của bạn.");
     }
 
-    if (!token || !isGuideRole(user?.role)) return;
     try {
       const sum = await apiFetch<CommissionSummary>("/api/v1/guide/commission-summary");
       setSummary(sum);
@@ -119,44 +166,94 @@ export default function GuideStudioPage() {
     }
   }, [token, user?.role]);
 
-  useEffect(() => {
-    if (!authLoading) {
-      void loadStudio();
+  const loadInbox = useCallback(async () => {
+    setInboxError(null);
+    try {
+      const result = await apiFetch<{ items: Inquiry[] }>("/api/v1/guide/micro-tour-inquiries");
+      setInquiries(result.items);
+    } catch (err) {
+      setInboxError(err instanceof ApiError ? err.message : "Không thể tải yêu cầu từ du khách.");
     }
-  }, [authLoading, loadStudio]);
+  }, []);
 
   useEffect(() => {
-    const coordMatch = pickupLabel.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (!authLoading && token && isGuideRole(user?.role)) {
+      void loadStudio();
+      void loadInbox();
+      apiFetch<{ items: Pick<LiveItinerary, "id" | "title">[] }>("/api/v1/guide/live-itineraries")
+        .then((result) => setLiveChoices(result.items))
+        .catch(() => setLiveError("Không thể tải danh sách lịch trình đang chia sẻ."));
+    }
+  }, [authLoading, token, user?.role, loadStudio, loadInbox]);
+
+  useEffect(() => {
+    setLiveRecord(null);
+    setStopIndex("");
+    if (!token || validateUuid(liveItinId, "ID Live Itinerary")) return;
+    const controller = new AbortController();
+    setLiveError(null);
+    apiFetch<LiveItinerary>(`/api/v1/guide/live-itineraries/${encodeURIComponent(liveItinId.trim())}`, { signal: controller.signal })
+      .then((record) => {
+        if (controller.signal.aborted) return;
+        setLiveRecord(record);
+        setPickupLabel(record.pickup_pin_label ?? "");
+        setPickupCoords({ lat: String(record.pickup_pin_lat ?? ""), lng: String(record.pickup_pin_lng ?? "") });
+        setMeetingTime(record.meeting_time_text ?? "");
+        setReminder(record.meeting_reminder_text ?? "");
+        setChecklistText((record.checklist_json ?? []).map((item) => item.label).join("\n"));
+        setDoneLabels((record.checklist_json ?? []).filter((item) => item.done).map((item) => item.label));
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setLiveError(err instanceof ApiError ? err.message : "Không thể tải lịch trình đang chia sẻ.");
+      });
+    return () => controller.abort();
+  }, [liveItinId, liveReload, token]);
+
+  useEffect(() => {
+    if (!showCreateTpl || !provinceCode) return;
+    const controller = new AbortController();
+    setTemplatePois([]);
+    apiFetch<{ items: DestinationItem[] }>(
+      `/api/v1/destinations?admin_unit=${encodeURIComponent(provinceCode)}&page_size=100`,
+      { signal: controller.signal }
+    ).then((res) => { if (!controller.signal.aborted) setTemplatePois(res.items); })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(err instanceof ApiError ? err.message : "Không thể tải điểm đến.");
+      });
+    return () => controller.abort();
+  }, [showCreateTpl, provinceCode]);
+
+  useEffect(() => {
     const selectedPoi = pois.find((p) => p.destination_id === planBPoiId);
-    const query = coordMatch
-      ? `lat=${encodeURIComponent(coordMatch[1])}&lng=${encodeURIComponent(coordMatch[2])}`
+    const query = validPin
+      ? `lat=${lat}&lng=${lng}`
       : selectedPoi
         ? `lat=${selectedPoi.latitude}&lng=${selectedPoi.longitude}`
-        : `province_code=${encodeURIComponent(provinceCode || "48")}`;
+        : null;
+    if (!query) return;
+    const controller = new AbortController();
     setLiveWeatherLoading(true);
-    apiFetch<HourlyWeatherResponse>(`/api/v1/weather/forecast?${query}&mode=hourly&hours=8`)
-      .then((res) => setLiveWeather(res))
+    apiFetch<HourlyWeatherResponse>(`/api/v1/weather/forecast?${query}&mode=hourly&hours=8`, { signal: controller.signal })
+      .then((res) => { if (!controller.signal.aborted) setLiveWeather(res); })
       .catch(() => {})
-      .finally(() => setLiveWeatherLoading(false));
-  }, [pickupLabel, planBPoiId, pois, provinceCode]);
-
-  useEffect(() => {
-    if (!inqProvince.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(inqDate)) return;
-    apiFetch<DailyWeatherResponse>(
-      `/api/v1/weather/forecast?province_code=${encodeURIComponent(inqProvince.trim())}&start_date=${inqDate}&end_date=${inqDate}&mode=daily`
-    )
-      .then((res) => setInqWeather(res))
-      .catch(() => setInqWeather(null));
-  }, [inqProvince, inqDate]);
+      .finally(() => { if (!controller.signal.aborted) setLiveWeatherLoading(false); });
+    return () => controller.abort();
+  }, [validPin, lat, lng, planBPoiId, pois]);
 
   async function handlePublishTemplate(e: FormEvent) {
     e.preventDefault();
+    if (publishing) return;
     setError(null);
     setToast(null);
     const nextErrors: FieldErrors<"title" | "provinceCode" | "poiId" | "desc"> = {
       title: validateRequiredText(tplTitle, "tên lịch trình", { min: 2, max: 200 }),
       provinceCode: validateRequiredText(provinceCode, "tỉnh/thành", { min: 1, max: 30 }),
-      poiId: validateUuid(selectedPoiId, "điểm khởi hành"),
+      poiId: templateStops.map((stop, index) =>
+        validateUuid(stop.destination_id, `điểm đến ${index + 1}`)
+        || (!templatePois.some((poi) => poi.destination_id === stop.destination_id) ? "Chọn điểm đến trong danh sách." : undefined)
+        || validateInt(stop.day_number, `ngày của điểm ${index + 1}`, { min: 1, max: 30 })
+        || validateTimeHHMM(stop.time_slot, `giờ của điểm ${index + 1}`, true)
+      ).find(Boolean),
       desc: validateOptionalText(tplDesc, "mô tả kinh nghiệm", 1000),
     };
     if (hasValidationErrors(nextErrors)) {
@@ -164,6 +261,7 @@ export default function GuideStudioPage() {
       return;
     }
     setTplErrors({});
+    setPublishing(true);
     try {
       await apiFetch("/api/v1/guide/templates", {
         method: "POST",
@@ -171,96 +269,101 @@ export default function GuideStudioPage() {
           province_code: provinceCode.trim(),
           title: tplTitle.trim(),
           description: tplDesc.trim() || null,
-          stops: [
-            {
-              destination_id: selectedPoiId,
-              day_number: 1,
-              time_slot: "08:30",
-              note: "Điểm khởi hành chuẩn Gold DB",
-            },
-          ],
+          stops: templateStops.map((stop) => ({ ...stop, day_number: Number(stop.day_number) })),
           is_published: true,
         }),
       });
       setTplTitle("");
       setTplDesc("");
+      setTemplateStops([emptyTemplateStop]);
       setShowCreateTpl(false);
       setToast("Đã xuất bản Lịch trình Thổ địa thành công.");
       await loadStudio();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Lỗi xuất bản lịch trình.");
+    } finally {
+      setPublishing(false);
     }
   }
 
-  async function handlePushLivePlanB(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
+  async function saveLive(shouldSwap: boolean) {
+    if (savingLive) return;
+    setLiveError(null);
     setToast(null);
-    const nextErrors: FieldErrors<"liveItinId" | "planBPoiId" | "pickupLabel" | "meetingTime"> = {
+    const nextErrors: typeof planBErrors = {
       liveItinId: validateUuid(liveItinId, "ID Live Itinerary"),
-      planBPoiId: validateUuid(planBPoiId, "điểm thay thế Plan B"),
-      pickupLabel: validateRequiredText(pickupLabel, "tọa độ / cổng đón", { min: 2, max: 200 }),
-      meetingTime: validateTimeHHMM(meetingTime, "giờ hẹn đón", true),
+      planBPoiId: shouldSwap ? validateUuid(planBPoiId, "điểm thay thế Plan B") : undefined,
+      pickupLabel: validateOptionalText(pickupLabel, "tên điểm đón", 200),
+      meetingTime: validateTimeHHMM(meetingTime, "giờ hẹn đón"),
+      details: (pickupCoords.lat || pickupCoords.lng) && !validPin ? "Nhập đủ tọa độ điểm đón tại Việt Nam."
+        : !shouldSwap && (checklistLabels.length > 50 || checklistLabels.some((label) => label.length > 200)
+          || new Set(checklistLabels).size !== checklistLabels.length)
+          ? "Checklist tối đa 50 mục khác nhau, mỗi mục tối đa 200 ký tự."
+          : !shouldSwap ? validateOptionalText(reminder, "lời nhắc lịch hẹn", 400) : undefined,
     };
     if (hasValidationErrors(nextErrors)) {
       setPlanBErrors(nextErrors);
       return;
     }
     setPlanBErrors({});
+    if (!liveRecord || liveRecord.id !== liveItinId.trim()) {
+      setLiveError("Chọn và tải lịch trình trước khi lưu.");
+      return;
+    }
+    if (shouldSwap && (stopIndex === "" || !liveRecord.active_stops_json[Number(stopIndex)])) {
+      setLiveError("Chọn điểm dừng cần thay.");
+      return;
+    }
+    setSavingLive(true);
     try {
-      const res = await apiFetch<{ version: number }>(
-        `/api/v1/guide/live-itineraries/${liveItinId.trim()}/plan-b`,
+      const res = await apiFetch<LiveItinerary>(
+        `/api/v1/guide/live-itineraries/${liveRecord.id}/${shouldSwap ? "plan-b" : "live-state"}`,
         {
-          method: "POST",
+          method: shouldSwap ? "POST" : "PATCH",
           body: JSON.stringify({
-            stop_index: 0,
-            plan_b_destination_id: planBPoiId,
-            reason: "Cập nhật Plan B một chạm từ Guide Studio",
-            pickup_pin_lat: 15.877,
-            pickup_pin_lng: 108.326,
+            expected_version: liveRecord.version,
+            ...(validPin ? { pickup_pin_lat: lat, pickup_pin_lng: lng } : {}),
             pickup_pin_label: pickupLabel.trim(),
             meeting_time_text: meetingTime.trim(),
+            ...(shouldSwap ? {
+              stop_index: Number(stopIndex),
+              plan_b_destination_id: planBPoiId,
+              reason: "Điểm thay thế do hướng dẫn viên chọn",
+            } : {
+              checklist: checklistLabels.map((label) => ({ label, done: doneLabels.includes(label) })),
+              meeting_reminder_text: reminder.trim(),
+            }),
           }),
         }
       );
-      setToast(`Đã đồng bộ Live Itinerary lên v${res.version} tới toàn đoàn.`);
+      setLiveRecord((current) => current && { ...current, ...res });
+      setToast(`Đã lưu lịch trình chia sẻ phiên bản ${res.version}.`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Lỗi đồng bộ Live Itinerary.");
+      setLiveError(err instanceof ApiError && err.status === 409
+        ? "Lịch trình đã thay đổi. Tải lại lịch trình trước khi lưu tiếp."
+        : err instanceof ApiError ? err.message : "Không thể đồng bộ lịch trình.");
+    } finally {
+      setSavingLive(false);
     }
   }
 
-  async function handleMicroTourInquiry(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setToast(null);
-    if (!user?.id) return;
-    const nextErrors: FieldErrors<"province" | "date" | "message"> = {
-      province: validateRequiredText(inqProvince, "mã tỉnh", { min: 1, max: 30 }),
-      date: validateIsoDate(inqDate, "ngày dự kiến"),
-      message: validateRequiredText(inqMsg, "nội dung yêu cầu", { min: 3, max: 1000 }),
-    };
-    if (hasValidationErrors(nextErrors)) {
-      setInqErrors(nextErrors);
-      return;
-    }
-    setInqErrors({});
+  async function updateInquiry(inquiry: Inquiry, status: InquiryStatus) {
+    if (updatingInquiry) return;
+    setUpdatingInquiry(inquiry.id);
+    setInboxError(null);
     try {
-      const res = await apiFetch<{ non_ota_notice: string }>(
-        "/api/v1/guide/micro-tour-inquiries",
+      const updated = await apiFetch<Inquiry>(
+        `/api/v1/guide/micro-tour-inquiries/${encodeURIComponent(inquiry.id)}/status`,
         {
-          method: "POST",
-          body: JSON.stringify({
-            guide_user_id: user.id,
-            province_code: inqProvince.trim(),
-            preferred_date: inqDate.trim(),
-            group_size: 4,
-            message: inqMsg.trim(),
-          }),
+          method: "PATCH",
+          body: JSON.stringify({ status, note: inquiry.guide_response_note ?? null }),
         }
       );
-      setToast(res.non_ota_notice);
+      setInquiries((rows) => rows?.map((row) => row.id === updated.id ? updated : row) ?? null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Lỗi gửi yêu cầu Micro-tour.");
+      setInboxError(err instanceof ApiError ? err.message : "Không thể cập nhật trạng thái yêu cầu.");
+    } finally {
+      setUpdatingInquiry(null);
     }
   }
 
@@ -275,7 +378,6 @@ export default function GuideStudioPage() {
     ? liveWeather?.slots.find((s) => s.is_rain_warning && s.time.startsWith(`${meetingHour}:`))
     : undefined;
   const firstRainSlot = matchingRainSlot || liveWeather?.slots.find((s) => s.is_rain_warning);
-  const inqDay = inqWeather?.days?.[0];
 
   return (
       <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
@@ -300,7 +402,7 @@ export default function GuideStudioPage() {
   const minPayoutPct = summary
     ? Math.min(
         100,
-        Math.round((summary.total_guide_share_vnd / Math.max(1, summary.min_payout_vnd)) * 100)
+        Math.round(((summary.mature_unpaid_vnd ?? 0) / (summary.min_payout_vnd || 200_000)) * 100)
       )
     : 0;
 
@@ -314,7 +416,6 @@ export default function GuideStudioPage() {
     ? liveWeather?.slots.find((s) => s.is_rain_warning && s.time.startsWith(`${meetingHour}:`))
     : undefined;
   const firstRainSlot = matchingRainSlot || liveWeather?.slots.find((s) => s.is_rain_warning);
-  const inqDay = inqWeather?.days?.[0];
 
   return (
     <div className="flex w-full min-h-[calc(100vh-4rem)]">
@@ -432,6 +533,7 @@ export default function GuideStudioPage() {
                   value={provinceCode}
                   onChange={(e) => {
                     setProvinceCode(e.target.value);
+                    setTemplateStops([emptyTemplateStop]);
                     if (tplErrors.provinceCode) {
                       setTplErrors((prev) => ({ ...prev, provinceCode: undefined }));
                     }
@@ -449,28 +551,43 @@ export default function GuideStudioPage() {
                 </select>
                 <FieldError message={tplErrors.provinceCode} className="mt-1 text-xs font-medium text-error" />
               </div>
-              <div>
-                <select
-                  aria-label="Điểm khởi hành"
-                  value={selectedPoiId}
-                  onChange={(e) => {
-                    setSelectedPoiId(e.target.value);
-                    if (tplErrors.poiId) setTplErrors((prev) => ({ ...prev, poiId: undefined }));
-                  }}
-                  aria-invalid={Boolean(tplErrors.poiId)}
-                  className={`w-full h-10 px-3 rounded-lg border bg-white text-body-sm ${
-                    tplErrors.poiId ? "border-error" : "border-outline-variant"
-                  }`}
-                >
-                  <option value="">-- Chọn điểm khởi hành --</option>
-                  {pois.map((p) => (
-                    <option key={p.destination_id} value={p.destination_id}>
-                      {p.canonical_name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError message={tplErrors.poiId} className="mt-1 text-xs font-medium text-error" />
-              </div>
+            </div>
+            <div className="space-y-2 text-body-sm">
+              {templateStops.map((stop, index) => {
+                const change = (field: keyof typeof emptyTemplateStop, value: string) => {
+                  setTemplateStops((prev) => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+                  setTplErrors((prev) => ({ ...prev, poiId: undefined }));
+                };
+                return (
+                  <fieldset key={index} disabled={publishing} className="flex flex-wrap items-end gap-3 rounded-lg border border-outline-variant p-2">
+                    <legend>Điểm dừng {index + 1}</legend>
+                    <label className="grid flex-1 gap-1">
+                      Điểm đến {index + 1}
+                      <select value={stop.destination_id} onChange={(e) => change("destination_id", e.target.value)}
+                        className="rounded-lg border border-outline-variant bg-white p-2">
+                        <option value="">Chọn điểm đến</option>
+                        {templatePois.map((poi) => <option key={poi.destination_id} value={poi.destination_id}>{poi.canonical_name}</option>)}
+                      </select>
+                    </label>
+                    <label className="grid gap-1">
+                      Ngày của điểm {index + 1}
+                      <input type="text" inputMode="numeric" value={stop.day_number} onChange={(e) => change("day_number", e.target.value)}
+                        className="w-20 rounded-lg border border-outline-variant bg-white p-2" />
+                    </label>
+                    <label className="grid gap-1">
+                      Giờ của điểm {index + 1}
+                      <input type="time" value={stop.time_slot} onChange={(e) => change("time_slot", e.target.value)}
+                        className="rounded-lg border border-outline-variant bg-white p-2" />
+                    </label>
+                    {templateStops.length > 1 && <button type="button" className="px-2 py-2 text-error"
+                      onClick={() => setTemplateStops((prev) => prev.filter((_, i) => i !== index))}>Bỏ điểm {index + 1}</button>}
+                  </fieldset>
+                );
+              })}
+              <FieldError message={tplErrors.poiId} />
+              <button type="button" disabled={publishing || templateStops.length >= 30}
+                onClick={() => setTemplateStops((prev) => [...prev, emptyTemplateStop])}
+                className="rounded-lg border border-outline-variant px-3 py-2 text-primary">Thêm điểm dừng</button>
             </div>
             <div className="flex items-start gap-2">
               <div className="flex-1">
@@ -492,6 +609,7 @@ export default function GuideStudioPage() {
               </div>
               <button
                 type="submit"
+                disabled={publishing}
                 className="px-5 h-10 rounded-lg bg-tertiary-container text-on-tertiary text-body-sm font-semibold hover:bg-tertiary"
               >
                 Xuất bản
@@ -504,17 +622,24 @@ export default function GuideStudioPage() {
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-body-sm text-on-surface-variant">Hoa hồng dự kiến (T+45)</span>
+              <span className="font-body-sm text-on-surface-variant">Hoa hồng đến hạn chưa chi</span>
               <span className="material-symbols-outlined text-primary text-[18px]">
                 account_balance_wallet
               </span>
             </div>
             <div className="font-mono-lg text-on-surface tabular-nums">
-              {summary ? formatVnd(summary.total_guide_share_vnd) : "0 ₫"}
+              {formatVnd(summary?.mature_unpaid_vnd)}
             </div>
+            {summary && (
+              <dl className="mt-2 grid grid-cols-2 gap-1 text-body-sm">
+                <dt>Dự kiến từ lượt nhấp</dt><dd>{formatVnd(summary.estimated_click_commission_vnd)}</dd>
+                <dt>Đã xác nhận, chờ đến hạn</dt><dd>{formatVnd(summary.pending_maturity_vnd)}</dd>
+                <dt>Đã chi</dt><dd>{formatVnd(summary.paid_out_vnd)}</dd>
+              </dl>
+            )}
             <div className="mt-3">
               <div className="flex items-center justify-between font-mono-sm text-on-surface-variant mb-1.5">
-                <span>Ngưỡng rút 200.000 ₫</span>
+                <span>Ngưỡng chi {formatVnd(summary?.min_payout_vnd ?? 200_000)}</span>
                 <span className="text-primary font-semibold">{minPayoutPct}%</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
@@ -570,7 +695,7 @@ export default function GuideStudioPage() {
             </div>
             <div className="font-mono-lg text-on-surface tabular-nums">{totalClones} lượt</div>
             <div className="mt-3 font-body-sm text-on-surface-variant">
-              Trên {templates.length} lịch trình đã xuất bản
+              Trên {publishedTemplates.length} lịch trình đã xuất bản
             </div>
           </div>
         </section>
@@ -603,8 +728,19 @@ export default function GuideStudioPage() {
             />
           </div>
 
-          <form noValidate onSubmit={handlePushLivePlanB} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
+          {liveError && <p role="alert" className="mt-3 text-body-sm text-error">{liveError}</p>}
+          <form noValidate onSubmit={(event) => { event.preventDefault(); void saveLive(true); }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
             <div className="lg:col-span-7 space-y-3">
+              <label className="grid gap-1 text-body-sm font-semibold">
+                Lịch trình đang chia sẻ
+                <select value={liveChoices.some((choice) => choice.id === liveItinId) ? liveItinId : ""}
+                  disabled={savingLive} onChange={(event) => setLiveItinId(event.target.value)}
+                  className="rounded-lg border border-outline-variant bg-white p-2">
+                  <option value="">Chọn lịch trình</option>
+                  {liveChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
+                </select>
+              </label>
               <div>
                 <label className="block font-body-sm font-semibold text-on-surface mb-1">
                   ID Live Itinerary (từ bản clone của khách)
@@ -613,6 +749,7 @@ export default function GuideStudioPage() {
                   type="text"
                   aria-label="ID Live Itinerary"
                   value={liveItinId}
+                  disabled={savingLive}
                   onChange={(e) => {
                     setLiveItinId(e.target.value);
                     if (planBErrors.liveItinId) {
@@ -627,6 +764,25 @@ export default function GuideStudioPage() {
                 />
                 <FieldError message={planBErrors.liveItinId} className="mt-1 text-xs font-medium text-error" />
               </div>
+              {liveRecord && (
+                <>
+                  <div className="flex flex-wrap items-center gap-3 text-body-sm">
+                    <span>{liveRecord.title} · v{liveRecord.version}</span>
+                    <button type="button" disabled={savingLive} onClick={() => setLiveReload((value) => value + 1)}
+                      className="text-primary underline">Tải lại lịch trình</button>
+                  </div>
+                  <label className="grid gap-1 text-body-sm font-semibold">
+                    Điểm dừng cần thay
+                    <select value={stopIndex} disabled={savingLive} onChange={(event) => setStopIndex(event.target.value)}
+                      className="rounded-lg border border-outline-variant bg-white p-2">
+                      <option value="">Chọn điểm dừng</option>
+                      {(liveRecord.active_stops_json ?? []).map((stop, index) => (
+                        <option key={index} value={index}>{index + 1}. {stop.canonical_name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
               <div>
                 <label className="block font-body-sm font-semibold text-on-surface mb-1">
                   Điểm thay thế Plan B (Gold DB)
@@ -683,6 +839,16 @@ export default function GuideStudioPage() {
                 />
                 <FieldError message={planBErrors.pickupLabel} className="mt-1 text-xs font-medium text-error" />
               </div>
+              <div className="grid grid-cols-2 gap-2 text-body-sm">
+                {([["lat", "Vĩ độ điểm đón"], ["lng", "Kinh độ điểm đón"]] as const).map(([field, label]) => (
+                  <label key={field} className="grid gap-1">
+                    {label}
+                    <input type="text" inputMode="decimal" value={pickupCoords[field]}
+                      onChange={(event) => setPickupCoords({ ...pickupCoords, [field]: event.target.value })}
+                      className="w-full rounded-lg border border-outline-variant bg-white p-2" />
+                  </label>
+                ))}
+              </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <input
@@ -703,6 +869,7 @@ export default function GuideStudioPage() {
                   />
                   <button
                     type="submit"
+                    disabled={savingLive}
                     className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
                   >
                     Đổi Plan B &amp; Đồng bộ ngay
@@ -710,6 +877,32 @@ export default function GuideStudioPage() {
                 </div>
                 <FieldError message={planBErrors.meetingTime} className="text-xs font-medium text-error" />
               </div>
+              {liveRecord && (
+                <div className="space-y-2 text-body-sm">
+                  <label className="grid gap-1">
+                    Checklist điểm hẹn
+                    <textarea rows={2} value={checklistText} onChange={(event) => setChecklistText(event.target.value)}
+                      placeholder="Mỗi mục một dòng" className="rounded-lg border border-outline-variant bg-white p-2" />
+                  </label>
+                  {[...new Set(checklistLabels)].map((label) => (
+                    <label key={label} className="flex items-center gap-2">
+                      <input type="checkbox" checked={doneLabels.includes(label)} onChange={(event) => {
+                        const checked = event.target.checked;
+                        setDoneLabels((prev) => checked ? [...prev, label] : prev.filter((value) => value !== label));
+                      }} />
+                      {label}
+                    </label>
+                  ))}
+                  <label className="grid gap-1">
+                    Nhắc lịch hẹn
+                    <input value={reminder} onChange={(event) => setReminder(event.target.value)}
+                      className="rounded-lg border border-outline-variant bg-white p-2" />
+                  </label>
+                  <button type="button" disabled={savingLive} onClick={() => void saveLive(false)}
+                    className="rounded-lg bg-primary px-3 py-2 text-on-primary">Lưu điểm hẹn và checklist</button>
+                </div>
+              )}
+              <FieldError message={planBErrors.details} />
             </div>
           </form>
         </section>
@@ -767,108 +960,43 @@ export default function GuideStudioPage() {
             </div>
           </div>
 
-          <div className="xl:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
-            <div>
-              <h2 className="font-headline-sm text-on-surface">Yêu cầu thuê HDV chặng ngắn</h2>
-              <p className="font-body-sm text-on-surface-variant mt-0.5">
-                Micro-tour • Non-OTA (Không qua cổng thanh toán)
-              </p>
-            </div>
-            <form noValidate onSubmit={handleMicroTourInquiry} className="space-y-2.5 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
-              <div className="grid grid-cols-2 gap-2 items-start">
-                <div>
-                  <input
-                    type="text"
-                    aria-label="Mã tỉnh Micro-tour"
-                    value={inqProvince}
-                    onChange={(e) => {
-                      setInqProvince(e.target.value);
-                      if (inqErrors.province) setInqErrors((prev) => ({ ...prev, province: undefined }));
-                    }}
-                    aria-invalid={Boolean(inqErrors.province)}
-                    placeholder="Mã tỉnh (vd: 48)"
-                    className={`w-full h-9 px-3 rounded-lg border bg-white font-mono-sm ${
-                      inqErrors.province ? "border-error" : "border-outline-variant"
-                    }`}
-                  />
-                  <FieldError message={inqErrors.province} className="mt-1 text-[11px] font-medium text-error" />
-                </div>
-                <div>
-                  <input
-                    type="date"
-                    aria-label="Ngày dự kiến Micro-tour"
-                    value={inqDate}
-                    onChange={(e) => {
-                      setInqDate(e.target.value);
-                      if (inqErrors.date) setInqErrors((prev) => ({ ...prev, date: undefined }));
-                    }}
-                    aria-invalid={Boolean(inqErrors.date)}
-                    className={`w-full h-9 px-3 rounded-lg border bg-white font-mono-sm ${
-                      inqErrors.date ? "border-error" : "border-outline-variant"
-                    }`}
-                  />
-                  <FieldError message={inqErrors.date} className="mt-1 text-[11px] font-medium text-error" />
-                </div>
-              </div>
-              {inqWeather && (
-                <div className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-mono-sm text-[11px] text-on-surface-variant flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[15px] text-primary-container">
-                    {inqDay?.is_rain_warning ? "rainy" : "partly_cloudy_day"}
-                  </span>
-                  {inqDay ? (
-                    <span>
-                      {inqDate} (Tỉnh {inqProvince}): {inqDay.condition_label},{" "}
-                      {inqDay.temp_min_c !== null && inqDay.temp_max_c !== null
-                        ? `${Math.round(inqDay.temp_min_c)}–${Math.round(inqDay.temp_max_c)}°C`
-                        : "—"}
-                      {inqDay.precip_prob_pct !== null ? ` • ${inqDay.precip_prob_pct}% mưa` : ""}
-                    </span>
-                  ) : (
-                    <span>{inqWeather.message || "Chưa có dữ liệu dự báo cho ngày này."}</span>
-                  )}
+          <div className="xl:col-span-5 space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <section aria-label="Hộp thư yêu cầu từ du khách" className="space-y-2">
+              <h2 className="font-headline-sm">Yêu cầu từ du khách</h2>
+              {inboxError && (
+                <div role="alert" className="flex items-center justify-between gap-2 text-body-sm text-error">
+                  <p>{inboxError}</p>
+                  <button type="button" className="underline" onClick={() => void loadInbox()}>Tải lại</button>
                 </div>
               )}
-              <div>
-                <textarea
-                  rows={2}
-                  aria-label="Nội dung yêu cầu Micro-tour"
-                  value={inqMsg}
-                  onChange={(e) => {
-                    setInqMsg(e.target.value);
-                    if (inqErrors.message) setInqErrors((prev) => ({ ...prev, message: undefined }));
-                  }}
-                  aria-invalid={Boolean(inqErrors.message)}
-                  placeholder="Nhập mô tả yêu cầu Micro-tour..."
-                  className={`w-full p-2.5 rounded-lg border bg-white text-body-sm ${
-                    inqErrors.message ? "border-error" : "border-outline-variant"
-                  }`}
-                />
-                <FieldError message={inqErrors.message} className="mt-1 text-[11px] font-medium text-error" />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
-              >
-                Gửi yêu cầu Micro-tour (Non-OTA)
-              </button>
-            </form>
-
-            <div className="space-y-2">
-              <h3 className="text-body-sm font-semibold text-on-surface">
-                Lịch trình đã xuất bản ({templates.length})
-              </h3>
-              {templates.slice(0, 4).map((t) => (
-                <div
-                  key={t.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-surface border border-outline-variant text-body-sm"
-                >
-                  <span className="font-medium text-on-surface truncate">{t.title}</span>
-                  <span className="font-mono-sm text-primary shrink-0">
-                    {t.clone_count} clones
-                  </span>
+              {inquiries?.length === 0 && <p className="text-body-sm text-on-surface-variant">Chưa có yêu cầu.</p>}
+              {inquiries?.map((inquiry) => (
+                <article key={inquiry.id} className="space-y-2 rounded-lg border border-outline-variant p-3 text-body-sm">
+                  <p className="font-semibold">{inquiry.message}</p>
+                  <p>{inquiry.preferred_date} • {inquiry.group_size} khách • <span>{inquiryLabels[inquiry.status]}</span></p>
+                  {(inquiry.status === "PENDING" || inquiry.status === "CONTACTED") && (
+                    <div className="flex flex-wrap gap-2">
+                      {(inquiry.status === "PENDING"
+                        ? [["CONTACTED", "Đánh dấu đã liên hệ"], ["ACCEPTED", "Chấp nhận"], ["DECLINED", "Từ chối"]] as const
+                        : [["ACCEPTED", "Chấp nhận"], ["DECLINED", "Từ chối"]] as const
+                      ).map(([status, label]) => (
+                        <button key={status} type="button" disabled={Boolean(updatingInquiry)}
+                          className="rounded border border-outline-variant px-2 py-1 text-primary"
+                          onClick={() => void updateInquiry(inquiry, status)}>{label}</button>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+            <section className="space-y-2">
+              <h3 className="text-body-sm font-semibold">Lịch trình đã xuất bản ({publishedTemplates.length})</h3>
+              {publishedTemplates.map((template) => (
+                <div key={template.id} className="flex justify-between gap-2 rounded-lg border border-outline-variant p-2 text-body-sm">
+                  <span>{template.title}</span><span>{template.clone_count} lượt nhân bản</span>
                 </div>
               ))}
-            </div>
+            </section>
           </div>
         </section>
       </div>

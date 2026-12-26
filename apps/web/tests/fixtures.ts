@@ -2,6 +2,13 @@ import { expect, test as base, type Route } from "@playwright/test";
 
 export const tripId = "11111111-1111-4111-8111-111111111111";
 
+export const emptyGoldReport = {
+  release_id: "a".repeat(64), processing_date: "2026-12-26", date_key: null,
+  provinces: [], source_names: [], search_count: 0, zero_result_count: 0,
+  search_demand_daily: [], affiliate_clicks: { HOTEL: 0, FOOD: 0, ACTIVITY: 0, TRANSPORT: 0 },
+  destinations: { total: 0, items: [] },
+};
+
 export async function fulfillApi(route: Route, body: unknown) {
   await route.fulfill({ json: body });
 }

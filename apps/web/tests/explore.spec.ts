@@ -137,6 +137,41 @@ test("unsupported opening hours remain unknown instead of showing technical expr
   }));
   await page.goto("/explore");
   const card = page.locator("article").first();
-  await expect(card.getByText("Giờ mở cửa: Chưa có thông tin", { exact: true })).toBeVisible();
+  await expect(card.getByText("Giờ mở cửa: Chưa có dữ liệu xác minh", { exact: true })).toBeVisible();
   await expect(card.getByText(/sunrise|sunset|PH off|Miễn phí/)).toHaveCount(0);
+});
+
+test("a legacy province name filters by the resolved administrative unit rather than POI text", async ({ page }) => {
+  await setupExplore(page, 1);
+  const province = { id: tripId, unit_code: "48", name: "Thành phố Đà Nẵng",
+    legacy_aliases: [{ alias_name: "Quảng Nam", alias_type: "LEGACY_NAME" }] };
+  const lookups: string[] = [];
+  await page.route("**/api/v1/admin-units?**", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    if (query.has("q")) lookups.push(query.get("q")!);
+    return fulfillApi(route, { items: query.get("q") === "Tam Kỳ" ? [] : [province] });
+  });
+  await page.route("**/api/v1/destinations?**", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const inProvince = query.get("admin_unit") === "48" && !query.has("q");
+    const namedPoi = query.get("q") === "Tam Kỳ" && query.get("admin_unit") === "48";
+    return fulfillApi(route, { total: 1, items: [{ ...destination(1),
+      canonical_name: inProvince ? "Di sản Hội An" : namedPoi ? "Bảo tàng Tam Kỳ" : "Ngoài bộ lọc",
+      estimated_ticket_price_vnd: inProvince ? 0 : null,
+    }] });
+  });
+  await page.goto("/explore");
+  const search = page.getByRole("textbox", { name: "Tìm địa điểm hoặc tên khu vực" });
+  await search.fill("quang nam");
+  await search.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Tỉnh hoặc thành phố" })).toHaveValue("48");
+  const card = page.getByRole("article").first();
+  await expect(card.getByRole("heading", { name: "Di sản Hội An" })).toBeVisible();
+  await expect(card.getByText("Miễn phí", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Di sản Hội An", { exact: true })).toBeVisible();
+  await search.fill("Tam Kỳ");
+  await search.press("Enter");
+  await expect(card.getByRole("heading", { name: "Bảo tàng Tam Kỳ" })).toBeVisible();
+  await expect(card.getByText("Chưa rõ", { exact: true })).toBeVisible();
+  expect(lookups).toEqual(["quang nam", "Tam Kỳ"]);
 });

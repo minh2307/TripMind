@@ -19,11 +19,14 @@ export function getStoredToken(): string | null {
   return window.localStorage.getItem("tripmind_token");
 }
 
+type ApiRequest = RequestInit & { token?: string | null };
+
+export function apiFetch(path: string, options: ApiRequest & { responseType: "blob" }): Promise<Blob>;
+export function apiFetch<T>(path: string, options?: ApiRequest): Promise<T>;
 export async function apiFetch<T>(
-  path: string,
-  options: RequestInit & { token?: string | null } = {}
-): Promise<T> {
-  const { token, headers, ...rest } = options;
+  path: string, options: ApiRequest & { responseType?: "blob" } = {}
+): Promise<T | Blob> {
+  const { token, headers, responseType, ...rest } = options;
   const authToken = token !== undefined ? token : getStoredToken();
 
   const mergedHeaders = new Headers(headers);
@@ -38,6 +41,7 @@ export async function apiFetch<T>(
     ...rest,
     headers: mergedHeaders,
   });
+  if (res.ok && responseType === "blob") return res.blob();
 
   if (res.status === 204) {
     return undefined as T;
@@ -70,7 +74,7 @@ export function formatVnd(amount: number | null | undefined): string {
 }
 
 export function formatOpeningHours(value: Record<string, unknown> | null | undefined): string {
-  const unknown = "Chưa có thông tin";
+  const unknown = "Chưa có dữ liệu xác minh";
   const days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
   const labels = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
   if (!Array.isArray(value?.rules) || !value.rules.length || value.rules.length > 32) return unknown;
@@ -126,6 +130,11 @@ export function loadOfflineTrip<T>(tripId: string): { savedAt: string; data: T }
   }
 }
 
+export async function offlineShareId(shareToken: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(shareToken));
+  return `shared_${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export interface DestinationItem {
   destination_id: string;
   canonical_name: string;
@@ -157,9 +166,11 @@ export interface RouteSegment {
   to_destination_id: string;
   from_name?: string;
   to_name?: string;
-  distance_km: number;
-  duration_minutes: number;
+  distance_km: number | null;
+  duration_minutes: number | null;
   routing_engine: string;
+  routing_status?: "OK" | "ROUTING_UNAVAILABLE";
+  geometry?: GeoJSON.LineString | null;
   cache_hit?: boolean;
 }
 
@@ -191,17 +202,21 @@ export interface TripDetail {
   created_at: string;
   stops: TripStop[];
   route_segments: RouteSegment[];
-  total_distance_km: number;
-  total_duration_minutes: number;
+  total_distance_km: number | null;
+  total_duration_minutes: number | null;
+  routing_status?: "OK" | "ROUTING_UNAVAILABLE";
   share_links?: { id: string; expires_at: string | null; revoked_at: string | null; created_at: string }[];
   grounded_100_pct?: boolean;
 }
 
 export interface AffiliateLinkItem {
+  link_id?: string;
   partner_id: string;
   partner_name: string;
   service_group: "HOTEL" | "FOOD" | "ACTIVITY" | "TRANSPORT";
   destination_id: string | null;
+  itinerary_id?: string | null;
+  context_token?: string;
   disclosure_label: string;
   price_notice: string;
   non_ota: boolean;

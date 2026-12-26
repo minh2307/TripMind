@@ -1,0 +1,58 @@
+def osm_record(identifier, name, tags, version=1, **extra_payload):
+    return {
+        "source_name": "OSM_OVERPASS_GEOFABRIK",
+        "source_record_id": f"node/{identifier}",
+        "source_updated_at": f"2026-12-{version:02}T00:00:00Z",
+        "province_code": "48",
+        "raw_name": name,
+        "latitude": 16.0,
+        "longitude": 108.0,
+        "raw_payload": {"version": version, "tags": tags, **extra_payload},
+    }
+
+
+def test_curation_prioritizes_supported_hours_and_exact_fees():
+    from scripts.golden_seed import select_pois
+
+    rows = [
+        osm_record(1, "Chợ", {"opening_hours": "Mo-Su 08:00-17:00", "charge": "20.000 VND"}),
+        osm_record(2, "Bảo tàng", {"fee": "no"}),
+        osm_record(3, "Di tích", {"fee": "yes", "charge": "20000", "opening_hours": "sunrise-sunset"}),
+        osm_record(4, "Công viên", {"fee": "no", "fee:conditional": "yes @ weekends"}),
+        osm_record(5, "Bãi biển", {}, estimated_ticket_price_vnd=0),
+        osm_record(6, "Vườn hoa", {"fee": "donation", "charge": "20,000 VND"}),
+    ]
+    pois = select_pois(rows, limit=6)
+    assert [p["source_record_id"] for p in pois][:2] == ["node/1", "node/2"]
+    assert [p["ticket_price_vnd"] for p in pois] == [20000, 0, None, None, None, None]
+    assert pois[0]["opening_hours_raw"] == "Mo-Su 08:00-17:00"
+    assert pois[0]["attribute_tags"]["charge"] == "20.000 VND"
+    assert all(p["opening_hours_raw"] is None for p in pois[1:])
+
+
+def test_curation_does_not_restore_old_fees_or_choose_a_conflicting_amount():
+    from scripts.golden_seed import select_pois
+
+    rows = [
+        osm_record(1, "Nhà hát", {"fee": "no"}),
+        osm_record(1, "Nhà hát", {"opening_hours": "24/7"}, version=2),
+        osm_record(2, "Di tích", {"fee": "no", "opening_hours": "09:00-17:00"}),
+        osm_record(3, "Di tích", {"charge": "20.000 VND"}),
+    ]
+    pois = select_pois(rows, limit=3)
+    assert len(pois) == 2
+    assert {p["source_record_id"]: p["ticket_price_vnd"] for p in pois} == {"node/1": None, "node/2": None}
+    assert {p["opening_hours_raw"] for p in pois} == {"24/7", "09:00-17:00"}
+
+
+def test_curation_normalizes_unambiguous_clock_spelling_and_keeps_raw_evidence():
+    from scripts.golden_seed import select_pois
+
+    rows = [
+        osm_record(1, "Chợ", {"opening_hours": "8:00 - 22:00"}),
+        osm_record(2, "Bảo tàng", {"opening_hours": "5h - 17h"}),
+        osm_record(3, "Di tích", {"opening_hours": "10:00 - late"}),
+    ]
+    pois = select_pois(rows, limit=3)
+    assert [p["opening_hours_raw"] for p in pois] == ["08:00-22:00", "05:00-17:00", None]
+    assert pois[1]["attribute_tags"]["opening_hours"] == "5h - 17h"

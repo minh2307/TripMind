@@ -421,6 +421,7 @@ def get_shared_trip(shareToken: str, request: Request) -> dict[str, Any]:
         "draft_status": row["draft_status"],
         "snapshot_version": snapshot_version,
         "share_version_policy": "LATEST_SYNCED_DRAFT",
+        "expires_at": row["expires_at"],
         "itinerary": sanitized_itinerary,
         "read_only": True,
     }

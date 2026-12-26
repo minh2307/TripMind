@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "guide_status": "DRAFT_PENDING_GOLD_IDS_AND_GUIDE_REVIEW",
+  "osm_extract_sha256": "fc36f230256fd4976afb099940aef5ae3c1879baf64dc5993f89847ecfa64c07",
+  "osm_additions": [
+    {
+      "source_name": "OSM_OVERPASS_GEOFABRIK",
+      "source_record_id": "way/220302249",
+      "source_updated_at": "2026-12-06T05:08:26Z",
+      "province_code": "01",
+      "raw_name": "Chùa Trấn Quốc",
+      "latitude": 21.0478999,
+      "longitude": 105.8367516,
+      "raw_payload": {
+        "version": 20,
+        "tags": {
+          "amenity": "place_of_worship",
+          "name": "Chùa Trấn Quốc",
+          "fee": "no",
+          "opening_hours": "Mo-Su 07:30-11:30, 13:30-17:30"
+        }
+      }
+    }
+  ],
+  "excluded_osm_records": {
+    "node/11425562478": "Tên và mô tả là gợi ý ngắm người qua lại, không xác định được điểm tham quan.",
+    "way/626704914": "Tên ghi trên bản đồ không đủ căn cứ xác định phòng trưng bày.",
+    "node/13253059391": "Tên là nhận xét của người dùng về quầy bar và đài quan sát, không phải tên POI.",
+    "node/5137981655": "Thẻ shop xác định văn phòng đại lý lữ hành, không phải điểm tham quan.",
+    "node/14455813301": "Tên là chỉ dẫn tới đầu đường mòn, không xác định được điểm tham quan hay phí vào cửa.",
+    "node/6117199886": "Tên là chỉ dẫn rẽ vào vườn quốc gia, không phải tên điểm tham quan."
+  },
+  "guide_drafts": {
+    "da-nang-hoi-an": [
+      {
+        "title": "Hội An qua bảo tàng và nghề truyền thống",
+        "osm_stops": ["way/565592419", "node/7127464285", "node/12344125229"]
+      },
+      {
+        "title": "Mỹ thuật và lịch sử bên sông Hàn",
+        "osm_stops": ["way/1574932306", "way/1368599361", "way/694831926"]
+      }
+    ],
+    "ha-noi": [
+      {
+        "title": "Mỹ thuật và lịch sử khu Ba Đình",
+        "osm_stops": ["way/1582902098", "way/1582902152", "way/37629143"]
+      },
+      {
+        "title": "Dấu tích lịch sử phía nam hồ Hoàn Kiếm",
+        "osm_stops": ["way/340128580", "way/704147278", "way/37933258"]
+      }
+    ],
+    "da-lat": [
+      {
+        "title": "Dinh I và Bảo tàng Lâm Đồng",
+        "osm_stops": ["node/1152345096", "node/1152350875"]
+      },
+      {
+        "title": "Kiến trúc Đà Lạt qua Crazy House và Dinh III",
+        "osm_stops": ["relation/20657435", "node/5274759821"]
+      }
+    ],
+    "ho-chi-minh": [
+      {
+        "title": "Kiến trúc và ký ức ở trung tâm Sài Gòn",
+        "osm_stops": ["way/186249226", "way/39598493", "way/39514793"]
+      },
+      {
+        "title": "Từ chợ Bến Thành đến Bến Nhà Rồng",
+        "osm_stops": ["way/39514795", "way/808022726"]
+      }
+    ],
+    "phu-quoc": [
+      {
+        "title": "Di tích và tưởng niệm ở nam đảo",
+        "osm_stops": ["way/467994898", "node/357411246", "node/3482735052"]
+      },
+      {
+        "title": "Suối Tranh, vườn tiêu và bãi Bà Kèo",
+        "osm_stops": ["node/7111494204", "node/12441398184", "node/5482745524"]
+      }
+    ]
+  }
+}

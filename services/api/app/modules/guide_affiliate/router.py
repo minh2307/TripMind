@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
@@ -371,7 +371,12 @@ def list_affiliate_links(
     return {"items": items}
 
 
-@router.get("/affiliate/redirect")
+@router.get("/affiliate/redirect", responses={
+    200: {"description": "Tracked partner URL when Accept is application/json",
+          "content": {"application/json": {"schema": {"type": "object", "required": ["url"],
+                                                       "properties": {"url": {"type": "string", "format": "uri"}}}}}},
+    307: {"description": "Redirect to the tracked partner URL"},
+})
 def redirect_affiliate(
     request: Request,
     partner_id: uuid.UUID = Query(...),
@@ -617,10 +622,15 @@ def redirect_affiliate(
         sub_id=sub_id,
         creator_guide_id=resolved_guide_id,
     )
+    if request.headers.get("accept") == "application/json":
+        # Browser clients can keep the bearer actor on this request without forwarding it to the partner.
+        return JSONResponse({"url": target_url}, headers={"Cache-Control": "no-store", "Vary": "Accept"})
     return RedirectResponse(
         url=target_url,
         status_code=status.HTTP_307_TEMPORARY_REDIRECT,
         headers={
+            "Cache-Control": "no-store",
+            "Vary": "Accept",
             "X-TripMind-Click-Id": click_id,
             "X-TripMind-Sub-Id": sub_id,
             "X-TripMind-Attribution-Type": split["attribution_type"],
@@ -1346,6 +1356,23 @@ def patch_live_itinerary_state(
     return updated
 
 
+@router.get("/guide/live-itineraries")
+def list_live_itineraries(
+    request: Request, user: AuthContext = Depends(get_current_user)
+) -> dict[str, Any]:
+    """List live itineraries the caller owns or created as the guide."""
+    rows = request.app.state.db.fetch_all(
+        """
+        SELECT id::text AS id, title, version
+        FROM itinerary_clones_and_live
+        WHERE is_live = TRUE AND (owner_user_id = %s::uuid OR creator_guide_id = %s::uuid)
+        ORDER BY updated_at DESC, id
+        """,
+        (user.user_id, user.user_id),
+    )
+    return {"items": rows}
+
+
 @router.get("/guide/live-itineraries/{itineraryId}")
 def get_live_itinerary(
     itineraryId: uuid.UUID, request: Request, user: AuthContext = Depends(get_current_user)
@@ -1385,7 +1412,7 @@ def revoke_live_share(itineraryId: uuid.UUID, request: Request, user: AuthContex
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/guide/live-shared/{shareToken}")
+@router.get("/guide/live-shared/{shareToken}", responses={304: {"description": "Live version unchanged"}})
 def get_live_shared_itinerary(
     shareToken: str,
     request: Request,
@@ -1414,7 +1441,8 @@ def get_live_shared_itinerary(
     return _hydrate_live_stops(request.app.state.db, row)
 
 
-@router.get("/guide/live-shared/{shareToken}/events")
+@router.get("/guide/live-shared/{shareToken}/events", response_class=StreamingResponse,
+            responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}})
 def stream_live_shared_events(
     shareToken: str,
     request: Request,

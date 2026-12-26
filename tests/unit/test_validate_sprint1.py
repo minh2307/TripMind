@@ -8,11 +8,54 @@ from pathlib import Path
 
 import jsonschema
 import pytest
+import yaml
 
+from app.main import create_app
 from scripts import validate_sprint1
 
 ROOT = Path(__file__).resolve().parents[2]
 
+
+def test_openapi_contract_covers_all_runtime_paths():
+    assert validate_sprint1.validate_openapi() == len(create_app().openapi()["paths"])
+
+
+def test_openapi_gate_normalizes_equivalent_path_parameter_names(tmp_path, monkeypatch):
+    path = tmp_path / "specs/openapi/gold-data-api.v1.yaml"
+    path.parent.mkdir(parents=True)
+    payload = yaml.safe_load((ROOT / "specs/openapi/gold-data-api.v1.yaml").read_text(encoding="utf-8"))
+    methods = payload["paths"].pop("/api/v1/demo/shared-trips/{shareToken}")
+    methods["get"]["parameters"][0]["name"] = "token"
+    payload["paths"]["/api/v1/demo/shared-trips/{token}"] = methods
+    path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    monkeypatch.setattr(validate_sprint1, "ROOT", tmp_path)
+    assert validate_sprint1.validate_openapi() == len(create_app().openapi()["paths"])
+
+
+@pytest.mark.parametrize("drift", ["method", "parameter", "enum", "security", "problem"])
+def test_openapi_gate_rejects_runtime_drift(tmp_path, monkeypatch, drift):
+    src = ROOT / "specs/openapi/gold-data-api.v1.yaml"
+    payload = yaml.safe_load(src.read_text(encoding="utf-8"))
+    target = tmp_path / "specs/openapi/gold-data-api.v1.yaml"
+    target.parent.mkdir(parents=True)
+    if drift == "method":
+        payload["paths"]["/api/v1/destinations"].pop("get")
+    elif drift == "parameter":
+        near = payload["paths"]["/api/v1/destinations/nearby"]["get"]
+        near["parameters"] = [parameter for parameter in near["parameters"] if parameter["name"] != "lat"]
+    elif drift == "enum":
+        key = payload["paths"]["/api/v1/b2b/api-keys"]["post"]["requestBody"]["content"]["application/json"]["schema"]
+        if "$ref" in key:
+            key = payload["components"]["schemas"][key["$ref"].split("/")[-1]]
+        key["properties"]["tier"]["enum"] = ["WRONG"]
+    elif drift == "security":
+        payload["paths"]["/api/v1/b2b/api-keys"]["get"]["security"] = []
+    else:
+        payload["paths"]["/api/v1/demo/shared-trips/{shareToken}"]["get"]["responses"].pop("410")
+    target.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    monkeypatch.setattr(validate_sprint1, "ROOT", tmp_path)
+    with pytest.raises(AssertionError, match="OpenAPI drift"):
+        validate_sprint1.validate_openapi()
 
 def test_sql_validation_accepts_later_migrations(tmp_path, monkeypatch) -> None:
     shutil.copytree(ROOT / "sql", tmp_path / "sql")

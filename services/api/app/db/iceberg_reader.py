@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import logging
+from functools import partial
 from typing import Any
 
 import httpx
 from pyiceberg.catalog.rest import RestCatalog
 
-logger = logging.getLogger(__name__)
-
+from pipelines.tripmind_de.gold_release import load_release, read_release_table
 
 class IcebergReader:
     """Read-only Iceberg REST Catalog client for API observability endpoints."""
@@ -51,16 +50,17 @@ class IcebergReader:
 
     def list_quarantine_records(self, limit: int | None = 50) -> list[dict[str, Any]]:
         """Read quarantined POI rows from Iceberg quarantine.poi_quarantine."""
-        try:
-            table = self._get_catalog().load_table("quarantine.poi_quarantine")
-            arrow_table = table.scan().to_arrow()
-            rows = arrow_table.to_pylist()
-            rows.extend(self._feedback_review_records())
-            rows.sort(key=lambda r: str(r.get("failed_at", "")), reverse=True)
-            return rows[:limit]
-        except Exception as exc:
-            logger.info("Iceberg quarantine read skipped/unavailable: %s", exc)
-            return []
+        table = self._get_catalog().load_table("quarantine.poi_quarantine")
+        rows = table.scan().to_arrow().to_pylist()
+        rows.extend(self._feedback_review_records())
+        return rows[:limit] if limit is None else sorted(
+            rows, key=lambda row: str(row.get("failed_at", "")), reverse=True
+        )[:limit]
+
+    def open_gold_release(self, release_id: str):
+        catalog = self._get_catalog()
+        release = load_release(catalog, release_id)
+        return release, partial(read_release_table, catalog, release)
 
     def get_quarantine_record(self, quarantine_id: str) -> dict[str, Any] | None:
         """Exact lookup; storage failure must not masquerade as a missing record."""

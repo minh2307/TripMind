@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Lịch trình đã lưu · TripMind</title>
+    <style>
+      body { margin: 0; background: #faf8ff; color: #131b2e; font: 1rem/1.5 system-ui, sans-serif; }
+      main { max-width: 34rem; margin: auto; padding: 1.5rem; }
+      li { margin-bottom: .5rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Không có lịch trình đã lưu</h1>
+      <p id="saved" role="status">Kết nối lại để mở liên kết chia sẻ.</p>
+      <p id="dates" hidden></p>
+      <p id="meeting" hidden></p>
+      <ol id="stops" hidden></ol>
+    </main>
+    <script>
+      (async () => {
+        const token = decodeURIComponent(location.pathname.split("/")[2] || "");
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+        const key = "tripmind_offline_trip_shared_" + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const snapshot = JSON.parse(localStorage.getItem(key));
+        if (!snapshot?.data || !(snapshot.data.expiresAt > Date.now())) {
+          localStorage.removeItem(key);
+          return;
+        }
+        const { data } = snapshot;
+        document.getElementById("title").textContent = data.title;
+        document.getElementById("saved").textContent =
+          "Bản đã lưu lúc " + new Date(snapshot.savedAt).toLocaleString("vi-VN") + ". Kết nối lại để kiểm tra cập nhật.";
+        for (const id of ["dates", "meeting"]) {
+          const field = document.getElementById(id);
+          if (data[id]) {
+            field.textContent = data[id];
+            field.hidden = false;
+          }
+        }
+        const stops = document.getElementById("stops");
+        for (const stop of data.stops) {
+          const item = document.createElement("li");
+          item.textContent = stop;
+          stops.append(item);
+        }
+        stops.hidden = !data.stops.length;
+      })().catch(() => {});
+    </script>
+  </body>
+</html>

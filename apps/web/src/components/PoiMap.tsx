@@ -16,7 +16,7 @@ interface PoiMapProps {
   points: MapPoint[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
-  showRouteLine?: boolean;
+  routeLines?: GeoJSON.LineString[];
   heightClass?: string;
   className?: string;
 }
@@ -25,7 +25,7 @@ export function PoiMap({
   points,
   selectedId,
   onSelect,
-  showRouteLine = false,
+  routeLines,
   heightClass = "h-[420px]",
   className,
 }: PoiMapProps) {
@@ -108,13 +108,13 @@ export function PoiMap({
 
     const updateRouteLayer = () => {
       const sourceId = "tripmind-route-line";
-      const coordinates = showRouteLine
-        ? validPoints.map((p) => [p.longitude, p.latitude])
-        : [];
-      const geojson: GeoJSON.Feature<GeoJSON.LineString> = {
-        type: "Feature",
-        properties: {},
-        geometry: { type: "LineString", coordinates },
+      const geojson: GeoJSON.FeatureCollection<GeoJSON.LineString> = {
+        type: "FeatureCollection",
+        features: (routeLines ?? []).map((geometry) => ({
+          type: "Feature",
+          properties: {},
+          geometry,
+        })),
       };
 
       const existing = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
@@ -135,7 +135,7 @@ export function PoiMap({
       }
     };
 
-    if (map.isStyleLoaded()) {
+    if (map.getSource("tripmind-route-line") || map.isStyleLoaded()) {
       updateRouteLayer();
     } else {
       map.once("load", updateRouteLayer);
@@ -146,9 +146,11 @@ export function PoiMap({
     } else if (validPoints.length > 1) {
       const bounds = new maplibregl.LngLatBounds();
       validPoints.forEach((p) => bounds.extend([p.longitude, p.latitude]));
+      routeLines?.forEach((line) => line.coordinates.forEach(([lng, lat]) => bounds.extend([lng, lat])));
       map.fitBounds(bounds, { padding: 56, maxZoom: 13, duration: 500 });
     }
-  }, [points, selectedId, onSelect, showRouteLine]);
+    return () => { map.off("load", updateRouteLayer); };
+  }, [points, selectedId, onSelect, routeLines]);
 
   if (mapFailed) {
     return (

@@ -7,15 +7,19 @@ import {
   ApiError,
   apiFetch,
   DailyWeatherResponse,
+  formatTransportMode,
   loadOfflineTrip,
+  offlineShareId,
   RouteSegment,
   saveOfflineTrip,
   TripStop,
 } from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
+import { LivePartnerLinks } from "@/components/LivePartnerLinks";
 import { DailyWeatherStrip } from "@/components/WeatherStrip";
 
 interface SharedTripPayload {
+  id?: string;
   title: string;
   start_date?: string;
   end_date?: string;
@@ -43,6 +47,29 @@ interface SharedTripPayload {
   pickup_pin_lng?: number | null;
   pickup_pin_label?: string | null;
   meeting_time_text?: string | null;
+  checklist_json?: { label: string; done: boolean }[];
+  meeting_reminder_text?: string | null;
+  meeting_reminder_at?: string | null;
+  expires_at?: string | null;
+  share_expires_at?: string | null;
+}
+
+interface OfflineShare {
+  title: string;
+  dates: string;
+  meeting: string;
+  stops: string[];
+  expiresAt: number;
+  live: boolean;
+}
+
+function publicText(text: string, token: string) {
+  // Only public display labels are persisted. Drop incidental contact and credential text.
+  return text.replaceAll(token, "[ẩn]")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[ẩn]")
+    .replace(/(?:\+?84|\b0)(?:[\s.-]?\d){8,10}\b/g, "[ẩn]")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ẩn]")
+    .replace(/\b(?:Bearer\s+|tm_live_|tm_test_|sk-)[\w.-]{8,}|\beyJ[\w-]*\.eyJ[\w-]*\.[\w-]+/gi, "[ẩn]");
 }
 
 export default function SharedTripPage() {
@@ -53,55 +80,154 @@ export default function SharedTripPage() {
   const [weather, setWeather] = useState<DailyWeatherResponse | null>(null);
   const [gone, setGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [offlineSaved, setOfflineSaved] = useState(false);
+  const [snapshot, setSnapshot] = useState<{ data: OfflineShare; savedAt: string } | null>(null);
+  const [usingSnapshot, setUsingSnapshot] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+  const [liveWarning, setLiveWarning] = useState(false);
+  const [partnerStopId, setPartnerStopId] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     async function load() {
-      let loaded = false;
+      setData(null);
+      setWeather(null);
+      setSnapshot(null);
+      setUsingSnapshot(false);
+      setError(null);
+      setGone(false);
+      setOfflineError(null);
+      let id: string | undefined;
+      let local: { data: OfflineShare; savedAt: string } | null = null;
       try {
-        const res = await apiFetch<SharedTripPayload>(
-          `/api/v1/demo/shared-trips/${shareToken}`,
-          { token: null }
-        );
-        setData(res);
-        loaded = true;
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 410) {
-          setGone(true);
-          return;
-        }
-        try {
-          const live = await apiFetch<SharedTripPayload>(
-            `/api/v1/guide/live-shared/${shareToken}`,
-            { token: null }
-          );
-          setData(live);
-          loaded = true;
-        } catch (liveErr) {
-          if (liveErr instanceof ApiError && liveErr.status === 410) {
-            setGone(true);
-            return;
-          }
-          const offline = loadOfflineTrip<SharedTripPayload & { weather?: DailyWeatherResponse | null }>(
-            `shared_${shareToken}`
-          );
-          if (offline) {
-            setData(offline.data);
-            if (offline.data.weather) setWeather(offline.data.weather);
-            setOfflineSaved(true);
-            return;
-          }
-          setError("Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.");
-        }
+        window.localStorage.removeItem(`tripmind_offline_trip_shared_${shareToken}`);
+        id = await offlineShareId(shareToken);
+        local = loadOfflineTrip<OfflineShare>(id);
+        if (!(local && local.data.expiresAt > Date.now())) local = null;
+      } catch {
+        // Online viewing works even when browser storage is blocked.
       }
-      if (loaded) {
-        apiFetch<DailyWeatherResponse>(`/api/v1/shared/${shareToken}/weather`, { token: null })
-          .then((w) => setWeather(w))
+      if (controller.signal.aborted) return;
+      const options = { token: null, cache: "no-store", signal: controller.signal } as const;
+      const token = encodeURIComponent(shareToken);
+      let standardNotFound = false;
+      try {
+        const res = await apiFetch<SharedTripPayload>(`/api/v1/demo/shared-trips/${token}`, options)
+          .catch((err: unknown) => {
+            if (!(err instanceof ApiError && err.status === 404)) throw err;
+            standardNotFound = true;
+            return apiFetch<SharedTripPayload>(`/api/v1/guide/live-shared/${token}`, options);
+          });
+        if (controller.signal.aborted) return;
+        setData(res);
+        setSnapshot(local);
+        apiFetch<DailyWeatherResponse>(`/api/v1/shared/${token}/weather`, options)
+          .then((w) => { if (!controller.signal.aborted) setWeather(w); })
           .catch(() => {});
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof TypeError && local && (!standardNotFound || local.data.live)) {
+          setSnapshot(local);
+          setUsingSnapshot(true);
+        } else if (err instanceof ApiError && [404, 410].includes(err.status)) {
+          try { if (id) window.localStorage.removeItem(`tripmind_offline_trip_${id}`); } catch {}
+          if (err.status === 410) setGone(true);
+          else setError("Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.");
+        } else {
+          setError("Không thể tải lịch trình. Kiểm tra kết nối và thử lại.");
+        }
       }
     }
     void load();
+    return () => controller.abort();
   }, [shareToken]);
+
+  const liveVersion = data?.version;
+  useEffect(() => {
+    if (!liveVersion) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const update = await apiFetch<SharedTripPayload>(
+          `/api/v1/guide/live-shared/${encodeURIComponent(shareToken)}?since_version=${liveVersion}`,
+          { token: null, cache: "no-store", signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        setLiveWarning(false);
+        if (update.version && update.version > (liveVersion ?? 0)) {
+          setData(update);
+          return;
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof ApiError && [404, 410].includes(err.status)) {
+          setData(null);
+          if (err.status === 410) setGone(true);
+          else setError("Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.");
+          void offlineShareId(shareToken)
+            .then((id) => window.localStorage.removeItem(`tripmind_offline_trip_${id}`))
+            .catch(() => {});
+          return;
+        }
+        setLiveWarning(!(err instanceof ApiError && err.status === 304));
+      }
+      timer = setTimeout(poll, 2000);
+    }
+    setLiveWarning(false);
+    timer = setTimeout(poll, 2000);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [shareToken, liveVersion]);
+
+  async function saveSnapshot() {
+    if (!data || savingOffline) return;
+    setSavingOffline(true);
+    setOfflineError(null);
+    try {
+      if (!("serviceWorker" in navigator)) throw new Error("Service worker unavailable");
+      const registration = await navigator.serviceWorker.register("/shared-sw.js", { scope: "/shared/" });
+      const installing = registration.installing ?? registration.waiting;
+      if (!registration.active && installing) {
+        await new Promise<void>((resolve, reject) => {
+          const checkState = () => {
+            if (installing.state !== "activated" && installing.state !== "redundant") return;
+            installing.removeEventListener("statechange", checkState);
+            if (installing.state === "activated") resolve();
+            else reject(new Error("Offline shell installation failed"));
+          };
+          installing.addEventListener("statechange", checkState);
+          checkState();
+        });
+      }
+      const id = await offlineShareId(shareToken);
+      const stops = data.itinerary?.stops ?? data.active_stops_json ?? [];
+      const serverExpiry = Date.parse(data.expires_at ?? data.share_expires_at ?? "");
+      const summary: OfflineShare = {
+        title: publicText(data.title, shareToken),
+        dates: data.start_date && data.end_date
+          ? `${data.start_date} → ${data.end_date} • ${formatTransportMode(data.transport_mode ?? "")}` : "",
+        meeting: publicText([
+          data.pickup_pin_label,
+          data.pickup_pin_lat != null && data.pickup_pin_lng != null
+            ? `${data.pickup_pin_lat.toFixed(4)}° N, ${data.pickup_pin_lng.toFixed(4)}° E` : null,
+          data.meeting_time_text,
+        ].filter(Boolean).join(" • "), shareToken),
+        stops: stops.map((stop) => publicText([
+          "planned_time" in stop ? stop.planned_time : ("time_slot" in stop ? stop.time_slot : null),
+          stop.canonical_name,
+        ].filter(Boolean).join(" • "), shareToken)),
+        // shortcut: 24-hour snapshot when older API responses omit expiry, use server expiry when available.
+        expiresAt: Math.min(Date.now() + 86_400_000, Number.isFinite(serverExpiry) ? serverExpiry : Infinity),
+        live: Boolean(data.version),
+      };
+      saveOfflineTrip(id, summary);
+      setSnapshot(loadOfflineTrip<OfflineShare>(id));
+    } catch {
+      setOfflineError("Không thể lưu bản offline trên trình duyệt này.");
+    } finally {
+      setSavingOffline(false);
+    }
+  }
 
   if (gone) {
     return (
@@ -125,12 +251,27 @@ export default function SharedTripPage() {
     );
   }
 
+  if (usingSnapshot && snapshot) {
+    return (
+      <main className="mx-auto max-w-xl space-y-4 p-6">
+        <h1 className="font-headline-sm">{snapshot.data.title}</h1>
+        <p role="status">Bản đã lưu lúc {new Date(snapshot.savedAt).toLocaleString("vi-VN")}. Kết nối lại để kiểm tra cập nhật.</p>
+        {snapshot.data.dates && <p>{snapshot.data.dates}</p>}
+        {snapshot.data.meeting && <p>{snapshot.data.meeting}</p>}
+        <ol className="list-decimal pl-5">
+          {snapshot.data.stops.map((stop, index) => <li key={index}>{stop}</li>)}
+        </ol>
+      </main>
+    );
+  }
+
   if (!data) {
     return <p className="py-12 text-center text-body-md text-on-surface-variant">Đang tải...</p>;
   }
 
   const stops = data.itinerary?.stops || [];
   const liveStops = data.active_stops_json || [];
+  const partnerStop = liveStops.find((stop) => stop.destination_id === partnerStopId) ?? liveStops[0];
   const mapPoints =
     stops.length > 0
       ? stops.map((s, idx) => ({
@@ -170,6 +311,7 @@ export default function SharedTripPage() {
 
       {/* Main Mobile Content */}
       <div className="flex-1 px-4 pt-5 pb-24 space-y-4">
+        {liveWarning && <p role="status" className="text-body-sm text-error">Tạm mất kết nối cập nhật lịch trình.</p>}
         <section className="space-y-2.5">
           <h1 className="font-headline-lg-mobile text-on-surface">{data.title}</h1>
           {data.start_date && (
@@ -182,27 +324,42 @@ export default function SharedTripPage() {
         <DailyWeatherStrip weather={weather} compact />
 
         {/* Pinned Logistics */}
-        {data.pickup_pin_label && (
+        {(data.pickup_pin_label || data.meeting_time_text || (data.pickup_pin_lat != null && data.pickup_pin_lng != null)) && (
           <div className="bg-surface-container-lowest border border-primary-fixed rounded-xl p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 text-primary font-body-sm font-semibold">
               <span className="material-symbols-outlined text-[16px]">location_on</span>
               <span>
-                Điểm đón xe: {data.pickup_pin_label}{" "}
-                {data.meeting_time_text ? `• ${data.meeting_time_text}` : ""}
+                Điểm hẹn: {[data.pickup_pin_label, data.meeting_time_text].filter(Boolean).join(" • ")}
               </span>
             </div>
-            {data.pickup_pin_lat && data.pickup_pin_lng && (
+            {data.pickup_pin_lat != null && data.pickup_pin_lng != null && (
               <p className="font-mono-md text-on-surface-variant pl-5">
                 {data.pickup_pin_lat.toFixed(4)}° N, {data.pickup_pin_lng.toFixed(4)}° E
               </p>
             )}
           </div>
         )}
+        {(data.meeting_reminder_text || data.meeting_reminder_at || data.checklist_json?.length) ? (
+          <section className="space-y-2 rounded-xl border border-outline-variant p-3 text-body-sm">
+            <h2 className="font-semibold">Chuẩn bị điểm hẹn</h2>
+            {data.meeting_reminder_text && <p>{data.meeting_reminder_text}</p>}
+            {data.meeting_reminder_at && (
+              <p>Nhắc lúc {new Date(data.meeting_reminder_at).toLocaleString("vi-VN")}</p>
+            )}
+            <ul className="space-y-1">
+              {data.checklist_json?.map((item, index) => (
+                <li key={index}><label className="flex items-center gap-2"><input type="checkbox" checked={item.done} disabled />{item.label}</label></li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {mapPoints.length > 0 && (
           <PoiMap
             points={mapPoints}
-            showRouteLine={mapPoints.length >= 2}
+            routeLines={data.itinerary?.route_segments?.flatMap((segment) =>
+              segment.routing_engine === "valhalla" && segment.geometry ? [segment.geometry] : []
+            ) ?? []}
             heightClass="h-[220px]"
           />
         )}
@@ -252,34 +409,36 @@ export default function SharedTripPage() {
                 ))}
           </div>
         </section>
+        {data.id && partnerStop && (
+          <section className="space-y-2 text-body-sm">
+            {liveStops.length > 1 && (
+              <label className="grid gap-1">
+                Điểm đến để xem đối tác
+                <select value={partnerStop.destination_id} onChange={(event) => setPartnerStopId(event.target.value)}
+                  className="rounded border border-outline-variant bg-white p-2">
+                  {liveStops.map((stop, index) => <option key={index} value={stop.destination_id}>{stop.canonical_name}</option>)}
+                </select>
+              </label>
+            )}
+            <LivePartnerLinks key={partnerStop.destination_id} itineraryId={data.id} destinationId={partnerStop.destination_id} />
+          </section>
+        )}
       </div>
 
       {/* Sticky Bottom Utility Bar (64px) */}
       <footer className="sticky bottom-0 z-40 h-16 bg-surface-container-lowest border-t border-outline-variant px-4 flex items-center justify-between gap-3">
-        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+        <div className="space-y-1 text-body-sm">
           <button
             type="button"
-            role="switch"
-            aria-checked={offlineSaved}
-            onClick={() => {
-              const next = !offlineSaved;
-              setOfflineSaved(next);
-              if (next) saveOfflineTrip(`shared_${shareToken}`, { ...data, weather });
-            }}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-              offlineSaved ? "bg-primary-container" : "bg-outline-variant"
-            }`}
+            disabled={savingOffline}
+            onClick={() => void saveSnapshot()}
+            className="rounded-lg border border-outline-variant px-2 py-1 text-primary"
           >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest transition-transform ${
-                offlineSaved ? "translate-x-4" : "translate-x-0.5"
-              }`}
-            />
+            {savingOffline ? "Đang lưu…" : "Lưu lịch trình để xem offline"}
           </button>
-          <span className="font-body-sm text-on-surface">
-            {offlineSaved ? "Đã lưu Offline" : "Lưu xem Offline"}
-          </span>
-        </label>
+          {snapshot && <p role="status">Đã lưu lịch trình để xem khi mất mạng lúc {new Date(snapshot.savedAt).toLocaleString("vi-VN")}.</p>}
+          {offlineError && <p role="alert" className="text-error">{offlineError}</p>}
+        </div>
 
         <Link
           href="/trips"

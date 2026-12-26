@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, fulfillApi, test, tripId } from "./fixtures";
+import { emptyGoldReport, expect, fulfillApi, test, tripId } from "./fixtures";
 
 async function expectAllFormsUseNoValidate(scope: Locator) {
   const forms = scope.locator("form");
@@ -259,12 +259,10 @@ test("guide studio and data portal forms validate UUIDs, times, and JSON", async
   await expect(page.getByText("ID Live Itinerary không đúng định dạng mã hợp lệ.")).toBeVisible();
   await expect(page.getByText(/Giờ hẹn đón phải theo định dạng HH:MM/)).toBeVisible();
 
-  await page.getByLabel("Nội dung yêu cầu Micro-tour").fill("Hi");
-  await page.getByRole("button", { name: /Gửi yêu cầu Micro-tour/ }).click();
-  await expect(page.getByText("Nội dung yêu cầu phải có ít nhất 3 ký tự.")).toBeVisible();
   expect(mutations).toBe(0);
 
-  await page.route("**/api/v1/analytics/coverage", (route) => fulfillApi(route, { provinces: [] }));
+  await page.route("**/api/v1/analytics/coverage/gold?**", (route) => fulfillApi(route, emptyGoldReport));
+  await page.route("**/ready", (route) => fulfillApi(route, { status: "ready" }));
   await page.route("**/api/v1/pipeline-runs?*", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/quarantine?*", (route) => fulfillApi(route, {
     items: [{ quarantine_id: tripId, source_name: "OSM", failure_reason: "MISSING_COORDINATES" }],

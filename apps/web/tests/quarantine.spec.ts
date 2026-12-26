@@ -1,11 +1,12 @@
-import { expect, fulfillApi, test, tripId } from './fixtures';
+import { emptyGoldReport, expect, fulfillApi, test, tripId } from './fixtures';
 
 test('steward submits a correction and sees queued replay', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tripmind_token', 'admin-fixture-token'));
   await page.route('**/api/v1/auth/me', route => fulfillApi(route, {
     id: tripId, email: 'admin@example.test', role: 'DATA_ADMIN', display_name: 'Steward',
   }));
-  await page.route('**/api/v1/analytics/coverage', route => fulfillApi(route, { provinces: [] }));
+  await page.route('**/api/v1/analytics/coverage/gold?**', route => fulfillApi(route, emptyGoldReport));
+  await page.route('**/ready', route => fulfillApi(route, { status: 'ready' }));
   await page.route('**/api/v1/pipeline-runs?*', route => fulfillApi(route, { items: [] }));
   let reviewed = false;
   await page.route('**/api/v1/quarantine?*', route => fulfillApi(route, { items: reviewed ? [] : [{
