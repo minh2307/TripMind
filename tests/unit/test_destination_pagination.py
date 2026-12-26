@@ -16,9 +16,10 @@ class SearchDatabase:
             id TEXT, canonical_name TEXT, category TEXT, location TEXT, province_code TEXT,
             administrative_unit_id TEXT, opening_hours_json TEXT, estimated_ticket_price_vnd INTEGER,
             verification_status TEXT, data_quality_score INTEGER, primary_source TEXT,
-            is_stale BOOLEAN, updated_at TEXT, serving_active BOOLEAN, description TEXT)""")
+            is_stale BOOLEAN, updated_at TEXT, serving_active BOOLEAN, description TEXT,
+            redistribution_policy TEXT DEFAULT 'PUBLIC_OK')""")
         self.connection.executemany("""INSERT INTO destinations VALUES (?, 'Same cafe', 'FOOD', '', '48',
-            NULL, NULL, NULL, 'UNVERIFIED', 55, 'OSM', FALSE, '2026-12-14', TRUE, 'Quán cà phê tại Đà Nẵng.')""", [(value,) for value in identifiers])
+            NULL, NULL, NULL, 'UNVERIFIED', 55, 'OSM', FALSE, '2026-12-14', TRUE, 'Quán cà phê tại Đà Nẵng.', 'PUBLIC_OK')""", [(value,) for value in identifiers])
 
     def execute(self, sql, params):
         # Translate only PostgreSQL parameter/cast syntax; SQLite executes the real ordering.

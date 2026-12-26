@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { Navbar } from "@/components/Navbar";
@@ -16,6 +16,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const lora = Lora({
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "TripMind — Nền tảng dữ liệu du lịch Việt Nam & Lịch trình Thổ địa",
   description:
@@ -28,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
+    <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable} ${lora.variable}`}>
       <head>
         <link
           rel="stylesheet"

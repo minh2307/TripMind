@@ -186,10 +186,12 @@ BRL-GUIDE-001, UC-008/010..012, TC-APP-001/002.
   chính sách nghiệp vụ chính thức; production retention cần quyết định trước bật.
 - **D02:** Chọn provider/model embedding và dimension 768/1536 theo SRS trước
   migration/index/re-embed; dữ liệu/code hiện là hash-384. Không trộn vector version.
+  **Đã chốt 2026-12-16 (T028):** Chuẩn hóa schema `knowledge_rag_chunks` sang `VECTOR(768)` (index HNSW `vector_cosine_ops`) làm dimension mặc định (hỗ trợ cấu hình `768` hoặc `1536` theo SRS; từ chối `384`). Embedding version định danh theo `{provider}:{model}:{dimension}` (mặc định offline/test `mock:semantic-768-v2:768`, production hỗ trợ `openai` `text-embedding-3-small` / `gemini` `text-embedding-004` ở 768 dims). Migration `0007_rag_embedding_contract` xóa toàn bộ vector cũ khác 768 dims (`vector_dims(embedding) <> 768`) trước khi `ALTER` sang `VECTOR(768)` và thêm `content_hash` + `is_active` để re-embed/tombstone an toàn, không trộn `hash-384` và không ảnh hưởng bảng `destinations` (Gold serving).
 - **D03:** SRS đòi user trips ở itinerary_clones_and_live nhưng code dùng demo_trips/
   trip_stops. Lập mapping/bridge tương thích hoặc xin chốt amendment trước migration
   lớn; không rewrite working storage chỉ để giống tên bảng. Share snapshot version
   phải được định nghĩa rõ trước thay đổi link cũ.
+  **Đã chốt 2026-12-16 (T026):** Giữ `demo_trips`/`trip_stops`/`demo_itinerary_drafts`/`demo_share_links` làm compatible user-trip storage bridge (không rewrite phá dữ liệu hiện hữu vào `itinerary_clones_and_live`); share link áp dụng chính sách `LATEST_SYNCED_DRAFT` với `snapshot_version` tăng đơn điệu mỗi lần đồng bộ (`PATCH /trips/{tripId}`, `PUT /trips/{tripId}/stops`, `POST /trips/{tripId}/plan-b`, `POST /trips/{tripId}/share`), đồng thời chuẩn hóa các draft legacy thiếu metadata khi đọc read-only mà không làm hỏng link cũ và không lộ dữ liệu Finance.
 - **D04:** Chốt nguồn/geometry chính thức và ToS/licensing cho Wikidata/portal,
   tải dataset chỉ khi nguồn đã duyệt; không chạy crawl toàn quốc trong audit này.
   **Đã chốt 2026-12-12:** HDX COD-AB v01 (2026-02-18), 34/3.317,
@@ -204,9 +206,11 @@ BRL-GUIDE-001, UC-008/010..012, TC-APP-001/002.
   chỉ QA thủ công, tuyệt đối không tự scrape.
 - **D05:** 'Tức thì' Live chưa có số SLA; giữ bounded refresh/push có test hai client,
   ghi bound dùng trong test và chốt trước nghiệm thu. Không tự hứa push khi chỉ GET.
+  **Đã chốt 2026-12-26 (T036):** Dùng kết hợp `ETag`/`since_version` polling (`304 Not Modified` khi không đổi) trên `GET /api/v1/guide/live-shared/{shareToken}` và bounded SSE stream `GET /api/v1/guide/live-shared/{shareToken}/events` (`poll_interval_seconds` 0.1–10.0s, mặc định 1.0s, `max_events` tối đa 50) để client khách nhận cập nhật Plan B/pin/checklist/reminder mà không cần reload tay; link bị thu hồi/hết hạn trả `410 Gone` trên cả hai kênh.
 - **D06:** Net commission/Last-Click cần input conversion/settlement đã xác thực từ
   đối tác; trước tích hợp dùng fixture đối soát có audit, tuyệt đối không coi click
   là tiền đã nhận. Giới hạn nhận diện self-click ẩn danh phải được ghi rõ.
+  **Đã chốt 2026-12-26 (T031/T032):** Dùng endpoint admin-only `POST /api/v1/affiliate/conversions/reconcile` (mặc định `reconciliation_source="partner_fixture"`, idempotent theo `external_conversion_id`) để ghi nhận conversion xác thực, Last-Click 7 ngày, 35%/45% net commission thực nhận, T+45 và ngày 15 tháng kế tiếp; `POST /api/v1/guide/payouts/schedule` tạo ledger `guide_payout_batches` khi `mature_unpaid_vnd >= 200.000` VND (không chi tiền thật). Giới hạn nhận diện self-click ẩn danh: chỉ chặn xác định khi trùng `actor_user_id` hoặc `session_hash` đã ghi nhận của Guide trong Redis (`affiliate:guide_session:{guide_id}`, TTL 7 ngày); người ẩn danh đổi thiết bị/IP/UA không có danh tính không thể đảm bảo nhận diện tuyệt đối 100%.
 - Các legacy role/B2B route đã có là compatibility cần kiểm chứng; không thêm
   B2B thương mại hoặc xóa endpoint cũ một cách mặc định.
 

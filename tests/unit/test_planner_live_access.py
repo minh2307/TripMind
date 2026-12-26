@@ -73,8 +73,9 @@ def app_db(monkeypatch):
     db = DB()
     class Tools:
         def __init__(self, **kwargs): pass
-        def resolve_admin_unit(self, text): return None
-        def search_gold_destinations(self, **kwargs): return [{"destination_id": str(uuid4())}]
+        def resolve_admin_unit(self, text): return {"id": str(uuid4()), "unit_code": "01", "name": "Hà Nội"}
+        def search_gold_destinations(self, **kwargs):
+            return [{"destination_id": str(uuid4()), "primary_source": "OSM", "updated_at": "2026-12-15T00:00:00Z"}]
         def validate_itinerary(self, ids): return True
     monkeypatch.setattr(planner, "GroundedTravelTools", Tools)
     app = FastAPI()

@@ -34,7 +34,9 @@ SELECT
     creator_guide_id,
     COUNT(*)::INTEGER AS click_count,
     COUNT(DISTINCT COALESCE(session_hash, 'anon'))::INTEGER AS unique_session_count,
+    -- Click-level values are estimates only; confirmed payouts require partner conversion settlement (T032).
     SUM(net_commission_vnd)::BIGINT AS estimated_commission_vnd,
+    SUM(net_commission_vnd)::BIGINT AS estimated_click_commission_vnd,
     SUM((net_commission_vnd * guide_share_pct) // 100)::BIGINT AS guide_share_vnd,
     (SUM(net_commission_vnd) - SUM((net_commission_vnd * guide_share_pct) // 100))::BIGINT AS platform_share_vnd
 FROM enriched_clicks

@@ -20,6 +20,19 @@ class VolumeAnomalyError(RuntimeError):
     """Provincial POI loss exceeded the configured publication threshold."""
 
 
+_POLICY_RANK = {"PUBLIC_OK": 0, "ATTRIBUTION_REQUIRED": 1, "INTERNAL_ONLY": 2}
+
+
+def _strictest_policy(policies: list[str | None]) -> str:
+    best = "PUBLIC_OK"
+    best_rank = 0
+    for policy in policies:
+        if policy in _POLICY_RANK and _POLICY_RANK[policy] > best_rank:
+            best = policy
+            best_rank = _POLICY_RANK[policy]
+    return best
+
+
 def check_volume_anomaly(db_conn: Any, incoming_destinations: list[dict[str, Any]],
                          drop_threshold: float) -> list[dict[str, Any]]:
     with db_conn.cursor() as cur:
@@ -140,9 +153,17 @@ def sync_gold_to_postgis(db_conn: Any, settings: PipelineSettings, *, release_id
         with db_conn.cursor() as cur:
             # Serialize publishers so volume comparisons and the active pointer use the same DB state.
             cur.execute("SELECT pg_advisory_xact_lock(731991)")
-            cur.execute("SELECT source_name,id::text FROM data_sources")
-            source_ids = dict(cur.fetchall())
+            cur.execute("SELECT source_name, id::text, COALESCE(redistribution_policy, 'PUBLIC_OK') FROM data_sources")
+            source_rows = cur.fetchall()
+            source_ids: dict[str, str] = {}
+            source_policies: dict[str, str] = {}
+            for row in source_rows:
+                source_ids[row[0]] = row[1]
+                source_policies[row[0]] = row[2] if len(row) > 2 else "PUBLIC_OK"
             mappings = validate_lineage(catalog, release, destinations, mappings, source_ids)
+            dest_sources: dict[str, list[str]] = {}
+            for mapping in mappings:
+                dest_sources.setdefault(mapping["destination_id"], []).append(mapping["source_name"])
             anomalies = check_volume_anomaly(db_conn, destinations, settings.volume_anomaly_drop_threshold)
             if anomalies:
                 raise VolumeAnomalyError(json.dumps(anomalies))
@@ -156,6 +177,13 @@ def sync_gold_to_postgis(db_conn: Any, settings: PipelineSettings, *, release_id
                 if isinstance(updated_at, datetime) and updated_at.tzinfo is not None:
                     updated_at = updated_at.astimezone(timezone.utc).replace(tzinfo=None)
                 is_stale = updated_at < stale_cutoff or dest["verification_status"] == "STALE"
+                policy = _strictest_policy(
+                    [
+                        dest.get("redistribution_policy"),
+                        source_policies.get(dest["primary_source"]),
+                        *(source_policies.get(src) for src in dest_sources.get(dest_id, [])),
+                    ]
+                )
 
                 cur.execute(
                     """
@@ -164,14 +192,16 @@ def sync_gold_to_postgis(db_conn: Any, settings: PipelineSettings, *, release_id
                         administrative_unit_id, province_code, opening_hours_json,
                         estimated_ticket_price_vnd, verification_status, data_quality_score,
                         primary_source, primary_source_record_id, is_stale,
-                        pipeline_run_id, collected_at, updated_at, description, serving_active, release_id
+                        pipeline_run_id, collected_at, updated_at, description, serving_active, release_id,
+                        redistribution_policy
                     )
                     VALUES (
                         %s::uuid, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography,
                         %s::uuid, %s, %s::jsonb,
                         %s, %s, %s,
                         %s, %s, %s,
-                        %s::uuid, NOW(), %s, %s, TRUE, %s
+                        %s::uuid, NOW(), %s, %s, TRUE, %s,
+                        %s
                     )
                     ON CONFLICT (id) DO UPDATE SET
                         canonical_name = EXCLUDED.canonical_name,
@@ -190,7 +220,8 @@ def sync_gold_to_postgis(db_conn: Any, settings: PipelineSettings, *, release_id
                         pipeline_run_id = EXCLUDED.pipeline_run_id,
                         updated_at = EXCLUDED.updated_at,
                         description = EXCLUDED.description,
-                        serving_active = TRUE, release_id = EXCLUDED.release_id
+                        serving_active = TRUE, release_id = EXCLUDED.release_id,
+                        redistribution_policy = EXCLUDED.redistribution_policy
                     """,
                     (
                         dest_id,
@@ -209,7 +240,7 @@ def sync_gold_to_postgis(db_conn: Any, settings: PipelineSettings, *, release_id
                         dest["primary_source_record_id"],
                         is_stale,
                         run_id,
-                        updated_at, dest.get("description"), release_id,
+                        updated_at, dest.get("description"), release_id, policy,
                     ),
                 )
 

@@ -28,10 +28,16 @@ class PipelineSettings:
     kafka_bootstrap_servers: str
     freshness_sla_days: int
     volume_anomaly_drop_threshold: float
+    embedding_provider: str = "mock"
+    embedding_model: str = "semantic-768-v2"
+    embedding_dimension: int = 768
 
 
 def get_pipeline_settings() -> PipelineSettings:
     root = _find_repo_root()
+    dim = int(os.getenv("EMBEDDING_DIMENSION", "768"))
+    if dim not in {768, 1536}:
+        raise ValueError("EMBEDDING_DIMENSION must be 768 or 1536 per D02.")
     return PipelineSettings(
         repo_root=root,
         database_url=os.getenv("DATABASE_URL", "postgresql://tripmind:tripmind_dev_pw@localhost:5432/tripmind_gold"),
@@ -44,4 +50,7 @@ def get_pipeline_settings() -> PipelineSettings:
         kafka_bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
         freshness_sla_days=int(os.getenv("DATA_FRESHNESS_SLA_DAYS", "30")),
         volume_anomaly_drop_threshold=float(os.getenv("VOLUME_ANOMALY_DROP_THRESHOLD", "0.20")),
+        embedding_provider=os.getenv("EMBEDDING_PROVIDER", "mock"),
+        embedding_model=os.getenv("EMBEDDING_MODEL", "semantic-768-v2"),
+        embedding_dimension=dim,
     )

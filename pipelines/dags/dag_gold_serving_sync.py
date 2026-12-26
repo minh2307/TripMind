@@ -10,12 +10,15 @@ from pipelines.tripmind_de.gold_serving_sync import (
     refresh_destination_freshness, retry_cache_invalidations, sync_gold_to_postgis,
 )
 from pipelines.tripmind_de.pipeline_control import execute_pipeline_attempt
+from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
 
 def _run_sync(**context) -> dict[str, object]:
     settings = get_pipeline_settings()
     def sync(conn, meta):
+        if meta.get("mode") == "rag_sync":
+            return sync_rag_embeddings(conn, settings=settings)
         if meta.get("mode") == "freshness" or not meta.get("release_id"):
             freshness = refresh_destination_freshness(conn, settings)
             return {**freshness, "cache_retries": retry_cache_invalidations(conn, settings)}

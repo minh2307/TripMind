@@ -166,7 +166,6 @@ def _replace_stops_tx(db: Any, trip_id: str, normalized_stops: list[dict[str, An
 
 
 def _upsert_latest_draft_snapshot(db: Any, trip_id: str, snapshot: dict[str, Any], create_if_missing: bool) -> str | None:
-    payload = json.dumps(snapshot, default=str)
     # Share creation and Planner must use the same trip lock before inspecting drafts.
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -174,14 +173,25 @@ def _upsert_latest_draft_snapshot(db: Any, trip_id: str, snapshot: dict[str, Any
             if cur.fetchone() is None:
                 raise ProblemException(404, "Not Found", "TRIP_NOT_FOUND", "Trip was not found.")
             cur.execute(
-                "SELECT id::text AS id FROM demo_itinerary_drafts WHERE trip_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
+                "SELECT id::text AS id, itinerary_json FROM demo_itinerary_drafts WHERE trip_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
                 (trip_id,),
             )
             latest = cur.fetchone()
             if latest:
+                prev_json = latest.get("itinerary_json")
+                if isinstance(prev_json, str):
+                    try:
+                        prev_json = json.loads(prev_json)
+                    except json.JSONDecodeError:
+                        prev_json = {}
+                prev_version = int(prev_json.get("snapshot_version", 0)) if isinstance(prev_json, dict) else 0
+                synced_snapshot = {**snapshot, "snapshot_version": max(1, prev_version + 1)}
+                payload = json.dumps(synced_snapshot, default=str)
                 cur.execute("UPDATE demo_itinerary_drafts SET itinerary_json = %s::jsonb WHERE id = %s::uuid", (payload, latest["id"]))
                 draft_id = latest["id"]
             elif create_if_missing:
+                synced_snapshot = {**snapshot, "snapshot_version": max(1, int(snapshot.get("snapshot_version", 1)))}
+                payload = json.dumps(synced_snapshot, default=str)
                 cur.execute(
                     "INSERT INTO demo_itinerary_drafts (trip_id, status, itinerary_json) VALUES (%s::uuid, 'PROPOSED', %s::jsonb) RETURNING id::text AS id",
                     (trip_id, payload),
@@ -252,7 +262,7 @@ def create_trip(
         **trip,
         "stops": stops,
         **route_summary,
-        "grounded_100_pct": True,
+        "grounded_100_pct": not bool(route_summary.get("routing_degraded", False)),
     }
 
 
@@ -315,7 +325,7 @@ def get_trip_detail(
         "stops": stops,
         **route_summary,
         "share_links": share_links,
-        "grounded_100_pct": True,
+        "grounded_100_pct": not bool(route_summary.get("routing_degraded", False)),
     }
 
 
@@ -325,8 +335,9 @@ def update_trip(
     body: UpdateTripRequest,
     request: Request,
     user: AuthContext = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    """Update trip title, dates, or transport mode."""
+    """Update trip title, dates, or transport mode, recompute route, and sync latest draft snapshot."""
     db = request.app.state.db
     trip = _get_owned_trip(db, str(tripId), user)
 
@@ -352,8 +363,20 @@ def update_trip(
                   start_date, end_date, transport_mode, created_at
         """,
         (new_title, new_start, new_end, new_mode, str(tripId)),
-    )
-    return updated or trip
+    ) or {**trip, "title": new_title, "start_date": new_start, "end_date": new_end, "transport_mode": new_mode}
+
+    stops = _hydrate_trip_stops(db, str(tripId))
+    tools = _build_tools(request, settings)
+    route_summary = compute_trip_route(stops, tools.route_segment, updated["transport_mode"])
+    snapshot = build_itinerary_snapshot(updated, stops, route_summary)
+    _upsert_latest_draft_snapshot(db, str(tripId), snapshot, create_if_missing=False)
+
+    return {
+        **updated,
+        "stops": stops,
+        **route_summary,
+        "grounded_100_pct": not bool(route_summary.get("routing_degraded", False)),
+    }
 
 
 @router.delete("/trips/{tripId}", status_code=status.HTTP_204_NO_CONTENT)
@@ -405,7 +428,7 @@ def replace_trip_stops(
         "transport_mode": trip["transport_mode"],
         "stops": stops,
         **route_summary,
-        "grounded_100_pct": True,
+        "grounded_100_pct": not bool(route_summary.get("routing_degraded", False)),
     }
 
 
@@ -481,7 +504,7 @@ def trip_plan_b(
         "alternatives": alternatives,
         "stops": updated_stops,
         **route_summary,
-        "grounded_100_pct": True,
+        "grounded_100_pct": not bool(route_summary.get("routing_degraded", False)),
     }
 
 

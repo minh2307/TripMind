@@ -71,6 +71,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        serif: ["var(--font-serif)", "Lora", "Georgia", "serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "monospace"],
         "headline-lg": ["var(--font-sans)", "Plus Jakarta Sans", "sans-serif"],
         "headline-lg-mobile": ["var(--font-sans)", "Plus Jakarta Sans", "sans-serif"],

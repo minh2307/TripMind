@@ -56,12 +56,25 @@ class Settings(BaseSettings):
     valhalla_url: str = "http://localhost:8002"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     llm_provider: str = "mock"
+    llm_model: str = "gpt-4o-mini"
+    llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str = Field(default="", repr=False)
+    llm_timeout_seconds: float = Field(default=60.0, gt=0.0, le=120.0)
     llm_daily_spend_cap_usd: float = 5.0
     llm_max_tool_loops: int = 8
 
+    embedding_provider: str = "mock"
+    embedding_model: str = "semantic-768-v2"
+    embedding_dimension: int = 768
+
     data_freshness_sla_days: int = 30
     volume_anomaly_drop_threshold: float = 0.20
+
+    @model_validator(mode="after")
+    def _validate_embedding_dimension(self) -> Settings:
+        if self.embedding_dimension not in {768, 1536}:
+            raise ValueError("embedding_dimension must be 768 or 1536 per D02.")
+        return self
 
     @classmethod
     def settings_customise_sources(

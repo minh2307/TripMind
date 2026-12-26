@@ -42,6 +42,33 @@ Avoid broad reformatting and new dependencies unrelated to the task.
 Keep runtime pins in `services/api/requirements.txt`; development requirements
 include that file. Keep the Docker test image on `requirements-dev.txt`.
 
-Apply SDD for non-trivial work: record scope, acceptance criteria and verification
-in `.specify/specs/<task>/` before implementation. Do not generate a second spec
-system or infer approval to publish or edit external documents.
+## Development workflow: Spec-Kit first
+
+Use Spec-Kit as the primary workflow for non-trivial work. Record scope,
+acceptance criteria and verification in `.specify/specs/<task>/`; reuse the
+feature's `spec.md`, `plan.md` and `tasks.md`. Use `speckit-implement` to execute
+the tasks and track progress in that same `tasks.md`.
+
+Superpowers only supports diagnosis (`systematic-debugging`), business-logic
+TDD (`test-driven-development`) and completion evidence
+(`verification-before-completion`). Apply these within the Spec-Kit workflow;
+perform shared TDD and verification steps once.
+
+For bug reports, failing tests, regressions or unexpected behavior, prioritize
+Superpowers: use `systematic-debugging` before proposing or applying a fix,
+reproduce the failure and establish its cause, write a failing regression test
+before changing business logic, then apply the smallest fix and verify the
+original entrypoint with `verification-before-completion`. Record non-trivial
+fixes in the existing Spec-Kit artifacts without starting a second workflow.
+
+Do not automatically invoke other Superpowers skills, including
+`using-superpowers`, `brainstorming`, `writing-plans`, `executing-plans`,
+worktree/branch workflows or agent orchestration, unless the user explicitly
+requests them. These project rules override conflicting skill defaults and
+cross-skill invocation requirements.
+
+Do not create parallel `docs/superpowers/` or `docs/specs/` artifacts, a second
+task tracker, or repeat planning and approvals for unchanged, approved work.
+Preserve applicable Spec-Kit review gates; ask again for missing decisions,
+material scope changes or actions requiring explicit approval. Do not infer
+approval to publish or edit external documents.

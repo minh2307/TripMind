@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from typing import Any
 
@@ -13,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
 from app.core.pii import redact_pii_text
 from app.core.security import AuthContext, get_current_user, hash_api_key
+from app.modules.demo_ai.provider import ProviderUnavailableError, call_planner_provider
 from app.modules.demo_ai.tools import GroundedTravelTools
 from app.modules.trips.router import _get_owned_trip
 
@@ -23,6 +25,42 @@ class AgentPlanRequest(BaseModel):
     trip_id: uuid.UUID | None = None
     prompt: str = Field(min_length=2, max_length=1000)
     transport_mode: str = Field(default="CAR", pattern="^(CAR|MOTORCYCLE|WALKING)$")
+    num_days: int = Field(default=1, ge=1, le=14)
+    stay_lat: float | None = Field(default=None, ge=8.0, le=23.5)
+    stay_lng: float | None = Field(default=None, ge=102.0, le=110.0)
+    free_time_minutes: int | None = Field(default=None, ge=30, le=480)
+
+
+def _record_usage_metric(
+    db: Any,
+    user_id: str,
+    provider: str,
+    model_name: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    latency_ms: int,
+    estimated_cost_usd: float,
+    status_value: str,
+) -> None:
+    db.execute(
+        """
+        INSERT INTO llm_usage_metrics (
+            user_id, provider, model_name, prompt_tokens, completion_tokens,
+            latency_ms, estimated_cost_usd, status
+        )
+        VALUES (%s::uuid, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            user_id,
+            provider,
+            model_name,
+            prompt_tokens,
+            completion_tokens,
+            latency_ms,
+            estimated_cost_usd,
+            status_value,
+        ),
+    )
 
 
 @router.post("/demo/agent/plan")
@@ -32,9 +70,19 @@ def run_thin_ai_plan(
     user: AuthContext = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    """Plan a grounded demo itinerary using Gold POIs + Valhalla (no hallucination)."""
+    """Plan a grounded demo itinerary using 7 Gold tools + LLM provider + Valhalla."""
+    if (body.stay_lat is None) != (body.stay_lng is None):
+        raise ProblemException(
+            status=400,
+            title="Bad Request",
+            error_code="INVALID_SPATIAL_QUERY",
+            detail="Both stay_lat and stay_lng must be provided together.",
+        )
+
     db = request.app.state.db
+    redis_store = getattr(request.app.state, "redis", None)
     prompt_redacted = redact_pii_text(body.prompt) or ""
+    deadline = time.monotonic() + settings.llm_timeout_seconds
 
     if body.trip_id:
         _get_owned_trip(db, str(body.trip_id), user)
@@ -70,16 +118,40 @@ def run_thin_ai_plan(
     tools = GroundedTravelTools(
         db=db,
         valhalla_url=settings.valhalla_url,
-        redis_store=getattr(request.app.state, "redis", None),
+        redis_store=redis_store,
     )
     tool_loops = 0
 
     matched_unit = tools.resolve_admin_unit(prompt_redacted)
     tool_loops += 1
 
+    if not matched_unit:
+        raise ProblemException(
+            status=422,
+            title="Location Clarification Required",
+            error_code="UNKNOWN_DESTINATION_REGION",
+            detail="Could not identify a verified Vietnam destination/province from your prompt. Please specify a city or province.",
+        )
+
+    cache_key: str | None = None
+    if redis_store is not None and body.trip_id is None:
+        try:
+            pub_row = db.fetch_one("SELECT release_id FROM gold_publication WHERE singleton")
+            release_ver = pub_row["release_id"] if pub_row and pub_row.get("release_id") else "unpinned"
+        except Exception:
+            release_ver = "unpinned"
+        stay_key = f"{body.stay_lat:.4f},{body.stay_lng:.4f}:{body.free_time_minutes or 0}" if body.stay_lat is not None else "none"
+        cache_key = f"planner:v1:{release_ver}:{matched_unit['unit_code']}:{body.num_days}:{body.transport_mode}:{stay_key}"
+        try:
+            cached = redis_store.get_json(cache_key)
+            if isinstance(cached, dict):
+                return {**cached, "cache_hit": True}
+        except Exception:
+            pass
+
     pois = tools.search_gold_destinations(
-        admin_unit_code=matched_unit["unit_code"] if matched_unit else None,
-        limit=4,
+        admin_unit_code=matched_unit["unit_code"],
+        limit=max(4, min(8, body.num_days * 3)),
     )
     tool_loops += 1
 
@@ -91,25 +163,104 @@ def run_thin_ai_plan(
             detail="No verified Gold POIs matched the requested destination.",
         )
 
+    remaining_seconds = deadline - time.monotonic()
+    if remaining_seconds <= 0:
+        _record_usage_metric(db, user.user_id, settings.llm_provider, settings.llm_model, 0, 0, 0, 0.0, "TIMEOUT")
+        raise ProblemException(
+            status=503,
+            title="AI Planner Unavailable",
+            error_code="AI_UNAVAILABLE",
+            detail="AI planner timed out; please use the manual trip builder with verified Gold destinations.",
+        )
+
+    try:
+        provider_res = call_planner_provider(
+            settings=settings,
+            prompt_redacted=prompt_redacted,
+            pois=pois,
+            num_days=body.num_days,
+            transport_mode=body.transport_mode,
+            timeout_seconds=remaining_seconds,
+        )
+    except ProviderUnavailableError as exc:
+        _record_usage_metric(
+            db,
+            user.user_id,
+            settings.llm_provider,
+            settings.llm_model,
+            0,
+            0,
+            0,
+            0.0,
+            "TIMEOUT" if exc.timed_out else "ERROR",
+        )
+        raise ProblemException(
+            status=503,
+            title="AI Planner Unavailable",
+            error_code="AI_UNAVAILABLE",
+            detail="AI planner is currently unavailable; please use the manual trip builder with verified Gold destinations.",
+        ) from exc
+
+    pois_by_id = {str(p["destination_id"]): p for p in pois}
+    ordered_pois = [pois_by_id[pid] for pid in provider_res.ordered_destination_ids if pid in pois_by_id]
+    if not ordered_pois:
+        ordered_pois = list(pois)
+
+    feasibility_fn = getattr(tools, "check_opening_hours_feasibility", None)
+    if feasibility_fn is not None:
+        feasibility = feasibility_fn(ordered_pois, num_days=body.num_days)
+        scheduled_stops = feasibility["scheduled_stops"]
+    else:
+        feasibility = {"feasible": True, "num_days": body.num_days, "scheduled_stops": ordered_pois, "warnings": []}
+        scheduled_stops = ordered_pois
+
     segments: list[dict[str, Any]] = []
-    for idx in range(len(pois) - 1):
-        if tool_loops >= settings.llm_max_tool_loops:
+    for idx in range(len(scheduled_stops) - 1):
+        if tool_loops >= settings.llm_max_tool_loops - 1 or time.monotonic() >= deadline:
             break
         seg = tools.route_segment(
-            origin=(float(pois[idx]["latitude"]), float(pois[idx]["longitude"])),
-            dest=(float(pois[idx + 1]["latitude"]), float(pois[idx + 1]["longitude"])),
+            origin=(float(scheduled_stops[idx]["latitude"]), float(scheduled_stops[idx]["longitude"])),
+            dest=(float(scheduled_stops[idx + 1]["latitude"]), float(scheduled_stops[idx + 1]["longitude"])),
             transport_mode=body.transport_mode,
         )
         segments.append(
             {
-                "from_destination_id": pois[idx]["destination_id"],
-                "to_destination_id": pois[idx + 1]["destination_id"],
+                "from_destination_id": scheduled_stops[idx]["destination_id"],
+                "to_destination_id": scheduled_stops[idx + 1]["destination_id"],
                 **seg,
             }
         )
         tool_loops += 1
 
-    dest_ids = [p["destination_id"] for p in pois]
+    plan_b_alternatives: list[dict[str, Any]] = []
+    plan_b_fn = getattr(tools, "find_plan_b_alternatives", None)
+    if plan_b_fn is not None and scheduled_stops and tool_loops < settings.llm_max_tool_loops - 1 and time.monotonic() < deadline:
+        plan_b_alternatives = plan_b_fn(
+            destination_id=str(scheduled_stops[0]["destination_id"]),
+            exclude_ids=[str(s["destination_id"]) for s in scheduled_stops],
+            limit=3,
+        )
+        tool_loops += 1
+
+    free_time_suggestions: list[dict[str, Any]] = []
+    free_time_fn = getattr(tools, "suggest_free_time_near_stay", None)
+    if (
+        free_time_fn is not None
+        and body.stay_lat is not None
+        and body.stay_lng is not None
+        and tool_loops < settings.llm_max_tool_loops - 1
+        and time.monotonic() < deadline
+    ):
+        free_time_suggestions = free_time_fn(
+            stay_lat=body.stay_lat,
+            stay_lng=body.stay_lng,
+            exclude_ids=[str(s["destination_id"]) for s in scheduled_stops],
+            free_minutes=body.free_time_minutes or 120,
+            limit=3,
+        )
+        tool_loops += 1
+
+    dest_ids = [p["destination_id"] for p in scheduled_stops]
     if not tools.validate_itinerary(dest_ids):
         raise ProblemException(
             status=500,
@@ -119,14 +270,42 @@ def run_thin_ai_plan(
         )
     tool_loops += 1
 
+    routing_degraded = any(
+        seg.get("routing_status", "OK") != "OK"
+        or bool(seg.get("is_estimated", False))
+        or seg.get("routing_engine") != "valhalla"
+        for seg in segments
+    )
+    usage_summary = {
+        "provider": provider_res.provider,
+        "model_name": provider_res.model_name,
+        "prompt_tokens": provider_res.prompt_tokens,
+        "completion_tokens": provider_res.completion_tokens,
+        "latency_ms": provider_res.latency_ms,
+        "estimated_cost_usd": provider_res.estimated_cost_usd,
+    }
     itinerary = {
         "status": "PROPOSED",
         "transport_mode": body.transport_mode,
+        "num_days": body.num_days,
+        "summary": provider_res.summary,
         "resolved_admin_unit": matched_unit,
-        "stops": pois,
+        "stops": scheduled_stops,
         "route_segments": segments,
+        "feasibility": {
+            "feasible": feasibility["feasible"],
+            "num_days": feasibility["num_days"],
+            "warnings": feasibility["warnings"],
+        },
+        "plan_b_alternatives": plan_b_alternatives,
+        "free_time_suggestions": free_time_suggestions,
         "tool_loops_used": tool_loops,
-        "grounded_100_pct": True,
+        "routing_status": "ROUTING_UNAVAILABLE" if routing_degraded else "OK",
+        "routing_degraded": routing_degraded,
+        "routing_error_code": "ROUTING_UNAVAILABLE" if routing_degraded else None,
+        "grounded_100_pct": not routing_degraded,
+        "usage": usage_summary,
+        "cache_hit": False,
     }
 
     if body.trip_id:
@@ -153,13 +332,23 @@ def run_thin_ai_plan(
         """,
         (str(body.trip_id) if body.trip_id else None, user.user_id, prompt_redacted, json.dumps(itinerary, default=str), tool_loops),
     )
-    db.execute(
-        """
-        INSERT INTO llm_usage_metrics (user_id, provider, model_name, prompt_tokens, completion_tokens, latency_ms, estimated_cost_usd, status)
-        VALUES (%s::uuid, %s, %s, %s, %s, %s, %s, 'SUCCESS')
-        """,
-        (user.user_id, settings.llm_provider, "grounded-planner-v1", len(prompt_redacted) // 4, 120, 45, 0.0),
+    _record_usage_metric(
+        db,
+        user.user_id,
+        provider_res.provider,
+        provider_res.model_name,
+        provider_res.prompt_tokens,
+        provider_res.completion_tokens,
+        provider_res.latency_ms,
+        provider_res.estimated_cost_usd,
+        "SUCCESS",
     )
+
+    if cache_key is not None and redis_store is not None:
+        try:
+            redis_store.set_json(cache_key, itinerary, ttl_seconds=600)
+        except Exception:
+            pass
 
     return itinerary
 
@@ -201,12 +390,37 @@ def get_shared_trip(shareToken: str, request: Request) -> dict[str, Any]:
             error_code="SHARE_LINK_EXPIRED_OR_REVOKED",
             detail="This shared trip link has expired or been revoked.",
         )
+    raw_itinerary = row["itinerary_json"]
+    if isinstance(raw_itinerary, str):
+        try:
+            raw_itinerary = json.loads(raw_itinerary)
+        except json.JSONDecodeError:
+            raw_itinerary = {}
+
+    snapshot_version = 1
+    if isinstance(raw_itinerary, dict):
+        snapshot_version = max(1, int(raw_itinerary.get("snapshot_version") or 1))
+        sanitized_itinerary = {
+            k: v
+            for k, v in raw_itinerary.items()
+            if k not in {"budgets", "expenses", "settlements", "owner_user_id"}
+        }
+        sanitized_itinerary["title"] = row["title"]
+        sanitized_itinerary["start_date"] = str(row["start_date"]) if row["start_date"] is not None else None
+        sanitized_itinerary["end_date"] = str(row["end_date"]) if row["end_date"] is not None else None
+        sanitized_itinerary["transport_mode"] = row["transport_mode"]
+        sanitized_itinerary["snapshot_version"] = snapshot_version
+    else:
+        sanitized_itinerary = raw_itinerary
+
     return {
         "title": row["title"],
         "start_date": row["start_date"],
         "end_date": row["end_date"],
         "transport_mode": row["transport_mode"],
         "draft_status": row["draft_status"],
-        "itinerary": row["itinerary_json"],
+        "snapshot_version": snapshot_version,
+        "share_version_policy": "LATEST_SYNCED_DRAFT",
+        "itinerary": sanitized_itinerary,
         "read_only": True,
     }
