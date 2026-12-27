@@ -58,6 +58,29 @@ def test_curation_normalizes_unambiguous_clock_spelling_and_keeps_raw_evidence()
     assert pois[1]["attribute_tags"]["opening_hours"] == "5h - 17h"
 
 
+def test_linked_ticket_office_prices_the_attraction_and_keeps_separate_provenance():
+    from scripts.golden_seed import apply_osm_updates, select_pois
+
+    entrance = osm_record(1, "Động Âm Phủ", {"natural": "cave_entrance", "fee": "yes"})
+    office = osm_record(2, "Động Âm Phủ", {"shop": "ticket", "fee": "yes", "charge": "20 000 VND"}, version=5)
+    office["ticket_for"] = "node/1"
+
+    [poi] = select_pois([entrance, office], limit=2)
+    assert poi["source_record_id"] == "node/1"
+    assert poi["ticket_price_vnd"] == 20_000
+    assert poi["attribute_tags"] == {"fee": "yes"}
+    assert poi["ticket_price_source"]["source_url"] == "https://www.openstreetmap.org/node/2/history/5"
+
+    entrance["raw_payload"]["tags"]["fee:conditional"] = "no @ Su"
+    [poi] = select_pois([entrance, office], limit=2)
+    assert poi["ticket_price_vnd"] is None
+    assert "ticket_price_source" not in poi
+
+    del entrance["raw_payload"]["tags"]["fee:conditional"]
+    [poi] = select_pois(apply_osm_updates([entrance, office], {"node/2": {"action": "delete"}}), limit=2)
+    assert poi["ticket_price_vnd"] is None
+
+
 def test_osm_delta_removes_deleted_poi_and_replaces_superseded_tags():
     from scripts.golden_seed import apply_osm_updates, select_pois
 

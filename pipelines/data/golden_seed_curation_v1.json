@@ -424,6 +424,46 @@
           "charge": "50,000 VND"
         }
       }
+    },
+    {
+      "source_name": "OSM_OVERPASS_GEOFABRIK",
+      "source_record_id": "node/1758586686",
+      "source_updated_at": "2024-12-17T14:48:53Z",
+      "province_code": "48",
+      "raw_name": "Động Âm Phủ",
+      "latitude": 16.0031975,
+      "longitude": 108.2639113,
+      "raw_payload": {
+        "version": 4,
+        "tags": {
+          "fee": "yes",
+          "name": "Động Âm Phủ",
+          "name:en": "Am Phu Cave",
+          "name:vi": "Động Âm Phủ",
+          "natural": "cave_entrance"
+        }
+      }
+    },
+    {
+      "source_name": "OSM_OVERPASS_GEOFABRIK",
+      "source_record_id": "node/5279215522",
+      "source_updated_at": "2026-02-05T04:08:03Z",
+      "province_code": "48",
+      "raw_name": "Động Âm Phủ",
+      "latitude": 16.0031476,
+      "longitude": 108.2638942,
+      "ticket_for": "node/1758586686",
+      "raw_payload": {
+        "version": 5,
+        "tags": {
+          "charge": "20 000 VND",
+          "fee": "yes",
+          "name": "Động Âm Phủ",
+          "name:en": "Am Phu Cave",
+          "name:vi": "Động Âm Phủ",
+          "shop": "ticket"
+        }
+      }
     }
   ],
   "excluded_osm_records": {

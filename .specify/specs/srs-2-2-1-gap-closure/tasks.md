@@ -90,14 +90,14 @@ Các đường dẫn trong task tính từ root repo. Test file mới chỉ là 
 
   | Hotspot | POI | Có giờ | Có giá | Có cả hai |
   |---|---:|---:|---:|---:|
-  | Đà Nẵng–Hội An | 150 | 149 | 3 | 2 |
+  | Đà Nẵng–Hội An | 150 | 148 | 4 | 2 |
   | Hà Nội | 150 | 143 | 13 | 6 |
   | Đà Lạt | 120 | 113 | 0 | 0 |
   | TP.HCM mở rộng | 150 | 142 | 10 | 2 |
   | Phú Quốc | 100 | 49 | 0 | 0 |
-  | **Tổng** | **670** | **596** | **26** | **10** |
+  | **Tổng** | **670** | **595** | **27** | **10** |
 
-  Thiếu giờ ở 74/670 (11,0%) và thiếu giá ở 644/670 (96,1%). Đợt đối chiếu Wikidata lấy đủ 101 QID liên kết vào `2026-12-26T17:29:45Z` theo contract CC0, tối đa 50 QID/lượt. Cả đợt tìm được 0 mục có P3025/P2555 hoặc P8626/P8627. Snapshot bằng chứng nằm tại `.data/province-crawl/golden-seed-wikidata.json`. Rà bổ sung bản PBF cục bộ với thẻ `fee`/`charge` ở nhóm điểm tham quan chưa có trong capture. Chùa Trấn Quốc (`way/220302249` v20) có giờ và `fee=no`. Bến hoa Phúc Xá có thẻ `fee=donation` nên giá vé vẫn thiếu bằng chứng. Hai portal trong D04 có phạm vi QA thủ công.
+  Thiếu giờ ở 75/670 (11,2%) và thiếu giá ở 643/670 (96,0%). Đợt đối chiếu Wikidata lấy đủ 101 QID liên kết vào `2026-12-26T17:29:45Z` theo contract CC0, tối đa 50 QID/lượt. Cả đợt tìm được 0 mục có P3025/P2555 hoặc P8626/P8627. Snapshot bằng chứng nằm tại `.data/province-crawl/golden-seed-wikidata.json`. Rà bổ sung bản PBF cục bộ với thẻ `fee`/`charge` ở nhóm điểm tham quan chưa có trong capture. Chùa Trấn Quốc (`way/220302249` v20) có giờ và `fee=no`. Bến hoa Phúc Xá có thẻ `fee=donation` nên giá vé vẫn thiếu bằng chứng. Hai portal trong D04 có phạm vi QA thủ công.
 
   **Cập nhật Geofabrik đến `2026-12-26T21:21:21Z`.** Đối chiếu 13 tệp delta liên tiếp, từ sequence 5000 đến 5012, theo ID OSM trong các capture đã duyệt. Giữ bằng chứng cho 12 lần chỉnh thẻ giờ/giá và loại 26 bản ghi bị xóa khỏi bản trích xuất kế tiếp, gồm quán Mỹ Thoa đã nằm trong bộ ứng viên. Giá tăng từ 18 lên 25 POI, giờ giảm từ 603 xuống 597 do một bản ghi bị xóa và năm POI chỉ có giá được ưu tiên ở TP.HCM. Các bản ghi cập nhật ghi sequence, phiên bản thẻ và phiên bản tọa độ gốc. Bảy mức giá mới ở TP.HCM mở rộng khớp biểu phí phổ thông công bố. [Dữ liệu cập nhật Geofabrik](https://download.geofabrik.de/asia/vietnam/updates/) · [Công báo TP.HCM, Nghị quyết 29/2026/NQ-HĐND](https://tphcm.cdnchinhphu.vn/document/2026/10/8/292026nq-hdnd-17914300272591444856588.pdf#page=2)
 
@@ -128,6 +128,26 @@ Các đường dẫn trong task tính từ root repo. Test file mới chỉ là 
 
   Bản Word để gửi gồm [hồ sơ xin duyệt nguồn giá vé](t047-send-pack/01-Ho-so-xin-duyet-nguon-gia-ve.docx), [bốn thư xác nhận affiliate](t047-send-pack/02-Ho-so-xac-nhan-4-nhom-affiliate.docx) và [10 phiếu duyệt tuyến Guide](t047-send-pack/03-Phieu-duyet-10-tuyen-Guide.docx). Đã kiểm tra bố cục bằng LibreOffice, đủ bốn thư và đúng 27 ID Gold trên 10 phiếu. Hồ sơ đang chờ phản hồi của bên cung cấp dữ liệu, đối tác và Guide phụ trách.
 
+  **Đối chiếu phê duyệt.** Đã ghi nhận yêu cầu phê duyệt trong cuộc trò chuyện. Ba tệp Word trong workspace khớp từng byte với bộ mẫu tại commit `ca81f41`. Tìm theo tên dự án và hồ sơ T047 trong workspace, Gmail và Google Drive đã kết nối, chưa tìm thấy phản hồi phê duyệt có thể đối chiếu.
+
+  **Tiếp nhận hồ sơ phản hồi.** Người dùng báo gửi ZIP gồm phản hồi duyệt nguồn, xác nhận bốn nhóm affiliate và 10 phiếu Guide. Kiểm tra lại danh sách đính kèm của cuộc trò chuyện, workspace, Gmail và Google Drive chưa tìm thấy ZIP. Các mục dưới đây chờ tệp ZIP hoặc liên kết có quyền xem để đối chiếu.
+
+  | Hạng mục | Kết quả đối chiếu | Bằng chứng còn cần |
+  |---|---|---|
+  | Nguồn giá vé và giờ tham quan | Bộ 670 POI còn thiếu giá ở 643 và thiếu giờ ở 75. | Xác nhận của đơn vị cung cấp về biểu đang áp dụng và phạm vi được phép sử dụng, cùng quyết định D04 cho từng nguồn bổ sung. |
+  | Affiliate | Chưa xác nhận chiến dịch TripMind cho cả 4 nhóm. | Phê duyệt chiến dịch của từng đối tác, liên kết theo dõi và mẫu đối soát theo D06. |
+  | Guide | 27/27 điểm dừng đã có ID Gold. Cả 10 phiếu vẫn chờ xác nhận. | Phiếu đã điền hoặc phản hồi của Guide phụ trách chỉ rõ tuyến, phiên bản, ngày duyệt và các điều kiện kèm theo. |
+
+  Phần dữ liệu của AC18 tiếp tục chờ bằng chứng và kết quả kiểm tra sau khi áp dụng. T047, T051 và T052 giữ trạng thái mở. Stack disposable sẽ được dựng sau khi qua điều kiện dữ liệu của T047, rồi chạy T051 trước T052.
+
+  **Rà bổ sung ngày 27/12/2026.** Đã đối chiếu [13 điểm đang thiếu giá](#đối-chiếu-nguồn-với-poi-golden-seed) qua ID và phạm vi địa điểm, gồm năm mức vé phổ thông hoặc hạng vé cụ thể có nguồn công bố và tám điểm cần xác minh thêm. Hồ sơ chờ D04 cho từng nguồn bổ sung.
+
+  **Bổ sung từ Geofabrik đã duyệt.** Sau khi xác minh SHA-256 của PBF và đối chiếu với sequence 5012, rà 645 đối tượng có tên và thẻ giá rõ trong năm hotspot HDX ngoài các capture hoặc bản cập nhật đã xử lý. Đà Lạt có một thiết bị sân chơi, Phú Quốc có một phòng gym và một điểm cho thuê du thuyền. Các mức phí này không cung cấp giá vào cửa điểm tham quan. Ở Đà Nẵng, bổ sung giá vé 20.000 đồng cho Động Âm Phủ. Lối vào và quầy vé cùng tên cách 5,8 m. Lưu lối vào làm POI và lưu phiên bản, thời điểm sửa và thẻ giá của quầy trong `ticket_price_source`. Giữ trống giờ của hang. Quy tắc ưu tiên giá đã chọn hang thay Cross Coffee (`node/13563775401`), nên tổng số POI giữ 670, số có giá tăng từ 26 lên 27, số có giờ giảm từ 596 xuống 595. Biểu phí của thành phố xác nhận mức vé cho hang và giúp đối chiếu phạm vi áp dụng. [Lối vào động](https://www.openstreetmap.org/node/1758586686/history/4) · [Quầy vé](https://www.openstreetmap.org/node/5279215522/history/5) · [Cổng TTĐT Đà Nẵng](https://danangportal.gov.vn/web/dng/ve-tham-quan/-/ngu-hanh-son-va-he-thong-bao-tang-gia-ve-binh-dan)
+
+  **Rà lại Wikidata CC0.** Truy vấn 18 QID liên kết với POI đang thiếu giá của năm hotspot vào `2026-12-27T09:03:43Z`, gồm 2 QID ở Đà Lạt và 1 QID ở Phú Quốc. Không có kết quả cho P2555/P3025 hoặc P8626/P8627.
+
+  **Kiểm tra lượt bổ sung Động Âm Phủ.** Sinh lại bằng `.venv/bin/python -m scripts.golden_seed --output <tệp-tạm>` và `cmp` khớp từng byte. Đối chiếu hai bản ghi PBF, checksum 13 tệp delta, 13 ID trong hồ sơ chờ duyệt và 10 tuyến Guide. Pytest cho Golden Seed và parser qua 79 ca. `timeout 60s env -u RUN_INTEGRATION_TESTS -u RUN_DUCKDB_EXTENSION_TESTS make PYTHON=.venv/bin/python verify test` qua Ruff và kiểm tra contract. Full discovery qua 474 ca, skip 55.
+
 - [x] T048 [P1] [US7] Đồng bộ OpenAPI với supported runtime methods/schemas/security và thêm drift gate — G30; AC18; FR-API-002..006, FR-FIN-001/002, FR-AI-005. Sửa `specs/openapi/gold-data-api.v1.yaml`, `scripts/validate_sprint1.py`, `tests/unit/test_validate_sprint1.py` và contract tests. **Depends:** T024/T026/T029/T032/T033/T036/T045. **Check:** 47 runtime paths baseline so với16 stored được giải quyết, so method+normalized parameters+roles/enums/errors; endpoint planned chưa implement không được ghi là runtime đã có; giữ legacy compatibility được review.
 
   **Evidence T048:** `python scripts/validate_sprint1.py --refresh-openapi` và `python scripts/validate_sprint1.py` qua với 62 path runtime. Gate so method, placeholder đã chuẩn hóa, query/header/path schemas, request bodies, security/role và ProblemDetails. `pytest -q tests/unit/test_validate_sprint1.py` qua 15 ca trước khi thêm ca đổi tên path parameter tương đương; kiểm tra tổng hợp tại T050.
@@ -151,7 +171,7 @@ Các trạng thái nghiệm thu còn thiếu được ghi tại T047, T051 và T
 
 ## Hồ sơ duyệt T047
 
-Rà soát ngày 27/12/2026. Bộ ứng viên hiện có 670 POI. Trong 644 POI thiếu giá, 523 thuộc nhóm `FOOD` và 121 thuộc các nhóm khác. Ưu tiên xin biểu giá cho điểm tham quan và các điểm dừng Guide. Với nhà hàng, bãi biển hoặc không gian công cộng, xác minh phí vào cửa nếu có. Giá thực đơn, phí gửi xe và phí dịch vụ giữ theo phạm vi riêng. Product Owner cần xác nhận cách ghi nhận và tính nghiệm thu đối với POI không áp dụng vé vào cửa.
+Rà soát ngày 27/12/2026. Bộ ứng viên hiện có 670 POI. Trong 643 POI thiếu giá, 522 thuộc nhóm `FOOD` và 121 thuộc các nhóm khác. Ưu tiên xin biểu giá cho điểm tham quan và các điểm dừng Guide. Với nhà hàng, bãi biển hoặc không gian công cộng, xác minh phí vào cửa nếu có. Giá thực đơn, phí gửi xe và phí dịch vụ giữ theo phạm vi riêng. Product Owner cần xác nhận cách ghi nhận và tính nghiệm thu đối với POI không áp dụng vé vào cửa.
 
 ### Nguồn chính thức đề nghị duyệt theo D04
 
@@ -159,11 +179,52 @@ Rà soát ngày 27/12/2026. Bộ ứng viên hiện có 670 POI. Trong 644 POI t
 |---|---|---|
 | Đà Nẵng–Hội An | Biểu phí thường được công bố ở mức 50.000 đồng cho Bảo tàng Đà Nẵng và 40.000 đồng cho Bảo tàng Mỹ thuật Đà Nẵng theo công bố về Nghị quyết 47/2026/NQ-HĐND. Trung tâm Bảo tồn Di sản Hội An công bố phạm vi của các gói vé 80.000 và 120.000 đồng. [Công bố biểu phí Đà Nẵng](https://cttdt.danangportal.gov.vn/vi/w/muc-thu-phi-tham-quan-cac-cong-trinh-van-hoa-thuoc-bao-tang-da-nang-va-bao-tang-dieu-khac-cham-da-nang) · [Thông báo vé Hội An](https://hoianheritage.danang.gov.vn/vi/news/Tin-tuc-su-kien/thong-bao-ve-hoat-dong-tham-quan-khu-pho-co-hoi-an-1711.html) | Xác nhận mức phổ thông và mức ưu đãi Mỹ thuật vì bài hướng dẫn du lịch nêu 20.000 đồng. Với Hội An, xin danh mục điểm thuộc từng gói và thông tin vé lẻ nếu có. Phí gói lưu ở cấp gói để tránh cộng nhiều lần. [Bài hướng dẫn du lịch Đà Nẵng](https://danangportal.gov.vn/web/dng/ve-tham-quan/-/ngu-hanh-son-va-he-thong-bao-tang-gia-ve-binh-dan) |
 | Hà Nội | Hoàng thành Thăng Long công bố vé ngày 100.000 đồng, Hỏa Lò công bố vé tham quan 50.000 đồng. Bảo tàng Lịch sử Quốc gia công bố vé người lớn 40.000 đồng gồm hai cơ sở. [Hoàng thành](https://hoangthanhthanglong.vn/gia-ve-tham-quan-hoang-thanh-thang-long/) · [Hỏa Lò](https://hoalo.vn/Home/Ve) · [Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/VI/Articles/3108/ve-va-le-phi) | Xin lịch hiệu lực và ngoại lệ. Tách vé ngày với tour đêm. Xác định cơ sở bảo tàng của tuyến Guide và cách tham chiếu vé chung. Trang Hoàng thành hiện ghi mở cả tuần, trong khi OSM của tuyến ghi từ thứ Ba đến Chủ Nhật. [Lịch Hoàng thành](https://hoangthanhthanglong.vn/) |
-| Đà Lạt | Crazy House niêm yết 80.000 đồng cho khách cao từ 1,4 m. Cổng du lịch Đà Lạt có mục Dinh I, Dinh III và Bảo tàng Lâm Đồng. [Crazy House](https://crazyhouse.vn/tham-quan) · [Dinh I](https://dalat.vn/vi/dinhi) · [Dinh III](https://dalat.vn/vi/dinhiii) · [Bảo tàng Lâm Đồng](https://dalat.vn/vi/baotangld) | Xin đơn vị vận hành xác nhận biểu đang áp dụng cho hai dinh và bảo tàng do các trang danh mục thiếu mốc hiệu lực rõ. Crazy House ghi đóng 18:00, còn bản OSM ghi 19:00. Giữ điều kiện chiều cao khi ghi biểu vé. |
+| Đà Lạt | Crazy House niêm yết 80.000 đồng cho khách cao từ 1,4 m. Cổng du lịch Đà Lạt có mục Dinh I, Dinh III và Bảo tàng Lâm Đồng. [Crazy House](https://crazyhouse.vn/tham-quan) · [Dinh I](https://dalat.vn/vi/dinhi) · [Dinh III](https://dalat.vn/vi/dinhiii) · [Bảo tàng Lâm Đồng](https://dalat.vn/vi/baotangld) | Xin đơn vị vận hành xác nhận biểu đang áp dụng cho hai dinh và bảo tàng do các trang danh mục thiếu mốc hiệu lực rõ. Trang tham quan Crazy House ghi 08:30–19:00, khớp OSM. Lịch 08:00–18:00 thuộc thông báo mở cửa lại năm 2021. Giữ điều kiện chiều cao khi ghi biểu vé. [Thông báo năm 2021](https://crazyhouse.vn/thong-ba-o) |
 | TP.HCM mở rộng | Dinh Độc Lập công bố vé người lớn 40.000 đồng vào Dinh và 80.000 đồng cho Dinh kèm khu trưng bày. Công báo có Nghị quyết 29/2026/NQ-HĐND để đối chiếu phí bảo tàng, Bạch Dinh và di tích Côn Đảo. [Dinh Độc Lập](https://dinhdoclap.gov.vn/gio-tham-quan/) · [Công báo TP.HCM](https://tphcm.cdnchinhphu.vn/document/2026/10/8/292026nq-hdnd-17914300272591444856588.pdf#page=2) | Chốt hạng vé Dinh phù hợp với điểm dừng. Phân biệt giờ tham quan 07:00–18:00 với giờ bán vé tại từng cổng. Công báo ghi chi nhánh Bảo tàng Hồ Chí Minh chưa tổ chức thu phí, cần xác nhận phạm vi cơ sở Bến Nhà Rồng và lưu nguồn trước khi ghi miễn phí. |
 | Phú Quốc | VinWonders và Sun World Hòn Thơm công bố giá hoặc cấu phần gói chính thức, phù hợp để xin dữ liệu cho các điểm tương ứng khi đã đối chiếu ID. Cổng Đặc khu xác nhận địa chỉ Nhà tù Phú Quốc. HĐND An Giang đã bãi bỏ biểu phí cũ của Suối Tranh từ 30/10/2026. [VinWonders Phú Quốc](https://vinwonders.com/vi/wonderpedia/news/gia-ve-vinwonders-phu-quoc-combo-voucher-hot/) · [Sun World Hòn Thơm](https://sunworld.vn/hon-thom/tin-tuc-sunworld/thong-bao-bang-gia-tai-sun-world-phu-quoc-tu-24-04-2023html) · [Nhà tù Phú Quốc](https://phuquoc.angiang.gov.vn/ky-uc-di-tich-lich-su-nha-tu-phu-quoc) · [Nghị quyết 73/2026/NQ-HĐND](https://vpddbqh-hdnd.angiang.gov.vn/trang/VanBan/chitietvb.aspx?itemID=464&lname=QuanLyVanBan&loaivb=V%C4%83n+b%E1%BA%A3n+Quy+ph%E1%BA%A1m+ph%C3%A1p+lu%E1%BA%ADt) | Xin đơn vị quản lý xác nhận biểu hiện hành và giờ vào Suối Tranh, đồng thời xin điều kiện vào Nhà tù. Giữ giá Suối Tranh trống trong khi chờ xác nhận. Gói Hòn Thơm gồm nhiều dịch vụ. Giá từng gói cần gắn đúng phạm vi và ngày áp dụng. |
 
 Mỗi hồ sơ nguồn cần bên phát hành, URL hoặc bản biểu giá có ngày, điểm hoặc gói áp dụng, giá phổ thông bằng VND theo đơn vị tính, điều kiện miễn giảm, ngày hiệu lực, lịch cập nhật và quyền thu thập, lưu trữ, hiển thị lại cùng yêu cầu ghi nguồn. Data Engineering ghi quyết định D04 và cách lấy được phép trước khi đưa nguồn vào pipeline. Ưu tiên xin bảng dữ liệu từ đơn vị quản lý theo `source_record_id` hoặc theo tên và địa chỉ để đối chiếu Gold.
+
+### Đối chiếu nguồn với POI Golden Seed
+
+Các điểm dưới đây đều có `ticket_price_vnd=null` trong v1 tại thời điểm rà. Chỉ áp dụng dữ liệu khi D04 chấp thuận nguồn và đã xác minh hạng vé, phạm vi, hiệu lực cùng điều kiện sử dụng. Các mức tham khảo đang có mâu thuẫn hoặc chưa có biểu hiện hành vẫn để trống khi cập nhật seed.
+
+| Hotspot | Điểm và `source_record_id` | Kết quả đối chiếu |
+|---|---|---|
+| Đà Nẵng–Hội An | Bảo tàng Đà Nẵng, cơ sở 1, `way/1368599361` | 50.000 đồng vé phổ thông ở cơ sở Bạch Đằng–Trần Phú. Giờ 08:00–17:00. [Cổng TTĐT Đà Nẵng](https://danangportal.gov.vn/web/dng/ve-tham-quan/-/ngu-hanh-son-va-he-thong-bao-tang-gia-ve-binh-dan) · [Bảo tàng Đà Nẵng](https://baotangdanang.vn/) |
+| Đà Nẵng–Hội An | Bảo tàng Mỹ thuật Đà Nẵng, `way/1574932306` | Bản Nghị quyết 47/2026/NQ-HĐND ghi mức phổ thông 40.000 đồng và ưu đãi 20.000 đồng tại 78 Lê Duẩn. Trang của bảo tàng ghi vé 20.000 đồng. Chờ xác nhận biểu đang áp dụng. [Nghị quyết 47/2026/NQ-HĐND](https://hethongphapluat.com/nghi-quyet-47-2026-nq-hdnd-quy-dinh-muc-thu-doi-tuong-che-do-thu-nop-quan-ly-va-su-dung-phi-tham-quan-cac-cong-trinh-van-hoa-thuoc-bao-tang-da-nang-va-bao-tang-dieu-khac-cham-da-nang.html) · [Bảo tàng Mỹ thuật Đà Nẵng](https://baotangdanang.vn/thong-bao-gia-ve-tham-quan-bao-tang-my-thuat-da-nang) |
+| Hà Nội | Hoàng thành Thăng Long, `way/1582902152` | 100.000 đồng vé ngày từ 01/01/2025 ở khu trung tâm. Trang chính ghi 08:00–17:00 cả tuần, cần xác nhận lịch thứ Hai vì OSM ghi thứ Ba đến Chủ nhật. [Thông báo vé có ngày hiệu lực](https://hoangthanhthanglong.vn/tang-gia-ve-tham-quan-tai-khu-trung-tam-hoang-thanh-thang-long-ha-noi/) · [Lịch trên trang đơn vị](https://hoangthanhthanglong.vn/) |
+| Hà Nội | Nhà tù Hỏa Lò, `way/340128580` | 50.000 đồng vé ngày, 08:00–17:00 cả tuần. [Ban quản lý Hỏa Lò](https://hoalo.vn/Articles/4/26034/thong-tin-ve-gia-ve-tham-quan-ban-ngay.html) |
+| Hà Nội | Bảo tàng Phụ nữ Việt Nam, `way/704147278` | Cổng du lịch Hà Nội ghi khoảng 40.000 đồng. Chờ biểu vé từ bảo tàng tại 36 Lý Thường Kiệt. [Cổng du lịch Hà Nội](https://hanoigo.hanoi.gov.vn/en/destination/bao-tang-phu-nu-viet-nam-nhung-cau-chuyen-doi-thuong-giua-long-pho-co) |
+| Đà Lạt | Crazy House, `relation/20657435` | 80.000 đồng cho khách cao từ 1,4 m, với mức riêng cho khách thấp hơn. Giờ 08:30–19:00 cả tuần. [Crazy House](https://crazyhouse.vn/tham-quan) |
+| Đà Lạt | Dinh I, `node/1152345096` | Chờ đơn vị vận hành xác nhận trạng thái đón khách và biểu đang áp dụng. [Cổng du lịch Đà Lạt](https://dalat.vn/vi/dinhi) |
+| Đà Lạt | Dinh III, `node/5274759821` | Danh mục ghi 25.000 đồng. Vé người lớn trong khảo sát ngày 26/11/2026 ghi 60.000 đồng. Chờ biểu có ngày hiệu lực từ đơn vị vận hành. [Cổng du lịch Đà Lạt](https://dalat.vn/vi/dinhiii) · [Khảo sát của Lâm Đồng Tours](https://lamdongtours.com/tin-cong-ty/lam-dong-tours-khao-sat-dinh-3-bao-dai/) |
+| Đà Lạt | Bảo tàng Lâm Đồng, `node/1152350875` | Danh mục ghi 15.000 đồng. Bộ VHTTDL xác nhận nhà trưng bày ở 04 Hùng Vương có hệ thống thu phí đã vận hành từ năm 2026, chưa nêu mức thu. Giờ trang bảo tàng ghi 07:30–17:30, khác với OSM và danh mục. Chờ xác nhận biểu vé và giờ hiện hành. [Cổng du lịch Đà Lạt](https://dalat.vn/vi/baotangld) · [Bộ VHTTDL](https://bvhttdl.gov.vn/lam-dong-trien-khai-thu-phi-tham-quan-tu-dong-tai-cac-diem-di-tich-bao-tang-1.htm) · [Bảo tàng tỉnh Lâm Đồng](https://baotanglamdong.com.vn/) |
+| TP.HCM mở rộng | Dinh Độc Lập, `way/39598493` | 40.000 đồng vé người lớn vào Dinh từ 01/08/2025. Vé Dinh kèm khu trưng bày 80.000 đồng. Giờ tham quan 07:00–18:00, giờ bán theo cổng. OSM ghi mở 08:00. [Đơn vị quản lý Dinh Độc Lập](https://dinhdoclap.gov.vn/gio-tham-quan/) |
+| TP.HCM mở rộng | Bảo tàng Hồ Chí Minh tại Bến Nhà Rồng, `way/808022726` | Công báo ghi chi nhánh chưa tổ chức thu phí. Chờ xác nhận phạm vi áp dụng tại Bến Nhà Rồng. [Công báo TP.HCM](https://tphcm.cdnchinhphu.vn/document/2026/10/8/292026nq-hdnd-17914300272591444856588.pdf#page=2) |
+| Phú Quốc | Khu du lịch Suối Tranh, `node/7111494204` | Biểu cũ bị bãi bỏ từ 30/10/2026. Chờ biểu hiện hành và giờ đón khách. [HĐND An Giang](https://vpddbqh-hdnd.angiang.gov.vn/trang/VanBan/chitietvb.aspx?itemID=464&lname=QuanLyVanBan&loaivb=V%C4%83n+b%E1%BA%A3n+Quy+ph%E1%BA%A1m+ph%C3%A1p+lu%E1%BA%ADt) |
+| Phú Quốc | Nhà tù Phú Quốc, `way/467994898` | Cổng Đặc khu xác nhận địa điểm. Chờ thông tin về vé và điều kiện vào. [Cổng Đặc khu Phú Quốc](https://phuquoc.angiang.gov.vn/ky-uc-di-tich-lich-su-nha-tu-phu-quoc) |
+
+### Đầu mối lấy phản hồi
+
+Đã xác minh sáu đầu mối giá vé và kênh liên hệ cho bốn chương trình affiliate. Sau khi người dùng xác nhận, ngày 27/12/2026 đã gửi đúng tám thư và đối chiếu đủ tám thư trong mục Đã gửi của Gmail. Sáu thư xin thông tin và quyền sử dụng giá vé đã gửi tới các đơn vị trong bảng dưới. Hai thư affiliate đã gửi tới Klook và 12Go. Traveloka và ShopeeFood còn chờ theo kênh riêng. Mã thư và chuỗi thư lưu cục bộ trong `.data/t047-outreach-tracking.json` để đối chiếu phản hồi.
+
+Đến 16:03 ngày 27/12/2026 (giờ Việt Nam), đã kiểm tra đủ 8 chuỗi thư. Chỉ có một thư tự động từ Trung tâm Bảo tồn Di sản Hội An, chưa có biểu giá hoặc quyền sử dụng dữ liệu. Chưa thấy báo lỗi giao nhận liên quan. Đã đặt lịch kiểm tra hằng ngày trên thiết bị này.
+
+| Phạm vi | Kênh xác minh được | Nội dung yêu cầu |
+|---|---|---|
+| Hội An | `ttqlbtdt@gmail.com` của Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An. [Trang giới thiệu Trung tâm](https://hoianheritage.danang.gov.vn/vi/about/gioi-thieu-ve-trung-tam.html) | Phạm vi vé gộp, các bảo tàng tham gia, vé lẻ và quyền dùng dữ liệu. |
+| Đà Nẵng | `ttqldsbtdn@danang.gov.vn` trên trang Bảo tàng Đà Nẵng. [Thông báo của bảo tàng](https://baotangdanang.vn/thong-bao-gia-ve-tham-quan-bao-tang-my-thuat-da-nang) | Giờ và biểu phí hiện hành của Bảo tàng Đà Nẵng và Bảo tàng Mỹ thuật. |
+| Hà Nội | `contact@hoalo.vn` của Ban Quản lý Di tích Nhà tù Hỏa Lò. [Liên hệ Hỏa Lò](https://hoalo.vn/Contact) | Vé tham quan ban ngày, giờ nhận khách cuối và quyền dùng dữ liệu. |
+| Đà Lạt | `reservation@crazyhouse.vn` trên trang Crazy House. [Liên hệ Crazy House](https://crazyhouse.vn/public/contact) | Điều kiện chiều cao, giờ và biểu giá theo ngày hiệu lực. |
+| TP.HCM mở rộng | `dinhdoclap@dinhdoclap.gov.vn` của Dinh Độc Lập. [Liên hệ Dinh Độc Lập](https://dinhdoclap.gov.vn/lien-he/) | Phạm vi vé vào Dinh, vé gộp, giờ bán theo cổng và quyền dùng dữ liệu. |
+| Phú Quốc | `dulich@angiang.gov.vn` của Sở Du lịch An Giang. [Liên hệ Sở Du lịch](https://sdl.angiang.gov.vn/lien-he) | Đề nghị chuyển tới đơn vị quản lý Suối Tranh và Nhà tù Phú Quốc để xin biểu phí và giờ hiện hành. |
+| HOTEL | Biểu mẫu hỗ trợ affiliate của Traveloka trên trang chương trình. [Traveloka Affiliate](https://www.traveloka.com/vi-vn/p/affiliate) | Điều kiện tham gia chiến dịch khách sạn qua Partnerize. |
+| FOOD | Trợ giúp ShopeeFood Affiliate trong kênh Shopee đã đăng nhập. [Hướng dẫn ShopeeFood Affiliate](https://help.shopee.vn/portal/10/article/174169-H%C6%B0%E1%BB%9Bng%20d%E1%BA%ABn%20s%E1%BB%AD%20d%E1%BB%A5ng%20h%E1%BB%87%20th%E1%BB%91ng%20ShopeeFood%20Affiliate) | Xác nhận tài khoản đủ điều kiện và kênh web/app được phép gắn link. |
+| ACTIVITY | `affiliate@klook.com`. [Klook Affiliate](https://affiliate.klook.com/home) | Điều kiện chiến dịch, deep link vé tham quan và mẫu đối soát. |
+| TRANSPORT | `affiliate@12go.asia`. [12Go Affiliate](https://agent.12go.asia/) | Điều kiện chiến dịch và dữ liệu đối soát có thời điểm click. Tài liệu đối tác ghi cửa sổ 30 ngày, cần kiểm tra mẫu trước khi áp dụng quy tắc 7 ngày của TripMind. |
+
+10 phiếu Guide chờ người phụ trách từng tuyến phản hồi. Kênh liên hệ công khai giúp gửi yêu cầu xác nhận. Việc tích hợp dữ liệu, kích hoạt chiến dịch và xuất bản tuyến vẫn cần bằng chứng phê duyệt tương ứng.
 
 ### Hồ sơ xác nhận affiliate
 

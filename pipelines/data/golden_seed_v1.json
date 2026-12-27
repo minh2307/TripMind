@@ -159,10 +159,10 @@
         150,
         200
       ],
-      "scoped_records": 2802,
+      "scoped_records": 2804,
       "count": 150,
-      "missing_hours": 1,
-      "missing_price": 147,
+      "missing_hours": 2,
+      "missing_price": 146,
       "has_both": 2,
       "guide_drafts": [
         {
@@ -235,6 +235,33 @@
           "ticket_price_vnd": 0,
           "attribute_tags": {
             "fee": "no"
+          }
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "node/1758586686",
+          "source_updated_at": "2024-12-17T14:48:53Z",
+          "source_version": 4,
+          "source_url": "https://www.openstreetmap.org/node/1758586686/history/4",
+          "province_code": "48",
+          "raw_name": "Động Âm Phủ",
+          "latitude": 16.0031975,
+          "longitude": 108.2639113,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 20000,
+          "attribute_tags": {
+            "fee": "yes"
+          },
+          "ticket_price_source": {
+            "source_record_id": "node/5279215522",
+            "source_updated_at": "2026-02-05T04:08:03Z",
+            "source_version": 5,
+            "source_url": "https://www.openstreetmap.org/node/5279215522/history/5",
+            "attribute_tags": {
+              "fee": "yes",
+              "charge": "20 000 VND"
+            }
           }
         },
         {
@@ -2719,23 +2746,6 @@
           "ticket_price_vnd": null,
           "attribute_tags": {
             "opening_hours": "Mo-Su 07:00-22:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/13563775401",
-          "source_updated_at": "2026-02-14T09:51:09Z",
-          "source_version": 1,
-          "source_url": "https://www.openstreetmap.org/node/13563775401/history/1",
-          "province_code": "48",
-          "raw_name": "Cross Coffee",
-          "latitude": 16.04189,
-          "longitude": 108.2460253,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 09:00-18:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 09:00-18:00"
           }
         }
       ]

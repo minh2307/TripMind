@@ -16,7 +16,7 @@ from pipelines.tripmind_de.duckdb_spatial import connect_spatial
 from pipelines.tripmind_de.province_crawl import SOURCE, save_json
 from pipelines.tripmind_de.settings import get_pipeline_settings
 from pipelines.tripmind_de.silver_transform_dq import _cluster_candidates, _infer_category, newest_source_rows
-from pipelines.tripmind_de.text_utils import compute_payload_checksum, destination_name
+from pipelines.tripmind_de.text_utils import compute_payload_checksum, destination_name, haversine_meters
 
 # Curation scopes use current admin codes. City-wide captures already use the approved province polygons.
 HOTSPOTS = (
@@ -62,6 +62,31 @@ def apply_osm_updates(rows, updates):
     return updated_rows
 
 
+def ticket_office_evidence(office, attraction, name):
+    if office is None or office["province_code"] != attraction["province_code"]:
+        return None, None
+    payload = office["raw_payload"]
+    tags = payload["tags"]
+    distance = haversine_meters(
+        office["latitude"], office["longitude"], attraction["latitude"], attraction["longitude"]
+    )
+    if tags.get("shop") != "ticket" or destination_name(office.get("raw_name"), payload) != name or distance > 25:
+        return None, None
+    evidence = {key: tags[key] for key in ATTRIBUTE_TAGS if key in tags}
+    _, price = parse_destination_attributes({"tags": evidence})
+    if tags.get("fee") != "yes" or not price:
+        return None, None
+    record_id = office["source_record_id"]
+    version = payload["version"]
+    return price, {
+        "source_record_id": record_id,
+        "source_updated_at": office["source_updated_at"],
+        "source_version": version,
+        "source_url": f"https://www.openstreetmap.org/{record_id}/history/{version}",
+        "attribute_tags": evidence,
+    }
+
+
 def select_pois(rows, limit):
     if any(row["source_name"] != SOURCE for row in rows):
         raise ValueError("Golden Seed curation only accepts approved OSM capture rows")
@@ -69,8 +94,15 @@ def select_pois(rows, limit):
         {**row, "payload_checksum": compute_payload_checksum(row["raw_payload"])}
         for row in rows
     ]
+    newest = newest_source_rows(checked)
+    offices = [row for row in newest if "ticket_for" in row]
+    offices_by_poi = {row["ticket_for"]: row for row in offices}
+    if len(offices) != len(offices_by_poi):
+        raise ValueError("Multiple OSM ticket offices mapped to the same attraction")
     candidates = []
-    for row in newest_source_rows(checked):
+    for row in newest:
+        if "ticket_for" in row:
+            continue
         payload = row["raw_payload"]
         name = destination_name(row.get("raw_name"), payload)
         tags = payload["tags"]
@@ -82,6 +114,9 @@ def select_pois(rows, limit):
         hours, price = parse_destination_attributes({"tags": evidence})
         if evidence.get("fee") not in {None, "yes", "no"}:
             price = None
+        ticket_source = None
+        if evidence.get("fee") == "yes" and not evidence.keys() & {"charge", "fee:conditional", "charge:conditional"}:
+            price, ticket_source = ticket_office_evidence(offices_by_poi.get(row["source_record_id"]), row, name)
         if hours is None and (raw := evidence.get("opening_hours")):
             clocks = re.sub(r"(?<![\d:])([0-9]{1,2})h\b", r"\1:00", raw)
             clocks = re.sub(r"(?<![\d:])([0-9]):(?=[0-9]{2}(?![0-9:]))", r"0\1:", clocks)
@@ -102,6 +137,7 @@ def select_pois(rows, limit):
             "opening_hours_raw": hours["raw"] if hours else None,
             "ticket_price_vnd": price,
             "attribute_tags": evidence,
+            **({"ticket_price_source": ticket_source} if ticket_source else {}),
             **{key: row[key] for key in ("osm_update_sequence", "location_source_version") if key in row},
         })
 
@@ -113,8 +149,11 @@ def select_pois(rows, limit):
             values = {row[field] for row in cluster if row[field] is not None}
             if len(values) > 1:
                 representative[field] = None
+                if field == "ticket_price_vnd":
+                    representative.pop("ticket_price_source", None)
                 representative.setdefault("conflicting_evidence", {})[field] = [
-                    row["source_url"] for row in cluster if row[field] is not None
+                    (row.get("ticket_price_source", row) if field == "ticket_price_vnd" else row)["source_url"]
+                    for row in cluster if row[field] is not None
                 ]
         pois.append(representative)
     return sorted(pois, key=priority)[:limit]
