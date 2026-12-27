@@ -1,7 +1,43 @@
 {
   "version": 1,
   "status": "CURATION_REQUIRED",
-  "guide_status": "DRAFT_PENDING_GOLD_IDS_AND_GUIDE_REVIEW",
+  "guide_status": "DRAFT_PENDING_GUIDE_REVIEW",
+  "guide_gold_review": {
+    "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+    "export_sha256": "75139b14c1ba518f3c18b778c302377f0dc69d6e6cf76b0571cb1a8d227f4ccf",
+    "silver_mapping_snapshot_id": "9096790870310542487",
+    "osm_mapping_parquet_sha256": "b8cf46359b2892fe37d8072818c18586830eba8f74ccb8f17531264b6d7748fb",
+    "matched": {
+      "way/565592419": "bc2126e8-d523-5ebd-a7eb-838a11a146f9",
+      "node/7127464285": "2de08f5d-a824-5953-9c84-3c5c276c7555",
+      "node/12344125229": "84f1dbb8-c735-55bb-a7ed-b6f378438272",
+      "way/1574932306": "541e03d4-f35d-50b8-87d7-5af520ab5ac1",
+      "way/1368599361": "91e417c7-be0d-5298-ab55-85e4ca1be7ff",
+      "way/694831926": "69774fe9-58f3-5637-a669-89bfd6076a24",
+      "way/1582902098": "d454d558-1c3a-5eb1-bd3b-2bc356728f2d",
+      "way/1582902152": "b9c716f0-6f34-50f4-9410-a15d781f6ec5",
+      "way/37629143": "4f633250-7244-55ff-8aed-d97547a9667f",
+      "way/340128580": "442cb231-b662-5c82-a62c-d6cdfd2a95ef",
+      "way/704147278": "3ace727c-3cca-567e-876f-d69e29fe8f89",
+      "way/37933258": "f00498b8-738e-5fef-b4a7-816192ee3ef0",
+      "node/1152345096": "d7c8b564-e2ff-5511-a678-18bef7172824",
+      "node/1152350875": "d514c36a-a3f9-58ff-80cb-b25510f1cd8c",
+      "relation/20657435": "2f672729-7495-5125-831d-cb1c4f55dbb5",
+      "node/5274759821": "aff193e1-3241-5eb4-aea3-0ca34feb5987",
+      "way/186249226": "d23d39c1-9f5b-52d8-a5ae-de5cd7ae87c4",
+      "way/39598493": "613b6a58-6916-565c-8ccd-d18fd37f2b7e",
+      "way/39514793": "09f7428e-3181-55b8-b814-ff66360a7db6",
+      "way/39514795": "4586fb67-7383-5eca-a058-3492bade3ccc",
+      "way/808022726": "fefc2a35-1302-500a-bc15-2cc06678b50b",
+      "way/467994898": "786607dd-e245-5c3c-a0a8-16b6ec6b7290",
+      "node/357411246": "42496dbe-0233-52b5-bf72-dc8ef47f98a8",
+      "node/3482735052": "5a0d76f3-07cc-587d-b5dc-438f3ae06ae9",
+      "node/7111494204": "756b6f44-0d44-5444-be54-ad9ad2b30caa",
+      "node/12441398184": "c0683be4-7e97-5b29-ba23-02767b5ebff9",
+      "node/5482745524": "454ad2ca-fbc8-5dae-bd38-8669a42d48e2"
+    },
+    "unresolved": []
+  },
   "source": {
     "name": "OSM_OVERPASS_GEOFABRIK",
     "contract": "contract.source.osm_poi",
@@ -9,7 +45,79 @@
     "license_url": "https://www.openstreetmap.org/copyright",
     "attribution": "© OpenStreetMap contributors; extract by Geofabrik",
     "extract_url": "https://download.geofabrik.de/asia/vietnam/vietnam-261213.osm.pbf",
-    "extract_sha256": "fc36f230256fd4976afb099940aef5ae3c1879baf64dc5993f89847ecfa64c07"
+    "extract_sha256": "fc36f230256fd4976afb099940aef5ae3c1879baf64dc5993f89847ecfa64c07",
+    "updates": {
+      "last_timestamp": "2026-12-26T21:21:21Z",
+      "base_sequence": 4999,
+      "last_sequence": 5012,
+      "files": {
+        "5000": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/000.osc.gz",
+          "bytes": 501229,
+          "sha256": "d533d161db1512b56cd97035774808e6f57a5a49c634ac7e25047c03bc02dcc4"
+        },
+        "5001": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/001.osc.gz",
+          "bytes": 418707,
+          "sha256": "173e2e654ecd6ef46978ec0a1865066237eff0dacfb125f8d4c9248c3203d0d4"
+        },
+        "5002": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/002.osc.gz",
+          "bytes": 706824,
+          "sha256": "f7b9becc5fcd5359b4da240f66139b303c25c0f0c060593181379f3ed03d7297"
+        },
+        "5003": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/003.osc.gz",
+          "bytes": 495872,
+          "sha256": "b104f840a5e2ed86549269fc71ddcd596f38928395be91d8837033e3551dd81f"
+        },
+        "5004": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/004.osc.gz",
+          "bytes": 553444,
+          "sha256": "ef42433a4612095382231ad06d5ce5884af89b515fcf78db5171a9418472f175"
+        },
+        "5005": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/005.osc.gz",
+          "bytes": 622924,
+          "sha256": "a6eed39ac16e2a0340e28a3d7f7f878d48230eb553ffab677eb66e0eb206a044"
+        },
+        "5006": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/006.osc.gz",
+          "bytes": 324123,
+          "sha256": "f522da53d15b4a3208c0ae0d11fb70d2eeeaf912dc3e7814e15ded5073d0ca08"
+        },
+        "5007": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/007.osc.gz",
+          "bytes": 268523,
+          "sha256": "cff2be57e14e624797bc884423e4b17f8f0e639e4587e99ea569e6d9cc1cadd8"
+        },
+        "5008": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/008.osc.gz",
+          "bytes": 391405,
+          "sha256": "acab46d54c51c9eb123f0370d5730f864d65536fa4ba5cbcafa1ac1242e05daf"
+        },
+        "5009": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/009.osc.gz",
+          "bytes": 291473,
+          "sha256": "dc8c40436516b7c710af9a8deea8ec07323784b71aa7f715968f7273bfb2701d"
+        },
+        "5010": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/010.osc.gz",
+          "bytes": 859731,
+          "sha256": "06097b9590ff1671983a6850efdb4f945a00212fafea6adb75eccf9e281c5a6e"
+        },
+        "5011": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/011.osc.gz",
+          "bytes": 461522,
+          "sha256": "2a8f5d6b9c8d874f4d47cd7244944fadfb4411eb20ca3fbe424e2e84a6b12886"
+        },
+        "5012": {
+          "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/012.osc.gz",
+          "bytes": 394704,
+          "sha256": "5b05c23161373fe4ea6683cd8fa17beaa58310551b2342d8175a816aee3bfee6"
+        }
+      }
+    }
   },
   "boundary": {
     "dataset_version": "2026.09.20-hdx01-nso5.2",
@@ -51,7 +159,7 @@
         150,
         200
       ],
-      "scoped_records": 2808,
+      "scoped_records": 2802,
       "count": 150,
       "missing_hours": 1,
       "missing_price": 147,
@@ -1883,23 +1991,6 @@
         },
         {
           "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/7090665544",
-          "source_updated_at": "2023-04-14T10:20:58Z",
-          "source_version": 2,
-          "source_url": "https://www.openstreetmap.org/node/7090665544/history/2",
-          "province_code": "48",
-          "raw_name": "Mưa Coffee",
-          "latitude": 16.052533,
-          "longitude": 108.2397481,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 07:30-22:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 07:30-22:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
           "source_record_id": "node/12830575020",
           "source_updated_at": "2025-06-10T15:12:14Z",
           "source_version": 2,
@@ -2629,6 +2720,23 @@
           "attribute_tags": {
             "opening_hours": "Mo-Su 07:00-22:00"
           }
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "node/13563775401",
+          "source_updated_at": "2026-02-14T09:51:09Z",
+          "source_version": 1,
+          "source_url": "https://www.openstreetmap.org/node/13563775401/history/1",
+          "province_code": "48",
+          "raw_name": "Cross Coffee",
+          "latitude": 16.04189,
+          "longitude": 108.2460253,
+          "category": "FOOD",
+          "opening_hours_raw": "Mo-Su 09:00-18:00",
+          "ticket_price_vnd": null,
+          "attribute_tags": {
+            "opening_hours": "Mo-Su 09:00-18:00"
+          }
         }
       ]
     },
@@ -2641,10 +2749,10 @@
         150,
         200
       ],
-      "scoped_records": 3581,
+      "scoped_records": 3578,
       "count": 150,
-      "missing_hours": 6,
-      "missing_price": 138,
+      "missing_hours": 7,
+      "missing_price": 137,
       "has_both": 6,
       "guide_drafts": [
         {
@@ -2793,6 +2901,24 @@
           "attribute_tags": {
             "fee": "no"
           }
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "node/14521129421",
+          "source_updated_at": "2026-12-25T17:03:00Z",
+          "source_version": 1,
+          "source_url": "https://www.openstreetmap.org/node/14521129421/history/1",
+          "province_code": "01",
+          "raw_name": "Rainbow Slide",
+          "latitude": 21.0772017,
+          "longitude": 105.8356283,
+          "category": "ENTERTAINMENT",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 50000,
+          "attribute_tags": {
+            "charge": "50,000 VND"
+          },
+          "osm_update_sequence": 5011
         },
         {
           "source_name": "OSM_OVERPASS_GEOFABRIK",
@@ -5213,23 +5339,6 @@
           "attribute_tags": {
             "opening_hours": "Mo-Su 08:00-13:45, 17:45-22:00"
           }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/11500070697",
-          "source_updated_at": "2024-01-08T13:05:50Z",
-          "source_version": 1,
-          "source_url": "https://www.openstreetmap.org/node/11500070697/history/1",
-          "province_code": "01",
-          "raw_name": "Khrua Baan Thai",
-          "latitude": 21.0147202,
-          "longitude": 105.8505466,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 10:30-14:30, 17:30-22:30",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 10:30-14:30, 17:30-22:30"
-          }
         }
       ]
     },
@@ -5248,9 +5357,9 @@
         120,
         150
       ],
-      "scoped_records": 791,
+      "scoped_records": 784,
       "count": 120,
-      "missing_hours": 6,
+      "missing_hours": 7,
       "missing_price": 120,
       "has_both": 0,
       "guide_drafts": [
@@ -5562,24 +5671,6 @@
           "ticket_price_vnd": null,
           "attribute_tags": {
             "opening_hours": "24/7"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/10694805105",
-          "source_updated_at": "2026-05-04T05:04:48Z",
-          "source_version": 3,
-          "source_url": "https://www.openstreetmap.org/node/10694805105/history/3",
-          "province_code": "68",
-          "raw_name": "Mỹ Thoa",
-          "latitude": 11.9431144,
-          "longitude": 108.4265361,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 08:00-20:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 08:00-20:00",
-            "check_date:opening_hours": "2026-05-04"
           }
         },
         {
@@ -7314,6 +7405,21 @@
           "opening_hours_raw": null,
           "ticket_price_vnd": null,
           "attribute_tags": {}
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "node/11598941137",
+          "source_updated_at": "2024-02-08T17:32:06Z",
+          "source_version": 1,
+          "source_url": "https://www.openstreetmap.org/node/11598941137/history/1",
+          "province_code": "68",
+          "raw_name": "Hồ Tuyền Lâm",
+          "latitude": 11.8995542,
+          "longitude": 108.4372983,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": null,
+          "attribute_tags": {}
         }
       ]
     },
@@ -7326,11 +7432,11 @@
         150,
         200
       ],
-      "scoped_records": 5458,
+      "scoped_records": 5451,
       "count": 150,
-      "missing_hours": 3,
-      "missing_price": 147,
-      "has_both": 0,
+      "missing_hours": 8,
+      "missing_price": 140,
+      "has_both": 2,
       "guide_drafts": [
         {
           "title": "Kiến trúc và ký ức ở trung tâm Sài Gòn",
@@ -7349,6 +7455,48 @@
         }
       ],
       "pois": [
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "relation/17758150",
+          "source_updated_at": "2026-12-14T05:31:53Z",
+          "source_version": 5,
+          "source_url": "https://www.openstreetmap.org/relation/17758150/history/5",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Lịch sử Thành phố Hồ Chí Minh",
+          "latitude": 10.7879621,
+          "longitude": 106.7049183,
+          "category": "CULTURE",
+          "opening_hours_raw": "Tu-Su 08:00-11:30, 13:00-17:00",
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "opening_hours": "Tu-Su 08:00-11:30, 13:00-17:00",
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5000,
+          "location_source_version": 4
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/186249226",
+          "source_updated_at": "2026-12-26T08:00:21Z",
+          "source_version": 20,
+          "source_url": "https://www.openstreetmap.org/way/186249226/history/20",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Chứng tích Chiến tranh",
+          "latitude": 10.77937935,
+          "longitude": 106.6921923,
+          "category": "CULTURE",
+          "opening_hours_raw": "07:30-17:30",
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "opening_hours": "07:30-17:30",
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5012,
+          "location_source_version": 17
+        },
         {
           "source_name": "OSM_OVERPASS_GEOFABRIK",
           "source_record_id": "node/11025899805",
@@ -7400,6 +7548,106 @@
             "opening_hours": "Mo-Su 07:30-11:00,13:30-16:30;",
             "fee": "no"
           }
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/220753354",
+          "source_updated_at": "2026-12-18T07:52:25Z",
+          "source_version": 7,
+          "source_url": "https://www.openstreetmap.org/way/220753354/history/7",
+          "province_code": "79",
+          "raw_name": "Bạch Dinh",
+          "latitude": 10.350733049999999,
+          "longitude": 107.06864175,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 30000,
+          "attribute_tags": {
+            "fee": "yes",
+            "charge": "30000 VND"
+          },
+          "osm_update_sequence": 5004,
+          "location_source_version": 5
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/580493869",
+          "source_updated_at": "2026-12-14T05:31:53Z",
+          "source_version": 8,
+          "source_url": "https://www.openstreetmap.org/way/580493869/history/8",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Bà Rịa-Vũng Tàu",
+          "latitude": 10.35053925,
+          "longitude": 107.06968075,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5000,
+          "location_source_version": 7
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/751056607",
+          "source_updated_at": "2026-12-14T05:31:53Z",
+          "source_version": 3,
+          "source_url": "https://www.openstreetmap.org/way/751056607/history/3",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Côn Đảo",
+          "latitude": 8.687381049999999,
+          "longitude": 106.61377465,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5000,
+          "location_source_version": 2
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/802105071",
+          "source_updated_at": "2026-12-14T05:31:53Z",
+          "source_version": 9,
+          "source_url": "https://www.openstreetmap.org/way/802105071/history/9",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Thành phố Hồ Chí Minh",
+          "latitude": 10.77591605,
+          "longitude": 106.69967335000001,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5000,
+          "location_source_version": 8
+        },
+        {
+          "source_name": "OSM_OVERPASS_GEOFABRIK",
+          "source_record_id": "way/802157425",
+          "source_updated_at": "2026-12-14T05:31:53Z",
+          "source_version": 8,
+          "source_url": "https://www.openstreetmap.org/way/802157425/history/8",
+          "province_code": "79",
+          "raw_name": "Bảo tàng Mỹ thuật Thành phố Hồ Chí Minh",
+          "latitude": 10.769646,
+          "longitude": 106.6992468,
+          "category": "CULTURE",
+          "opening_hours_raw": null,
+          "ticket_price_vnd": 60000,
+          "attribute_tags": {
+            "fee": "yes",
+            "charge": "60000 VND"
+          },
+          "osm_update_sequence": 5000,
+          "location_source_version": 7
         },
         {
           "source_name": "OSM_OVERPASS_GEOFABRIK",
@@ -7539,23 +7787,6 @@
         },
         {
           "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "relation/17758150",
-          "source_updated_at": "2026-12-02T03:13:35Z",
-          "source_version": 4,
-          "source_url": "https://www.openstreetmap.org/relation/17758150/history/4",
-          "province_code": "79",
-          "raw_name": "Bảo tàng Lịch sử Thành phố Hồ Chí Minh",
-          "latitude": 10.7879621,
-          "longitude": 106.7049183,
-          "category": "CULTURE",
-          "opening_hours_raw": "Tu-Su 08:00-11:30, 13:00-17:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Tu-Su 08:00-11:30, 13:00-17:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
           "source_record_id": "way/147614676",
           "source_updated_at": "2026-11-29T02:35:03Z",
           "source_version": 6,
@@ -7569,24 +7800,6 @@
           "ticket_price_vnd": null,
           "attribute_tags": {
             "opening_hours": "Mo-Fr 07:00-18:00; Sa-Su 07:00-19:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "way/186249226",
-          "source_updated_at": "2026-08-26T13:25:59Z",
-          "source_version": 17,
-          "source_url": "https://www.openstreetmap.org/way/186249226/history/17",
-          "province_code": "79",
-          "raw_name": "Bảo tàng Chứng tích Chiến tranh",
-          "latitude": 10.77937935,
-          "longitude": 106.6921923,
-          "category": "CULTURE",
-          "opening_hours_raw": "Mo-Su 07:30-12:00, 13:30-17:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 07:30-12:00, 13:30-17:00",
-            "fee": "yes"
           }
         },
         {
@@ -9818,91 +10031,6 @@
           "attribute_tags": {
             "opening_hours": "Mo-Su 07:00-23:00"
           }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/12522290313",
-          "source_updated_at": "2025-01-22T07:04:08Z",
-          "source_version": 1,
-          "source_url": "https://www.openstreetmap.org/node/12522290313/history/1",
-          "province_code": "79",
-          "raw_name": "NGÕ QUÁN",
-          "latitude": 10.7398315,
-          "longitude": 106.6179908,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Fr 07:00-21:00; Sa-Su 07:30-21:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Fr 07:00-21:00; Sa-Su 07:30-21:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/12526289178",
-          "source_updated_at": "2025-06-30T11:29:13Z",
-          "source_version": 12,
-          "source_url": "https://www.openstreetmap.org/node/12526289178/history/12",
-          "province_code": "79",
-          "raw_name": "GBomb Cuisine",
-          "latitude": 10.7888591,
-          "longitude": 106.7152234,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 07:00-21:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 07:00-21:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/12538599497",
-          "source_updated_at": "2025-01-28T07:45:31Z",
-          "source_version": 2,
-          "source_url": "https://www.openstreetmap.org/node/12538599497/history/2",
-          "province_code": "79",
-          "raw_name": "Tiệm trà Ali Đào",
-          "latitude": 10.5372172,
-          "longitude": 107.4131599,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 09:00-22:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 09:00-22:00"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/12543043699",
-          "source_updated_at": "2025-01-30T03:47:44Z",
-          "source_version": 2,
-          "source_url": "https://www.openstreetmap.org/node/12543043699/history/2",
-          "province_code": "79",
-          "raw_name": "Beach House Restaurant & Cocktails",
-          "latitude": 8.6822667,
-          "longitude": 106.6047702,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 08:00-23:30",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 08:00-23:30"
-          }
-        },
-        {
-          "source_name": "OSM_OVERPASS_GEOFABRIK",
-          "source_record_id": "node/12543170671",
-          "source_updated_at": "2025-11-16T05:09:46Z",
-          "source_version": 5,
-          "source_url": "https://www.openstreetmap.org/node/12543170671/history/5",
-          "province_code": "79",
-          "raw_name": "Madame Hà - Vegan & Vegetarian Restaurant",
-          "latitude": 8.6870524,
-          "longitude": 106.6063133,
-          "category": "FOOD",
-          "opening_hours_raw": "Mo-Su 10:00-21:00",
-          "ticket_price_vnd": null,
-          "attribute_tags": {
-            "opening_hours": "Mo-Su 10:00-21:00"
-          }
         }
       ]
     },
@@ -9917,7 +10045,7 @@
         100,
         120
       ],
-      "scoped_records": 549,
+      "scoped_records": 548,
       "count": 100,
       "missing_hours": 51,
       "missing_price": 100,

@@ -1,7 +1,391 @@
 {
   "version": 1,
-  "guide_status": "DRAFT_PENDING_GOLD_IDS_AND_GUIDE_REVIEW",
+  "guide_status": "DRAFT_PENDING_GUIDE_REVIEW",
   "osm_extract_sha256": "fc36f230256fd4976afb099940aef5ae3c1879baf64dc5993f89847ecfa64c07",
+  "osm_updates": {
+    "last_timestamp": "2026-12-26T21:21:21Z",
+    "base_sequence": 4999,
+    "last_sequence": 5012,
+    "files": {
+      "5000": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/000.osc.gz",
+        "bytes": 501229,
+        "sha256": "d533d161db1512b56cd97035774808e6f57a5a49c634ac7e25047c03bc02dcc4"
+      },
+      "5001": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/001.osc.gz",
+        "bytes": 418707,
+        "sha256": "173e2e654ecd6ef46978ec0a1865066237eff0dacfb125f8d4c9248c3203d0d4"
+      },
+      "5002": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/002.osc.gz",
+        "bytes": 706824,
+        "sha256": "f7b9becc5fcd5359b4da240f66139b303c25c0f0c060593181379f3ed03d7297"
+      },
+      "5003": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/003.osc.gz",
+        "bytes": 495872,
+        "sha256": "b104f840a5e2ed86549269fc71ddcd596f38928395be91d8837033e3551dd81f"
+      },
+      "5004": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/004.osc.gz",
+        "bytes": 553444,
+        "sha256": "ef42433a4612095382231ad06d5ce5884af89b515fcf78db5171a9418472f175"
+      },
+      "5005": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/005.osc.gz",
+        "bytes": 622924,
+        "sha256": "a6eed39ac16e2a0340e28a3d7f7f878d48230eb553ffab677eb66e0eb206a044"
+      },
+      "5006": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/006.osc.gz",
+        "bytes": 324123,
+        "sha256": "f522da53d15b4a3208c0ae0d11fb70d2eeeaf912dc3e7814e15ded5073d0ca08"
+      },
+      "5007": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/007.osc.gz",
+        "bytes": 268523,
+        "sha256": "cff2be57e14e624797bc884423e4b17f8f0e639e4587e99ea569e6d9cc1cadd8"
+      },
+      "5008": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/008.osc.gz",
+        "bytes": 391405,
+        "sha256": "acab46d54c51c9eb123f0370d5730f864d65536fa4ba5cbcafa1ac1242e05daf"
+      },
+      "5009": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/009.osc.gz",
+        "bytes": 291473,
+        "sha256": "dc8c40436516b7c710af9a8deea8ec07323784b71aa7f715968f7273bfb2701d"
+      },
+      "5010": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/010.osc.gz",
+        "bytes": 859731,
+        "sha256": "06097b9590ff1671983a6850efdb4f945a00212fafea6adb75eccf9e281c5a6e"
+      },
+      "5011": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/011.osc.gz",
+        "bytes": 461522,
+        "sha256": "2a8f5d6b9c8d874f4d47cd7244944fadfb4411eb20ca3fbe424e2e84a6b12886"
+      },
+      "5012": {
+        "url": "https://download.geofabrik.de/asia/vietnam/updates/000/005/012.osc.gz",
+        "bytes": 394704,
+        "sha256": "5b05c23161373fe4ea6683cd8fa17beaa58310551b2342d8175a816aee3bfee6"
+      }
+    },
+    "records": {
+      "node/10277781609": {
+        "sequence": 5002,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2022-12-21T11:05:16Z"
+      },
+      "node/10694805105": {
+        "sequence": 5003,
+        "action": "delete",
+        "version": 3,
+        "updated_at": "2026-05-04T05:04:48Z"
+      },
+      "node/12168408876": {
+        "sequence": 5007,
+        "action": "modify",
+        "version": 5,
+        "updated_at": "2026-12-21T11:48:30Z",
+        "attribute_tags": {
+          "check_date:opening_hours": "2026-12-21"
+        }
+      },
+      "node/12372805701": {
+        "sequence": 5011,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2024-11-25T02:54:16Z"
+      },
+      "node/12728534045": {
+        "sequence": 5003,
+        "action": "delete",
+        "version": 6,
+        "updated_at": "2026-04-14T14:33:23Z"
+      },
+      "node/12815906301": {
+        "sequence": 5007,
+        "action": "modify",
+        "version": 4,
+        "updated_at": "2026-12-21T15:03:08Z",
+        "attribute_tags": {
+          "opening_hours": "Mo-Su 09:00-22:00"
+        }
+      },
+      "node/12830575038": {
+        "sequence": 5007,
+        "action": "modify",
+        "version": 2,
+        "updated_at": "2026-12-21T11:34:54Z",
+        "attribute_tags": {
+          "check_date:opening_hours": "2026-12-21"
+        }
+      },
+      "node/13110584901": {
+        "sequence": 5008,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2025-08-31T15:08:53Z"
+      },
+      "node/13165046921": {
+        "sequence": 5006,
+        "action": "delete",
+        "version": 15,
+        "updated_at": "2025-09-23T13:10:03Z"
+      },
+      "node/13638074226": {
+        "sequence": 5007,
+        "action": "delete",
+        "version": 5,
+        "updated_at": "2026-03-11T11:27:35Z"
+      },
+      "node/13912129701": {
+        "sequence": 5011,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2026-06-05T11:45:05Z"
+      },
+      "node/14074599201": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 2,
+        "updated_at": "2026-12-14T04:09:13Z",
+        "attribute_tags": {
+          "fee": "yes",
+          "opening_hours": "08:00-18:30"
+        }
+      },
+      "node/14244888061": {
+        "sequence": 5006,
+        "action": "delete",
+        "version": 14,
+        "updated_at": "2026-10-03T05:16:08Z"
+      },
+      "node/3741166993": {
+        "sequence": 5011,
+        "action": "delete",
+        "version": 4,
+        "updated_at": "2022-06-14T03:04:59Z"
+      },
+      "node/4068135684": {
+        "sequence": 5006,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2022-04-04T06:40:48Z"
+      },
+      "node/4089362511": {
+        "sequence": 5006,
+        "action": "delete",
+        "version": 3,
+        "updated_at": "2022-05-09T09:37:43Z"
+      },
+      "node/4352241691": {
+        "sequence": 5011,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2016-08-16T08:36:06Z"
+      },
+      "node/4380328291": {
+        "sequence": 5001,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2019-11-29T12:24:20Z"
+      },
+      "node/4380328692": {
+        "sequence": 5001,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2019-11-29T12:24:19Z"
+      },
+      "node/4541141193": {
+        "sequence": 5007,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2018-12-19T09:07:19Z"
+      },
+      "node/4557017191": {
+        "sequence": 5007,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2018-11-04T14:01:31Z"
+      },
+      "node/4838067235": {
+        "sequence": 5003,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2017-05-06T07:37:12Z"
+      },
+      "node/4838067236": {
+        "sequence": 5003,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2017-05-06T07:37:12Z"
+      },
+      "node/5485723255": {
+        "sequence": 5012,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2019-08-06T13:19:00Z"
+      },
+      "node/5623291944": {
+        "sequence": 5012,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2019-08-06T13:19:00Z"
+      },
+      "node/6029367225": {
+        "sequence": 5001,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2025-06-06T14:23:14Z"
+      },
+      "node/6029367228": {
+        "sequence": 5001,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2018-11-01T10:48:20Z"
+      },
+      "node/6348025536": {
+        "sequence": 5012,
+        "action": "modify",
+        "version": 3,
+        "updated_at": "2026-12-26T09:01:17Z",
+        "attribute_tags": {
+          "check_date:opening_hours": "2026-12-26"
+        }
+      },
+      "node/7004037185": {
+        "sequence": 5005,
+        "action": "delete",
+        "version": 1,
+        "updated_at": "2019-11-23T12:12:49Z"
+      },
+      "node/8259224117": {
+        "sequence": 5004,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2023-08-19T16:38:41Z"
+      },
+      "node/9633639625": {
+        "sequence": 5005,
+        "action": "delete",
+        "version": 2,
+        "updated_at": "2022-04-04T14:33:28Z"
+      },
+      "relation/17758150": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 5,
+        "updated_at": "2026-12-14T05:31:53Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes",
+          "opening_hours": "Tu-Su 08:00-11:30, 13:00-17:00"
+        }
+      },
+      "way/186249226": {
+        "sequence": 5012,
+        "action": "modify",
+        "version": 20,
+        "updated_at": "2026-12-26T08:00:21Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes",
+          "opening_hours": "07:30-17:30"
+        }
+      },
+      "way/220753354": {
+        "sequence": 5004,
+        "action": "modify",
+        "version": 7,
+        "updated_at": "2026-12-18T07:52:25Z",
+        "attribute_tags": {
+          "charge": "30000 VND",
+          "fee": "yes"
+        }
+      },
+      "way/580493869": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 8,
+        "updated_at": "2026-12-14T05:31:53Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes"
+        }
+      },
+      "way/751056607": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 3,
+        "updated_at": "2026-12-14T05:31:53Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes"
+        }
+      },
+      "way/802105071": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 9,
+        "updated_at": "2026-12-14T05:31:53Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes"
+        }
+      },
+      "way/802157425": {
+        "sequence": 5000,
+        "action": "modify",
+        "version": 8,
+        "updated_at": "2026-12-14T05:31:53Z",
+        "attribute_tags": {
+          "charge": "60000 VND",
+          "fee": "yes"
+        }
+      }
+    }
+  },
+  "guide_gold_review": {
+    "release_id": "7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c",
+    "export_sha256": "75139b14c1ba518f3c18b778c302377f0dc69d6e6cf76b0571cb1a8d227f4ccf",
+    "silver_mapping_snapshot_id": "9096790870310542487",
+    "osm_mapping_parquet_sha256": "b8cf46359b2892fe37d8072818c18586830eba8f74ccb8f17531264b6d7748fb",
+    "matched": {
+      "way/565592419": "bc2126e8-d523-5ebd-a7eb-838a11a146f9",
+      "node/7127464285": "2de08f5d-a824-5953-9c84-3c5c276c7555",
+      "node/12344125229": "84f1dbb8-c735-55bb-a7ed-b6f378438272",
+      "way/1574932306": "541e03d4-f35d-50b8-87d7-5af520ab5ac1",
+      "way/1368599361": "91e417c7-be0d-5298-ab55-85e4ca1be7ff",
+      "way/694831926": "69774fe9-58f3-5637-a669-89bfd6076a24",
+      "way/1582902098": "d454d558-1c3a-5eb1-bd3b-2bc356728f2d",
+      "way/1582902152": "b9c716f0-6f34-50f4-9410-a15d781f6ec5",
+      "way/37629143": "4f633250-7244-55ff-8aed-d97547a9667f",
+      "way/340128580": "442cb231-b662-5c82-a62c-d6cdfd2a95ef",
+      "way/704147278": "3ace727c-3cca-567e-876f-d69e29fe8f89",
+      "way/37933258": "f00498b8-738e-5fef-b4a7-816192ee3ef0",
+      "node/1152345096": "d7c8b564-e2ff-5511-a678-18bef7172824",
+      "node/1152350875": "d514c36a-a3f9-58ff-80cb-b25510f1cd8c",
+      "relation/20657435": "2f672729-7495-5125-831d-cb1c4f55dbb5",
+      "node/5274759821": "aff193e1-3241-5eb4-aea3-0ca34feb5987",
+      "way/186249226": "d23d39c1-9f5b-52d8-a5ae-de5cd7ae87c4",
+      "way/39598493": "613b6a58-6916-565c-8ccd-d18fd37f2b7e",
+      "way/39514793": "09f7428e-3181-55b8-b814-ff66360a7db6",
+      "way/39514795": "4586fb67-7383-5eca-a058-3492bade3ccc",
+      "way/808022726": "fefc2a35-1302-500a-bc15-2cc06678b50b",
+      "way/467994898": "786607dd-e245-5c3c-a0a8-16b6ec6b7290",
+      "node/357411246": "42496dbe-0233-52b5-bf72-dc8ef47f98a8",
+      "node/3482735052": "5a0d76f3-07cc-587d-b5dc-438f3ae06ae9",
+      "node/7111494204": "756b6f44-0d44-5444-be54-ad9ad2b30caa",
+      "node/12441398184": "c0683be4-7e97-5b29-ba23-02767b5ebff9",
+      "node/5482745524": "454ad2ca-fbc8-5dae-bd38-8669a42d48e2"
+    },
+    "unresolved": []
+  },
   "osm_additions": [
     {
       "source_name": "OSM_OVERPASS_GEOFABRIK",
@@ -18,6 +402,26 @@
           "name": "Chùa Trấn Quốc",
           "fee": "no",
           "opening_hours": "Mo-Su 07:30-11:30, 13:30-17:30"
+        }
+      }
+    },
+    {
+      "source_name": "OSM_OVERPASS_GEOFABRIK",
+      "source_record_id": "node/14521129421",
+      "source_updated_at": "2026-12-25T17:03:00Z",
+      "province_code": "01",
+      "raw_name": "Rainbow Slide",
+      "latitude": 21.0772017,
+      "longitude": 105.8356283,
+      "osm_update_sequence": 5011,
+      "raw_payload": {
+        "version": 1,
+        "category": "ENTERTAINMENT",
+        "tags": {
+          "name": "Rainbow Slide",
+          "sport": "yes",
+          "tourism": "attraction",
+          "charge": "50,000 VND"
         }
       }
     }

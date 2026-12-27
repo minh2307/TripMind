@@ -38,6 +38,30 @@ def priority(poi):
     return (not (hours and price), not price, not hours, poi["category"] == "FOOD")
 
 
+def apply_osm_updates(rows, updates):
+    updated_rows = []
+    for row in rows:
+        revision = updates.get(row["source_record_id"])
+        if revision is None:
+            updated_rows.append(row)
+            continue
+        if revision["action"] == "delete":
+            continue
+        payload = row["raw_payload"]
+        tags = revision["attribute_tags"]
+        if revision["action"] != "modify" or revision["version"] <= payload["version"] or set(tags) - set(ATTRIBUTE_TAGS):
+            raise ValueError(f"Invalid OSM revision for {row['source_record_id']}")
+        unchanged_tags = {key: value for key, value in payload["tags"].items() if key not in ATTRIBUTE_TAGS}
+        updated_rows.append({
+            **row,
+            "source_updated_at": revision["updated_at"],
+            "raw_payload": {**payload, "version": revision["version"], "tags": {**unchanged_tags, **tags}},
+            "osm_update_sequence": revision["sequence"],
+            "location_source_version": payload["version"],
+        })
+    return updated_rows
+
+
 def select_pois(rows, limit):
     if any(row["source_name"] != SOURCE for row in rows):
         raise ValueError("Golden Seed curation only accepts approved OSM capture rows")
@@ -78,6 +102,7 @@ def select_pois(rows, limit):
             "opening_hours_raw": hours["raw"] if hours else None,
             "ticket_price_vnd": price,
             "attribute_tags": evidence,
+            **{key: row[key] for key in ("osm_update_sequence", "location_source_version") if key in row},
         })
 
     pois = []
@@ -117,10 +142,12 @@ def build_seed(captures):
     curation = json.loads((settings.repo_root / "pipelines/data/golden_seed_curation_v1.json").read_text())
     if curation["osm_extract_sha256"] != extract["sha256"]:
         raise ValueError("Golden Seed curation belongs to a different OSM extract")
+    revisions = curation["osm_updates"]
     seed = {
         "version": 1,
         "status": "CURATION_REQUIRED",
         "guide_status": curation["guide_status"],
+        "guide_gold_review": curation["guide_gold_review"],
         "source": {
             "name": SOURCE,
             "contract": contract["id"],
@@ -129,6 +156,7 @@ def build_seed(captures):
             "attribution": "© OpenStreetMap contributors; extract by Geofabrik",
             "extract_url": extract["url"],
             "extract_sha256": extract["sha256"],
+            "updates": {key: value for key, value in revisions.items() if key != "records"},
         },
         "boundary": {
             "dataset_version": admin["version"],
@@ -147,6 +175,7 @@ def build_seed(captures):
             if any(row["province_code"] != province for row in rows):
                 raise ValueError(f"Wrong province in capture for {province}")
             rows.extend(row for row in curation["osm_additions"] if row["province_code"] == province)
+            rows = apply_osm_updates(rows, revisions["records"])
             if codes:
                 area = [communes[code] for code in codes]
                 if any(u["parent_code"] != province or not u.get("geometry_geojson") for u in area):

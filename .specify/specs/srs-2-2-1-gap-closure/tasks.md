@@ -91,17 +91,42 @@ Các đường dẫn trong task tính từ root repo. Test file mới chỉ là 
   | Hotspot | POI | Có giờ | Có giá | Có cả hai |
   |---|---:|---:|---:|---:|
   | Đà Nẵng–Hội An | 150 | 149 | 3 | 2 |
-  | Hà Nội | 150 | 144 | 12 | 6 |
-  | Đà Lạt | 120 | 114 | 0 | 0 |
-  | TP.HCM mở rộng | 150 | 147 | 3 | 0 |
+  | Hà Nội | 150 | 143 | 13 | 6 |
+  | Đà Lạt | 120 | 113 | 0 | 0 |
+  | TP.HCM mở rộng | 150 | 142 | 10 | 2 |
   | Phú Quốc | 100 | 49 | 0 | 0 |
-  | **Tổng** | **670** | **603** | **18** | **8** |
+  | **Tổng** | **670** | **596** | **26** | **10** |
 
-  Thiếu giờ ở 67/670 (10,0%) và thiếu giá ở 652/670 (97,3%). Đợt đối chiếu Wikidata lấy đủ 101 QID liên kết vào `2026-12-26T17:29:45Z` theo contract CC0, tối đa 50 QID/lượt. Cả đợt tìm được 0 mục có P3025/P2555 hoặc P8626/P8627. Snapshot bằng chứng nằm tại `.data/province-crawl/golden-seed-wikidata.json`. Rà bổ sung bản PBF cục bộ với thẻ `fee`/`charge` ở nhóm điểm tham quan chưa có trong capture. Chùa Trấn Quốc (`way/220302249` v20) có giờ và `fee=no`. Bến hoa Phúc Xá có thẻ `fee=donation` nên giá vé vẫn thiếu bằng chứng. Hai portal trong D04 có phạm vi QA thủ công.
+  Thiếu giờ ở 74/670 (11,0%) và thiếu giá ở 644/670 (96,1%). Đợt đối chiếu Wikidata lấy đủ 101 QID liên kết vào `2026-12-26T17:29:45Z` theo contract CC0, tối đa 50 QID/lượt. Cả đợt tìm được 0 mục có P3025/P2555 hoặc P8626/P8627. Snapshot bằng chứng nằm tại `.data/province-crawl/golden-seed-wikidata.json`. Rà bổ sung bản PBF cục bộ với thẻ `fee`/`charge` ở nhóm điểm tham quan chưa có trong capture. Chùa Trấn Quốc (`way/220302249` v20) có giờ và `fee=no`. Bến hoa Phúc Xá có thẻ `fee=donation` nên giá vé vẫn thiếu bằng chứng. Hai portal trong D04 có phạm vi QA thủ công.
 
-  `pipelines/data/golden_seed_curation_v1.json` chứa 10 tuyến Guide nháp, hai tuyến mỗi hotspot. Mọi điểm dừng trỏ tới POI được chọn cùng hotspot. Còn bước ánh xạ ID Gold và duyệt cùng Guide trước khi xuất bản. Chưa có danh mục được xác nhận cho bốn nhóm affiliate. Stack disposable, phần live của T051 và T052 đang chờ T047 đạt AC18.
+  **Cập nhật Geofabrik đến `2026-12-26T21:21:21Z`.** Đối chiếu 13 tệp delta liên tiếp, từ sequence 5000 đến 5012, theo ID OSM trong các capture đã duyệt. Giữ bằng chứng cho 12 lần chỉnh thẻ giờ/giá và loại 26 bản ghi bị xóa khỏi bản trích xuất kế tiếp, gồm quán Mỹ Thoa đã nằm trong bộ ứng viên. Giá tăng từ 18 lên 25 POI, giờ giảm từ 603 xuống 597 do một bản ghi bị xóa và năm POI chỉ có giá được ưu tiên ở TP.HCM. Các bản ghi cập nhật ghi sequence, phiên bản thẻ và phiên bản tọa độ gốc. Bảy mức giá mới ở TP.HCM mở rộng khớp biểu phí phổ thông công bố. [Dữ liệu cập nhật Geofabrik](https://download.geofabrik.de/asia/vietnam/updates/) · [Công báo TP.HCM, Nghị quyết 29/2026/NQ-HĐND](https://tphcm.cdnchinhphu.vn/document/2026/10/8/292026nq-hdnd-17914300272591444856588.pdf#page=2)
+
+  **Rà thêm giá vé.** Geofabrik vẫn ở sequence 5012 tại thời điểm kiểm tra. Đối chiếu cả điểm tham quan mới ngoài capture cũ trong 13 tệp delta và kiểm tra polygon HDX cho Hà Nội. Bổ sung thẻ `charge=50,000 VND` từ sequence 5011 cho điểm trượt cầu vồng (`node/14521129421` v1). Đây là phí của trò chơi tại điểm này. Việc ưu tiên POI có giá thay một POI chỉ có giờ trong danh sách Hà Nội. Truy vấn bổ sung Wikidata CC0 theo P2555, có tọa độ và đơn vị VND, trả về 0 mục. [Điểm trượt cầu vồng trên OSM](https://www.openstreetmap.org/node/14521129421/history/1)
+
+  **Guide đã có đủ 27 ánh xạ.** Bảng `silver.destination_source_mappings` tại snapshot `9096790870310542487` của release `7b51476c6328228dfb300a234a341c67f92b76199d75c976f12125a86a084c1c` xác nhận trực tiếp cả 27 điểm dừng. Dinh Độc Lập (`way/39598493`) ánh xạ tới `613b6a58-6916-565c-8ccd-d18fd37f2b7e` và Chợ Bến Thành (`way/39514795`) tới `4586fb67-7383-5eca-a058-3492bade3ccc`. Cả 10 tuyến trong `pipelines/data/golden_seed_curation_v1.json` còn chờ Guide duyệt.
+
+  **Affiliate đã đối chiếu cả bốn nhóm.** Snapshot Gold cùng release `6060644616812010495` và snapshot mới nhất trong bản lưu `5001081627696700303` đều có cùng bốn fixture. Tab Tài nguyên của bảng dự án chứa tài liệu mô tả Affiliate. Bằng chứng phê duyệt tài khoản hoặc chiến dịch TripMind còn thiếu cho cả bốn nhóm.
+
+  | Nhóm | Fixture trong Gold | Chương trình công khai đã xác minh |
+  |---|---|---|
+  | HOTEL | BookingStayVN | [Traveloka Affiliate](https://www.traveloka.com/vi-vn/p/affiliate) hỗ trợ liên kết khách sạn qua tài khoản được duyệt. |
+  | FOOD | LocalFoodGuideVN | ShopeeFood hỗ trợ liên kết tới nhà hàng tham gia cho tài khoản KOL/KOC đủ điều kiện. [ShopeeFood Affiliate](https://help.shopee.vn/portal/10/article/174169-H%C6%B0%E1%BB%9Bng-d%E1%BA%ABn-s%E1%BB%AD-d%E1%BB%A5ng-h%E1%BB%87-th%E1%BB%91ng-ShopeeFood-Affiliate) |
+  | ACTIVITY | TicketPlayVN | [Klook Affiliate](https://affiliate.klook.com/home) có chương trình cho website giới thiệu hoạt động và vé tham quan. |
+  | TRANSPORT | MoveEasyVN | [12Go Affiliate](https://www.travelpayouts.com/en/offers/12go-affiliate-program/) có chương trình liên kết xe khách, tàu và phà tại Việt Nam. |
+
+  Cần danh mục chiến dịch được xác nhận cho TripMind cùng liên kết theo dõi phù hợp và dữ liệu đối soát theo D06. Stack disposable, phần live của T051 và T052 đang chờ T047 đạt AC18.
+
+  Nguồn bổ sung để Data Engineering xem xét quyền sử dụng và phạm vi theo D04 gồm biểu vé của Trung tâm Bảo tồn Di sản Hội An, trang thông tin Văn Miếu và danh mục Bảo tàng Lâm Đồng. Tiếp tục dùng Geofabrik cho bộ ứng viên cho tới khi có quyết định nguồn. [Di sản Hội An](https://hoianheritage.danang.gov.vn/vi/news/Tin-tuc-su-kien/thong-bao-ve-hoat-dong-tham-quan-khu-pho-co-hoi-an-1711.html) · [Văn Miếu](https://www.vanmieu.gov.vn/vi/introduction/visitor-information) · [Bảo tàng Lâm Đồng](https://dalat.vn/vi/baotangld)
 
   **Kiểm tra T047.** Sinh lại bằng `.venv/bin/python -m scripts.golden_seed --output <tệp-tạm>` và `cmp` khớp từng byte. Sửa một bản sao capture khiến CLI thoát lỗi checksum và không sinh đầu ra. Đối chiếu độc lập 670 ID, phiên bản, thẻ giờ/giá và 10 tuyến với capture gốc. `.venv/bin/python -m pytest -q tests/unit/test_golden_seed.py tests/unit/test_attribute_parser.py` qua 77 ca. Chạy `timeout 60s env -u RUN_INTEGRATION_TESTS -u RUN_DUCKDB_EXTENSION_TESTS make PYTHON=.venv/bin/python verify test` ngoài sandbox qua Ruff, 472 unit và validation 6 contracts/62 OpenAPI paths/5 Kafka schemas/8 bảng. Full discovery qua 472 ca, skip 55.
+
+  **Kiểm tra lượt cập nhật.** Chạy lại CLI và `cmp` khớp từng byte. Đối chiếu checksum 13 tệp delta, 38 thay đổi đã lưu và 25 ID Guide với bản xuất Gold. Pytest cho hai tệp Golden Seed và parser qua 78 ca. Chạy lại cùng lệnh `make verify test` ngoài sandbox, Ruff và contract validation đạt. Full discovery qua 473 ca, skip 55.
+
+  **Kiểm tra lượt rà giá vé và ánh xạ.** Sinh lại bộ dữ liệu bằng CLI và `cmp` khớp từng byte. Đọc bản sao Parquet từ snapshot Iceberg để kiểm tra 27/27 ánh xạ và bốn nhóm fixture trên cả hai snapshot. Đối chiếu thẻ phí mới với checksum và nội dung delta 5011. `.venv/bin/python -m pytest -q tests/unit/test_golden_seed.py tests/unit/test_attribute_parser.py` qua 78 ca. Ruff qua trên script và test liên quan.
+
+  Ngày 27/12/2026 đã chuẩn bị [hồ sơ duyệt T047](#hồ-sơ-duyệt-t047) cho nguồn giá vé, bốn nhóm affiliate và 10 tuyến Guide. Hồ sơ ghi nguồn chính thức, phạm vi xin duyệt và nội dung còn thiếu của từng tuyến. Chờ phê duyệt nguồn, chiến dịch đối tác và tuyến Guide để xác nhận phần dữ liệu của AC18.
+
+  Bản Word để gửi gồm [hồ sơ xin duyệt nguồn giá vé](t047-send-pack/01-Ho-so-xin-duyet-nguon-gia-ve.docx), [bốn thư xác nhận affiliate](t047-send-pack/02-Ho-so-xac-nhan-4-nhom-affiliate.docx) và [10 phiếu duyệt tuyến Guide](t047-send-pack/03-Phieu-duyet-10-tuyen-Guide.docx). Đã kiểm tra bố cục bằng LibreOffice, đủ bốn thư và đúng 27 ID Gold trên 10 phiếu. Hồ sơ đang chờ phản hồi của bên cung cấp dữ liệu, đối tác và Guide phụ trách.
 
 - [x] T048 [P1] [US7] Đồng bộ OpenAPI với supported runtime methods/schemas/security và thêm drift gate — G30; AC18; FR-API-002..006, FR-FIN-001/002, FR-AI-005. Sửa `specs/openapi/gold-data-api.v1.yaml`, `scripts/validate_sprint1.py`, `tests/unit/test_validate_sprint1.py` và contract tests. **Depends:** T024/T026/T029/T032/T033/T036/T045. **Check:** 47 runtime paths baseline so với16 stored được giải quyết, so method+normalized parameters+roles/enums/errors; endpoint planned chưa implement không được ghi là runtime đã có; giữ legacy compatibility được review.
 
@@ -123,3 +148,49 @@ T001–T008/T009 là đợt đầu đề xuất. T049 có thể chuẩn bị đ�
 dependency trước khi review lựa chọn. D01/D02/D03/D04/D05/D06 tại spec phải được
 ghi/chốt tại task liên quan trước bật production hoặc migration lớn.
 Các trạng thái nghiệm thu còn thiếu được ghi tại T047, T051 và T052.
+
+## Hồ sơ duyệt T047
+
+Rà soát ngày 27/12/2026. Bộ ứng viên hiện có 670 POI. Trong 644 POI thiếu giá, 523 thuộc nhóm `FOOD` và 121 thuộc các nhóm khác. Ưu tiên xin biểu giá cho điểm tham quan và các điểm dừng Guide. Với nhà hàng, bãi biển hoặc không gian công cộng, xác minh phí vào cửa nếu có. Giá thực đơn, phí gửi xe và phí dịch vụ giữ theo phạm vi riêng. Product Owner cần xác nhận cách ghi nhận và tính nghiệm thu đối với POI không áp dụng vé vào cửa.
+
+### Nguồn chính thức đề nghị duyệt theo D04
+
+| Hotspot | Nguồn và phạm vi có thể xin duyệt | Nội dung cần chốt trước khi nhập |
+|---|---|---|
+| Đà Nẵng–Hội An | Biểu phí thường được công bố ở mức 50.000 đồng cho Bảo tàng Đà Nẵng và 40.000 đồng cho Bảo tàng Mỹ thuật Đà Nẵng theo công bố về Nghị quyết 47/2026/NQ-HĐND. Trung tâm Bảo tồn Di sản Hội An công bố phạm vi của các gói vé 80.000 và 120.000 đồng. [Công bố biểu phí Đà Nẵng](https://cttdt.danangportal.gov.vn/vi/w/muc-thu-phi-tham-quan-cac-cong-trinh-van-hoa-thuoc-bao-tang-da-nang-va-bao-tang-dieu-khac-cham-da-nang) · [Thông báo vé Hội An](https://hoianheritage.danang.gov.vn/vi/news/Tin-tuc-su-kien/thong-bao-ve-hoat-dong-tham-quan-khu-pho-co-hoi-an-1711.html) | Xác nhận mức phổ thông và mức ưu đãi Mỹ thuật vì bài hướng dẫn du lịch nêu 20.000 đồng. Với Hội An, xin danh mục điểm thuộc từng gói và thông tin vé lẻ nếu có. Phí gói lưu ở cấp gói để tránh cộng nhiều lần. [Bài hướng dẫn du lịch Đà Nẵng](https://danangportal.gov.vn/web/dng/ve-tham-quan/-/ngu-hanh-son-va-he-thong-bao-tang-gia-ve-binh-dan) |
+| Hà Nội | Hoàng thành Thăng Long công bố vé ngày 100.000 đồng, Hỏa Lò công bố vé tham quan 50.000 đồng. Bảo tàng Lịch sử Quốc gia công bố vé người lớn 40.000 đồng gồm hai cơ sở. [Hoàng thành](https://hoangthanhthanglong.vn/gia-ve-tham-quan-hoang-thanh-thang-long/) · [Hỏa Lò](https://hoalo.vn/Home/Ve) · [Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/VI/Articles/3108/ve-va-le-phi) | Xin lịch hiệu lực và ngoại lệ. Tách vé ngày với tour đêm. Xác định cơ sở bảo tàng của tuyến Guide và cách tham chiếu vé chung. Trang Hoàng thành hiện ghi mở cả tuần, trong khi OSM của tuyến ghi từ thứ Ba đến Chủ Nhật. [Lịch Hoàng thành](https://hoangthanhthanglong.vn/) |
+| Đà Lạt | Crazy House niêm yết 80.000 đồng cho khách cao từ 1,4 m. Cổng du lịch Đà Lạt có mục Dinh I, Dinh III và Bảo tàng Lâm Đồng. [Crazy House](https://crazyhouse.vn/tham-quan) · [Dinh I](https://dalat.vn/vi/dinhi) · [Dinh III](https://dalat.vn/vi/dinhiii) · [Bảo tàng Lâm Đồng](https://dalat.vn/vi/baotangld) | Xin đơn vị vận hành xác nhận biểu đang áp dụng cho hai dinh và bảo tàng do các trang danh mục thiếu mốc hiệu lực rõ. Crazy House ghi đóng 18:00, còn bản OSM ghi 19:00. Giữ điều kiện chiều cao khi ghi biểu vé. |
+| TP.HCM mở rộng | Dinh Độc Lập công bố vé người lớn 40.000 đồng vào Dinh và 80.000 đồng cho Dinh kèm khu trưng bày. Công báo có Nghị quyết 29/2026/NQ-HĐND để đối chiếu phí bảo tàng, Bạch Dinh và di tích Côn Đảo. [Dinh Độc Lập](https://dinhdoclap.gov.vn/gio-tham-quan/) · [Công báo TP.HCM](https://tphcm.cdnchinhphu.vn/document/2026/10/8/292026nq-hdnd-17914300272591444856588.pdf#page=2) | Chốt hạng vé Dinh phù hợp với điểm dừng. Phân biệt giờ tham quan 07:00–18:00 với giờ bán vé tại từng cổng. Công báo ghi chi nhánh Bảo tàng Hồ Chí Minh chưa tổ chức thu phí, cần xác nhận phạm vi cơ sở Bến Nhà Rồng và lưu nguồn trước khi ghi miễn phí. |
+| Phú Quốc | VinWonders và Sun World Hòn Thơm công bố giá hoặc cấu phần gói chính thức, phù hợp để xin dữ liệu cho các điểm tương ứng khi đã đối chiếu ID. Cổng Đặc khu xác nhận địa chỉ Nhà tù Phú Quốc. HĐND An Giang đã bãi bỏ biểu phí cũ của Suối Tranh từ 30/10/2026. [VinWonders Phú Quốc](https://vinwonders.com/vi/wonderpedia/news/gia-ve-vinwonders-phu-quoc-combo-voucher-hot/) · [Sun World Hòn Thơm](https://sunworld.vn/hon-thom/tin-tuc-sunworld/thong-bao-bang-gia-tai-sun-world-phu-quoc-tu-24-04-2023html) · [Nhà tù Phú Quốc](https://phuquoc.angiang.gov.vn/ky-uc-di-tich-lich-su-nha-tu-phu-quoc) · [Nghị quyết 73/2026/NQ-HĐND](https://vpddbqh-hdnd.angiang.gov.vn/trang/VanBan/chitietvb.aspx?itemID=464&lname=QuanLyVanBan&loaivb=V%C4%83n+b%E1%BA%A3n+Quy+ph%E1%BA%A1m+ph%C3%A1p+lu%E1%BA%ADt) | Xin đơn vị quản lý xác nhận biểu hiện hành và giờ vào Suối Tranh, đồng thời xin điều kiện vào Nhà tù. Giữ giá Suối Tranh trống trong khi chờ xác nhận. Gói Hòn Thơm gồm nhiều dịch vụ. Giá từng gói cần gắn đúng phạm vi và ngày áp dụng. |
+
+Mỗi hồ sơ nguồn cần bên phát hành, URL hoặc bản biểu giá có ngày, điểm hoặc gói áp dụng, giá phổ thông bằng VND theo đơn vị tính, điều kiện miễn giảm, ngày hiệu lực, lịch cập nhật và quyền thu thập, lưu trữ, hiển thị lại cùng yêu cầu ghi nguồn. Data Engineering ghi quyết định D04 và cách lấy được phép trước khi đưa nguồn vào pipeline. Ưu tiên xin bảng dữ liệu từ đơn vị quản lý theo `source_record_id` hoặc theo tên và địa chỉ để đối chiếu Gold.
+
+### Hồ sơ xác nhận affiliate
+
+Trạng thái hiện tại là 0/4 chiến dịch TripMind có bằng chứng phê duyệt. Hồ sơ chung cho mỗi nhóm gồm xác nhận tài khoản hoặc mã chiến dịch, điều khoản đang áp dụng cho kênh web/app TripMind, phạm vi địa lý và sản phẩm, link theo dõi thử theo POI hoặc tuyến, tên tham số giữ được mã click qua redirect và một mẫu đối soát đã ẩn dữ liệu cá nhân. Mẫu đối soát cần mã chuyển đổi, mã click hoặc `sub_id`, thời điểm, đơn vị tiền, trạng thái hoàn tất/hủy/hoàn và hoa hồng ròng. Đối chiếu cửa sổ nhà cung cấp với Last-Click 7 ngày của TripMind, chính sách chia 35%/45%, T+45 và chặn self-click theo D06.
+
+| Nhóm | Phần còn phải xác nhận với chương trình |
+|---|---|
+| HOTEL | Chiến dịch Traveloka/Partnerize chấp nhận TripMind, danh sách lưu trú có hoa hồng tại hotspot và link khách sạn cụ thể. Cần mẫu đơn hoàn tất và đơn hủy để kiểm tra đối soát. [Traveloka Affiliate](https://www.traveloka.com/vi-vn/p/affiliate) |
+| FOOD | Tư cách tài khoản TripMind hoặc Guide được ShopeeFood công nhận và quyền đặt link trực tiếp trên web/app TripMind. Cần quán đang tham gia ở từng khu vực dự kiến dùng, link mở đúng quán và bằng chứng giữ attribution khi mở app. [ShopeeFood Affiliate](https://help.shopee.vn/portal/10/article/174169-H%C6%B0%E1%BB%9Bng%20d%E1%BA%ABn%20s%E1%BB%AD%20d%E1%BB%A5ng%20h%E1%BB%87%20th%E1%BB%91ng%20ShopeeFood%20Affiliate) |
+| ACTIVITY | Tài khoản Klook được duyệt và danh sách sản phẩm tham quan cụ thể, đúng điểm, loại vé hoặc gói. Cần link sản phẩm giữ mã click và mẫu chuyển đổi của vé đã dùng hoặc đã hoàn. [Klook Affiliate](https://affiliate.klook.com/home) |
+| TRANSPORT | Chiến dịch 12Go được duyệt, tuyến xe/tàu/phà thực tế phục vụ hotspot và điểm đi/đến phù hợp với lịch trình. Cần link tuyến và mẫu đối soát cho chuyến hoàn tất hoặc bị hủy. [12Go trên Travelpayouts](https://www.travelpayouts.com/en/offers/12go-affiliate-program/) |
+
+### Hồ sơ duyệt 10 tuyến Guide
+
+Kiểm kê trên bộ ứng viên v1 cho thấy 10 tuyến, hai tuyến mỗi hotspot và 27/27 điểm có ID trong release Gold đã lưu. Có 22 điểm dừng thiếu giá và 5 điểm thiếu giờ. Mỗi tuyến cần Guide phụ trách xác nhận thứ tự, khung giờ đề xuất theo ngày, thời lượng, cổng hoặc điểm hẹn, cách di chuyển giữa các điểm, điều kiện vé cùng phương án thay thế khi đóng cửa. Ghi ngày duyệt và phiên bản tuyến hoặc release. Khung giờ đề xuất của Guide và giờ hoạt động có nguồn là hai dữ liệu riêng trong hồ sơ.
+
+| Tuyến | Điểm dừng theo thứ tự | Thiếu giờ / giá | Nội dung Guide cần xác nhận |
+|---|---|---:|---|
+| Hội An qua bảo tàng và nghề truyền thống | Bảo tàng Hội An → Bảo tàng Y học cổ truyền → Precious Heritage | 0 / 2 | Xác nhận hai bảo tàng dùng chung gói vé nào, giờ nghỉ trưa và cách vào Precious Heritage. |
+| Mỹ thuật và lịch sử bên sông Hàn | Bảo tàng Mỹ thuật Đà Nẵng → Bảo tàng Đà Nẵng → Cầu Rồng | 0 / 3 | Xác nhận hai hạng vé bảo tàng và cổng. Ghi rõ phần qua Cầu Rồng và phần xem sự kiện nếu tuyến có sự kiện. |
+| Mỹ thuật và lịch sử khu Ba Đình | Bảo tàng Mỹ thuật Việt Nam → Hoàng thành Thăng Long → Bảo tàng Hồ Chí Minh | 0 / 1 | Chốt ngày chạy tuyến vì lịch OSM của Bảo tàng Hồ Chí Minh có phiên sáng/chiều theo ngày và bỏ trống thứ Sáu. Xác nhận riêng lịch thứ Hai của Hoàng thành. |
+| Dấu tích lịch sử phía nam hồ Hoàn Kiếm | Hỏa Lò → Bảo tàng Phụ nữ Việt Nam → Bảo tàng Lịch sử Quốc gia | 1 / 2 | Chốt cơ sở Bảo tàng Lịch sử Quốc gia, ngày đóng cửa thường lệ và giờ nghỉ trưa. Xác nhận vé ngày ở Hỏa Lò và vé Bảo tàng Phụ nữ. [Lịch Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/vi/Articles/3107/gio-mo-cua) |
+| Dinh I và Bảo tàng Lâm Đồng | Dinh I → Bảo tàng Lâm Đồng | 0 / 2 | Xác nhận giờ kết thúc tham quan ở Dinh I, giờ nghỉ trưa của bảo tàng và vé áp dụng cho cả hai. |
+| Kiến trúc Đà Lạt qua Crazy House và Dinh III | Crazy House → Dinh III | 0 / 2 | Xác nhận Crazy House đóng cửa theo lịch của đơn vị vận hành, hạng vé theo chiều cao và khả năng đi cầu thang. Chốt khung vào Dinh III theo ngày chạy. |
+| Kiến trúc và ký ức ở trung tâm Sài Gòn | Bảo tàng Chứng tích Chiến tranh → Dinh Độc Lập → Bưu điện Trung tâm Sài Gòn | 0 / 2 | Chốt giờ nhận khách cuối tại bảo tàng, hạng vé và cổng Dinh, khu vực có thể tham quan ở Bưu điện. [Điều kiện vé Bảo tàng Chứng tích Chiến tranh](https://ticket.baotangchungtichchientranh.vn/terms-and-conditions.html) |
+| Từ chợ Bến Thành đến Bến Nhà Rồng | Chợ Bến Thành → Bảo tàng Hồ Chí Minh tại Bến Nhà Rồng | 0 / 2 | Xác nhận cổng chợ, giờ mở bảo tàng theo ngày, phạm vi chưa thu phí của cơ sở và tuyến đi bộ phù hợp. |
+| Di tích và tưởng niệm ở nam đảo | Nhà tù Phú Quốc → Đài Tưởng niệm Liệt sĩ → Thiền viện Trúc Lâm Hộ Quốc | 2 / 3 | Xác nhận giờ và điều kiện vào cả ba điểm. Chặng từ Đài Tưởng niệm đến Thiền viện cách khoảng 7,7 km theo đường chim bay. Cần Guide xác nhận phương tiện và thời gian thực tế. |
+| Suối Tranh, vườn tiêu và bãi Bà Kèo | Suối Tranh → Vườn Tiêu Đức Thạnh → Bãi Bà Kèo | 2 / 3 | Xác nhận tiếp cận Suối Tranh theo thời tiết, biểu phí hiện hành, điều kiện đón khách của vườn tiêu và lối tiếp cận bãi. Hai chặng lần lượt cách khoảng 4,1 và 3,2 km theo đường chim bay. |
+
+Ghi phản hồi cho mỗi tuyến theo mẫu `Tên tuyến | Guide phụ trách | Ngày và phiên bản duyệt | Khung giờ, hạng vé và phương án thay thế | Duyệt hoặc cần chỉnh`. T051 dùng release disposable để kiểm tra lại 27 điểm dừng, quyền Guide, tạo và clone tuyến khi phần dữ liệu của AC18 đã được xác nhận. T052 tiếp tục sau T051.

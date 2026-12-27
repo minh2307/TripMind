@@ -56,3 +56,26 @@ def test_curation_normalizes_unambiguous_clock_spelling_and_keeps_raw_evidence()
     pois = select_pois(rows, limit=3)
     assert [p["opening_hours_raw"] for p in pois] == ["08:00-22:00", "05:00-17:00", None]
     assert pois[1]["attribute_tags"]["opening_hours"] == "5h - 17h"
+
+
+def test_osm_delta_removes_deleted_poi_and_replaces_superseded_tags():
+    from scripts.golden_seed import apply_osm_updates, select_pois
+
+    rows = [
+        osm_record(1, "Bảo tàng", {"opening_hours": "08:00-17:00", "fee": "no"}),
+        osm_record(2, "Di tích", {"fee": "no"}),
+    ]
+    updates = {
+        "node/1": {
+            "sequence": 5012, "action": "modify", "version": 2, "updated_at": "2026-12-15T10:00:00Z",
+            "attribute_tags": {"fee": "yes", "charge": "60,000 VND"},
+        },
+        "node/2": {"sequence": 5010, "action": "delete", "version": 1, "updated_at": "2026-12-17T10:00:00Z"},
+    }
+    pois = select_pois(apply_osm_updates(rows, updates), limit=2)
+    assert [p["source_record_id"] for p in pois] == ["node/1"]
+    assert pois[0]["opening_hours_raw"] is None
+    assert pois[0]["ticket_price_vnd"] == 60_000
+    assert pois[0]["source_version"] == 2
+    assert pois[0]["osm_update_sequence"] == 5012
+    assert pois[0]["location_source_version"] == 1
