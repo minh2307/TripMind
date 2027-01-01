@@ -96,3 +96,45 @@ jobs:
 
       - name: Run frontend browser tests
         run: npm run test:e2e
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # The map page embeds maplibre-gl, so an upgrade only reaches the app once this file is rebuilt.
+      - name: Embedded map library matches package.json
+        run: |
+          npm run build:map
+          git diff --exit-code -- src/lib/maplibre-assets.ts
+
+      - name: Store configuration
+        run: npm run check:store
+
+      - name: Bundle for Android and iOS
+        run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/tripmind-mobile"
