@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import time
+import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
@@ -34,6 +36,13 @@ class KnowledgeQueryRequest(BaseModel):
 
 class KnowledgeSyncRequest(BaseModel):
     province_codes: list[str] | None = None
+
+
+class AnswerReportRequest(BaseModel):
+    reason: str = Field(pattern="^(INACCURATE|OFFENSIVE|UNSAFE|OTHER)$")
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=6000)
+    note: str | None = Field(default=None, max_length=500)
 
 
 def _record_rag_usage(
@@ -67,6 +76,36 @@ def _record_rag_usage(
             status,
         ),
     )
+
+
+@router.post("/answer-reports", status_code=status.HTTP_202_ACCEPTED)
+def report_ai_answer(
+    body: AnswerReportRequest,
+    request: Request,
+    _user: AuthContext = Depends(get_current_user),
+) -> dict[str, str]:
+    """Let a signed-in traveler flag an AI answer. The report is stored without the reporter."""
+    report_id = str(uuid.uuid4())
+    request.app.state.db.execute(
+        """
+        INSERT INTO audit_logs (actor_id, action, resource_type, resource_id, metadata_json)
+        VALUES (NULL, %s, 'AI_ANSWER', %s, %s::jsonb)
+        """,
+        (
+            "AI_ANSWER_REPORTED",
+            report_id,
+            json.dumps(
+                {
+                    "reason": body.reason,
+                    "question": redact_pii_text(body.question),
+                    "answer": redact_pii_text(body.answer),
+                    "note": redact_pii_text(body.note),
+                },
+                ensure_ascii=False,
+            ),
+        ),
+    )
+    return {"status": "RECEIVED", "report_id": report_id}
 
 
 @router.post("/knowledge-query")

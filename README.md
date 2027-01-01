@@ -1,7 +1,8 @@
 # TripMind AI
 
 Tourism data lakehouse with a FastAPI backend (`services/api`), Python data
-pipelines (`pipelines`), dbt Gold models (`dbt`) and Next.js web app (`apps/web`).
+pipelines (`pipelines`), dbt Gold models (`dbt`), Next.js web app (`apps/web`) and
+Expo mobile app (`apps/mobile`).
 
 ## Python development
 
@@ -351,6 +352,16 @@ the verification section above. The default `make verify test` stays offline.
 When the FastAPI surface changes, regenerate the checked-in OpenAPI contract
 with `python scripts/validate_sprint1.py --refresh-openapi`, then run
 `make validate-s1` to check it for runtime drift.
+
+## Mobile app
+
+`apps/mobile` is the iOS and Android app for travelers (Expo, one TypeScript codebase). Its checks
+run from that folder: `npm run typecheck`, `npm test` and `npm run check:store`. See
+`apps/mobile/README.md` to run it and `apps/mobile/STORE_SUBMISSION.md` for the store release steps.
+
+Two API endpoints exist for the store rules: `DELETE /api/v1/auth/me` deletes the signed-in
+account and its data after a password check, and `POST /api/v1/ai/answer-reports` records a report
+about an AI answer in `audit_logs`. The web app serves `/privacy`, `/terms` and `/account/delete`.
 
 ## Scope and project rules
 
