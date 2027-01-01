@@ -42,6 +42,12 @@ export function Footer() {
             <Link href="/guide/studio" className="hover:text-[#0EA5E9] transition-colors">
               Hướng dẫn viên
             </Link>
+            <Link href="/privacy" className="hover:text-[#0EA5E9] transition-colors">
+              Quyền riêng tư
+            </Link>
+            <Link href="/terms" className="hover:text-[#0EA5E9] transition-colors">
+              Điều khoản
+            </Link>
           </nav>
 
           <div className="text-xs text-white/60 shrink-0">© 2026 TripMind AI</div>
