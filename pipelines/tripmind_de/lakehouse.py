@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import boto3
@@ -368,6 +369,9 @@ def ensure_minio_bucket(settings: PipelineSettings) -> None:
 
 def get_iceberg_catalog(settings: PipelineSettings) -> RestCatalog:
     """Return configured PyIceberg RestCatalog targeting MinIO S3."""
+    if settings.minio_endpoint:
+        # PyArrow S3 probes AWS EC2 IMDS (~2-6s timeout per scan) against custom endpoints like MinIO.
+        os.environ.setdefault("AWS_EC2_METADATA_DISABLED", "true")
     return RestCatalog(
         name="tripmind_lakehouse",
         **{
@@ -432,7 +436,10 @@ def append_idempotent(
     if not rows:
         return 0
     table = catalog.load_table(table_id)
-    existing_rows = table.scan().to_arrow().to_pylist()
+    try:
+        existing_rows = table.scan(selected_fields=dedup_key_fields).to_arrow().to_pylist()
+    except TypeError:
+        existing_rows = table.scan().to_arrow().to_pylist()
     existing_keys = {tuple(r.get(k) for k in dedup_key_fields) for r in existing_rows}
 
     new_rows: list[dict[str, Any]] = []

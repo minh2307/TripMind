@@ -184,7 +184,11 @@ export function HourlyWeatherStrip({
             Cảnh báo mưa sắp tới
           </span>
         ) : (
-          <span className="font-mono-sm text-primary font-semibold">Khô ráo trong ca dẫn</span>
+          <span className="font-mono-sm text-primary font-semibold">
+            {weather.slots.some((slot) => slot.icon === "rain" || slot.icon === "storm")
+              ? "Có thể mưa nhỏ"
+              : "Khô ráo trong ca dẫn"}
+          </span>
         )}
       </div>
 

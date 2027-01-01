@@ -52,17 +52,17 @@ test("guide changes the selected live stop and meeting while a guest sees the up
     await page.goto("/guide/studio");
     await page.getByLabel("Lịch trình đang chia sẻ").selectOption(id);
     await page.getByLabel("Điểm dừng cần thay").selectOption("1");
-    await page.getByLabel("Điểm thay thế Plan B").selectOption(replacementId);
+    await page.getByLabel("Điểm thay thế").selectOption(replacementId);
     await page.getByLabel("Vĩ độ điểm đón").fill("16.061");
     await page.getByLabel("Kinh độ điểm đón").fill("108.221");
-    await page.getByLabel("Ghim tọa độ cổng đón").fill("Sảnh chính");
+    await page.getByLabel("Tên điểm đón").fill("Sảnh chính");
     await page.getByLabel("Giờ hẹn đón").fill("14:30");
-    await page.getByRole("button", { name: /Đổi Plan B/ }).click();
+    await page.getByRole("button", { name: /Đổi điểm và báo khách/ }).click();
     await expect(guest.getByRole("heading", { name: "Bảo tàng Chăm" })).toBeVisible();
     await expect(guest.getByText(/Sảnh chính.*14:30/)).toBeVisible();
-    await page.getByLabel("Checklist điểm hẹn").fill("Mang vé");
+    await page.getByLabel("Danh sách chuẩn bị").fill("Mang vé");
     await page.getByLabel("Nhắc lịch hẹn").fill("Đến sớm 10 phút");
-    await page.getByRole("button", { name: "Lưu điểm hẹn và checklist" }).click();
+    await page.getByRole("button", { name: "Lưu điểm hẹn và danh sách chuẩn bị" }).click();
     await expect(guest.getByText("Mang vé", { exact: true })).toBeVisible();
     await expect(guest.getByText("Đến sớm 10 phút", { exact: true })).toBeVisible();
   } finally {
@@ -115,7 +115,7 @@ test("signed-in clone and share clicks keep signed itinerary context and the bea
   await page.goto("/trips");
   await page.getByRole("button", { name: "Nhân bản tuyến này" }).click();
   for (const source of ["clone", "share"]) {
-    if (source === "share") await page.getByRole("link", { name: "Xem bản Live" }).click();
+    if (source === "share") await page.getByRole("link", { name: "Xem bản trực tiếp" }).click();
     const popupPromise = page.waitForEvent("popup");
     await page.getByRole("link", { name: /Liên kết đối tác.*Đối tác thử nghiệm/ }).click();
     const popup = await popupPromise;

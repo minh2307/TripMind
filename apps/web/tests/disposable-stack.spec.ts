@@ -67,7 +67,7 @@ test.describe("disposable stack", () => {
 
   test("guide and data admin reach their real protected workspaces", async ({ page }) => {
     await login(page, "TOUR_GUIDE", "/guide/studio");
-    await expect(page.getByRole("heading", { name: "Điều phối Lịch trình sống" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Điều phối chuyến đi trực tiếp" })).toBeVisible();
     await page.evaluate(() => localStorage.removeItem("tripmind_token"));
     await login(page, "DATA_ADMIN", "/data-portal");
     await expect(page.getByRole("table", { name: "Độ phủ theo tỉnh" }).getByRole("row")).toHaveCount(35);

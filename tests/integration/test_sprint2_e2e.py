@@ -142,7 +142,13 @@ def test_tc_de_002_kafka_streaming_and_dlq_isolation() -> None:
     producer.flush()
     producer.close()
 
-    res = consume_kafka_microbatch(settings, group_id=f"test-grp-{uuid.uuid4().hex[:6]}", max_records=100, poll_timeout_ms=4000)
+    res = consume_kafka_microbatch(
+        settings,
+        group_id=f"test-grp-{uuid.uuid4().hex[:6]}",
+        max_records=100,
+        poll_timeout_ms=4000,
+        refresh_handler=lambda _eid: None,
+    )
     assert res["feedback_ingested"] >= 10
     assert res["dlq_routed"] >= 2
 
@@ -330,12 +336,16 @@ def test_tc_de_007_008_tc_nat_003_live_api() -> None:
         assert cov.status_code == 200
         assert cov.json()["province_count"] == 34
 
-        # Thin AI Demo (TC-DE-008: works even when Valhalla is offline using fallback, 100% grounded)
+        # Thin AI Demo (T025/TC-DE-008: works when Valhalla is offline, without falsely certifying fallback as grounded)
         plan = client.post(
             "/api/v1/demo/agent/plan",
             headers=admin_headers,
             json={"prompt": "Lên lịch trình tham quan Đà Nẵng", "transport_mode": "CAR"},
         )
         assert plan.status_code == 200
-        assert plan.json()["grounded_100_pct"] is True
-        assert len(plan.json()["stops"]) >= 1
+        plan_body = plan.json()
+        assert len(plan_body["stops"]) >= 1
+        if plan_body.get("routing_status") == "OK":
+            assert plan_body["grounded_100_pct"] is True
+        else:
+            assert plan_body["grounded_100_pct"] is False

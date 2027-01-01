@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: validate-s1 up up-full down logs bootstrap lint test test-unit verify migrate migration-status duckdb-extensions ingest-osm airflow-connections
+.PHONY: validate-s1 up up-full down logs bootstrap lint test test-unit verify migrate migration-status duckdb-extensions ingest-osm airflow-connections sample-data sample-data-remove
 
 validate-s1:
 	$(PYTHON) scripts/validate_sprint1.py
@@ -45,3 +45,9 @@ ingest-osm:
 
 airflow-connections:
 	docker compose --profile orchestration exec -w /opt/tripmind airflow python -m scripts.configure_airflow_connections
+
+sample-data:
+	$(PYTHON) -m scripts.seed_demo_data
+
+sample-data-remove:
+	$(PYTHON) -m scripts.seed_demo_data --remove

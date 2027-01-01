@@ -42,6 +42,7 @@ interface BudgetSummary {
   overall_utilization_pct: number;
   overall_alert_status: BudgetAlertStatus;
   categories: CategoryBudget[];
+  items?: { id: string; category: keyof typeof CATEGORY_LABELS; title: string; amount_vnd: number }[];
 }
 
 interface GroupMember {
@@ -60,6 +61,7 @@ interface SettlementSummary {
     amount_vnd: number;
     is_settled: boolean;
   }[];
+  expenses?: { id: string; payer_member_id: string; title: string; amount_vnd: number }[];
 }
 
 export function TripFinancePanel({ tripId }: { tripId: string }) {
@@ -361,7 +363,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
           })}
           <button
             type="submit"
-            className="rounded-xl bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:bg-on-primary-fixed-variant"
+            className="self-end rounded-lg bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:bg-on-primary-fixed-variant"
           >
             Lưu hạn mức
           </button>
@@ -388,7 +390,7 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {CATEGORY_LABELS[c]}
                   </option>
                 ))}
               </select>
@@ -452,6 +454,16 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
             </button>
           </div>
         </form>
+        {Boolean(budgets?.items?.length) && (
+          <ul aria-label="Khoản chi đã ghi" className="mt-4 divide-y divide-outline-variant text-body-sm">
+            {budgets?.items?.map((item) => (
+              <li key={item.id} className="flex justify-between gap-3 py-2">
+                <span className="min-w-0 break-words">{item.title} · {CATEGORY_LABELS[item.category]}</span>
+                <span className="font-mono-sm shrink-0">{formatVnd(item.amount_vnd)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* M8 Zero-Sum Group Settlement */}
@@ -662,6 +674,18 @@ export function TripFinancePanel({ tripId }: { tripId: string }) {
                 {lastSplits.map((split) => (
                   <li key={split.member_id}>
                     {members.find((member) => member.id === split.member_id)?.display_name}: {formatVnd(split.amount_vnd)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {Boolean(settlements?.expenses?.length) && (
+              <ul aria-label="Chi tiêu nhóm đã ghi" className="divide-y divide-outline-variant text-body-sm">
+                {settlements?.expenses?.map((expense) => (
+                  <li key={expense.id} className="flex justify-between gap-3 py-2">
+                    <span className="min-w-0 break-words">
+                      {expense.title} · {members.find((member) => member.id === expense.payer_member_id)?.display_name ?? "Thành viên"} trả
+                    </span>
+                    <span className="font-mono-sm shrink-0">{formatVnd(expense.amount_vnd)}</span>
                   </li>
                 ))}
               </ul>

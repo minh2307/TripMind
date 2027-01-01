@@ -2,22 +2,19 @@
 
 from __future__ import annotations
 
-import math
+from itertools import permutations
 from typing import Any
 
 import httpx
 
 from app.core.pii import normalize_vi_text
+from app.modules.demo_ai.geo import haversine_km
+from app.modules.demo_ai.intent import choose_area, prompt_words
+from pipelines.tripmind_de.attribute_parser import DAY_LABELS, DAYS, closed_days, describe_opening_hours
 
-
-def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
-    """Fallback great-circle distance in km when Valhalla is unavailable."""
-    r = 6371.0
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlmb = math.radians(lng2 - lng1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlmb / 2) ** 2
-    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+TOWN_RADIUS_KM = 25.0
+VISIT_SLOTS = ("08:30", "11:00", "14:00", "16:30", "18:30")
+VISIT_MINUTES = 90
 
 
 def decode_valhalla_polyline6(encoded: str) -> list[list[float]]:
@@ -70,6 +67,12 @@ def _extract_valhalla_geometry(trip_payload: dict[str, Any]) -> dict[str, Any] |
     return {"type": "LineString", "coordinates": coords}
 
 
+def can_be_visited(poi: dict[str, Any]) -> bool:
+    """False only when the known opening hours never cover any of the visiting times."""
+    missed = [closed_days(poi.get("opening_hours_json"), slot, VISIT_MINUTES) for slot in VISIT_SLOTS]
+    return any(days is None or len(days) < len(DAYS) for days in missed)
+
+
 class GroundedTravelTools:
     """7-tool boundary enforcing zero-hallucination against Gold DB."""
 
@@ -79,34 +82,64 @@ class GroundedTravelTools:
         self._redis = redis_store
 
     def resolve_admin_unit(self, query: str) -> dict[str, Any] | None:
-        norm_prompt = normalize_vi_text(query)
-        if not norm_prompt:
+        """Find the province named in the prompt, with the location of the town when one is named."""
+        words = [normalize_vi_text(word) for word in prompt_words(query)]
+        if not words:
             return None
-        return self._db.fetch_one(
+        units = self._db.fetch_all(
             """
-            SELECT au.id::text AS id, au.unit_code, au.name
-            FROM administrative_units au
-            LEFT JOIN administrative_unit_aliases aua
-              ON aua.administrative_unit_id = au.id
-            WHERE au.is_current = TRUE
-              AND (
-                  %s LIKE '%%' || au.normalized_name || '%%'
-                  OR (aua.normalized_alias IS NOT NULL AND %s LIKE '%%' || aua.normalized_alias || '%%')
-              )
-            ORDER BY
-                CASE WHEN au.level_type = 'PROVINCE_CITY' THEN 0 ELSE 1 END ASC,
-                GREATEST(LENGTH(au.normalized_name), COALESCE(LENGTH(aua.normalized_alias), 0)) DESC
-            LIMIT 1
+            SELECT label, id, unit_code, name, level_type, province_id, province_code, province_name,
+                   CASE WHEN level_type = 'PROVINCE_CITY' THEN 0
+                        ELSE (SELECT COUNT(*) FROM destinations p
+                              WHERE p.administrative_unit_id = named.id::uuid AND p.serving_active = TRUE)::int
+                   END AS places
+            FROM (
+                SELECT names.label, au.id::text AS id, au.unit_code, au.name, au.level_type,
+                       COALESCE(parent.id, au.id)::text AS province_id,
+                       COALESCE(parent.unit_code, au.unit_code) AS province_code,
+                       COALESCE(parent.name, au.name) AS province_name,
+                       TRIM(regexp_replace(
+                           regexp_replace(names.normalized, '^(thanh pho|tinh|phuong|xa|dac khu) ', ''), '[^a-z0-9]+', ' ', 'g'
+                       )) AS bare
+                FROM administrative_units au
+                LEFT JOIN administrative_units parent ON parent.id = au.parent_id
+                JOIN LATERAL (
+                    SELECT au.name AS label, au.normalized_name AS normalized
+                    UNION
+                    SELECT aua.alias_name, aua.normalized_alias FROM administrative_unit_aliases aua
+                    WHERE aua.administrative_unit_id = au.id AND au.level_type = 'PROVINCE_CITY'
+                ) names ON TRUE
+                WHERE au.is_current = TRUE
+            ) named
+            WHERE bare <> '' AND (POSITION(' ' || bare || ' ' IN %s) > 0 OR REPLACE(bare, ' ', '') = ANY(%s))
             """,
-            (norm_prompt, norm_prompt),
+            (f" {' '.join(words)} ", words),
         )
+        area = choose_area(query, units)
+        if area is None or not area["town"]:
+            return area
+        # A merged province is large; the places already filed under the town show where the town is.
+        center = self._db.fetch_one(
+            """
+            SELECT AVG(ST_Y(d.location::geometry))::float AS latitude, AVG(ST_X(d.location::geometry))::float AS longitude
+            FROM destinations d
+            JOIN administrative_units au ON au.id = d.administrative_unit_id
+            WHERE d.serving_active = TRUE AND d.province_code = %s
+              AND POSITION(%s IN ' ' || au.normalized_name || ' ') > 0
+            """,
+            (area["unit_code"], f" {normalize_vi_text(area['town'])} "),
+        )
+        return {**area, **center} if center and center["latitude"] is not None else {**area, "town": None}
 
     def search_gold_destinations(
         self,
         admin_unit_code: str | None = None,
         limit: int = 5,
         category: str | None = None,
+        near: tuple[float, float] | None = None,
+        per_category: bool = False,
     ) -> list[dict[str, Any]]:
+        """Best-documented places; within reach of `near`, and up to `limit` of each kind, when asked."""
         clauses = ["d.serving_active = TRUE", "COALESCE(d.redistribution_policy, 'PUBLIC_OK') <> 'INTERNAL_ONLY'"]
         params: list[Any] = []
         if admin_unit_code:
@@ -115,27 +148,38 @@ class GroundedTravelTools:
         if category:
             clauses.append("d.category = %s")
             params.append(category)
+        if near:
+            clauses.append("ST_Distance(d.location, ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography) <= %s")
+            params.extend([near[1], near[0], TOWN_RADIUS_KM * 1000.0])
         params.append(limit)
         where_sql = " AND ".join(clauses)
         return self._db.fetch_all(
             f"""
-            SELECT
-                d.id::text AS destination_id,
-                d.canonical_name,
-                d.category,
-                ST_Y(d.location::geometry) AS latitude,
-                ST_X(d.location::geometry) AS longitude,
-                d.province_code,
-                d.opening_hours_json,
-                d.estimated_ticket_price_vnd,
-                d.verification_status,
-                d.data_quality_score,
-                d.primary_source,
-                d.updated_at
-            FROM destinations d
-            WHERE {where_sql}
-            ORDER BY d.data_quality_score DESC, d.canonical_name ASC
-            LIMIT %s
+            SELECT destination_id, canonical_name, category, latitude, longitude, province_code, opening_hours_json,
+                   estimated_ticket_price_vnd, verification_status, data_quality_score, primary_source, updated_at
+            FROM (
+                SELECT
+                    d.id::text AS destination_id,
+                    d.canonical_name,
+                    d.category,
+                    ST_Y(d.location::geometry) AS latitude,
+                    ST_X(d.location::geometry) AS longitude,
+                    d.province_code,
+                    d.opening_hours_json,
+                    d.estimated_ticket_price_vnd,
+                    d.verification_status,
+                    d.data_quality_score,
+                    d.primary_source,
+                    d.updated_at,
+                    ROW_NUMBER() OVER (
+                        {"PARTITION BY d.category" if per_category else ""}
+                        ORDER BY d.data_quality_score DESC, d.canonical_name ASC
+                    ) AS position
+                FROM destinations d
+                WHERE {where_sql}
+            ) ranked
+            WHERE position <= %s
+            ORDER BY data_quality_score DESC, canonical_name ASC
             """,
             tuple(params),
         )
@@ -266,30 +310,51 @@ class GroundedTravelTools:
         pois: list[dict[str, Any]],
         num_days: int = 1,
     ) -> dict[str, Any]:
-        """Assign day slots and flag POIs with missing or unverified opening hours."""
+        """Give every stop a day and a time inside its opening hours, and report what does not fit."""
         days = max(1, int(num_days))
-        slot_hours = ("08:30", "11:00", "14:00", "16:30")
+        by_day: dict[int, list[dict[str, Any]]] = {}
+        for idx, poi in enumerate(pois):
+            by_day.setdefault(int(poi.get("day_number") or (idx % days) + 1), []).append(poi)
+
         scheduled_stops: list[dict[str, Any]] = []
         warnings: list[str] = []
-        for idx, poi in enumerate(pois):
-            day_number = (idx % days) + 1
-            slot_idx = (idx // days) % len(slot_hours)
-            hours_raw = poi.get("opening_hours_json")
-            hours_verified = bool(hours_raw)
-            if not hours_verified:
-                warnings.append(f"{poi.get('canonical_name') or poi.get('destination_id')}: chưa có giờ mở cửa xác minh.")
-            scheduled_stops.append(
-                {
-                    **poi,
-                    "day_number": day_number,
-                    "stop_order": (idx // days) + 1,
-                    "planned_time": slot_hours[slot_idx],
-                    "duration_minutes": 90,
-                    "hours_verified": hours_verified,
-                }
-            )
+        feasible = bool(pois)
+        for day_number in sorted(by_day):
+            stops = by_day[day_number]
+            closed = [[closed_days(poi.get("opening_hours_json"), slot, VISIT_MINUTES) for slot in VISIT_SLOTS] for poi in stops]
+            if len(stops) <= len(VISIT_SLOTS):
+                # At most 5 stops and 5 slots: compare every assignment, keeping the given order when it makes no difference.
+                slots = min(permutations(range(len(VISIT_SLOTS)), len(stops)), key=lambda chosen: (
+                    sum(len(closed[i][slot] or ()) for i, slot in enumerate(chosen)),
+                    sum(abs(slot - i) for i, slot in enumerate(chosen)),
+                ))
+            else:
+                slots = tuple(i % len(VISIT_SLOTS) for i in range(len(stops)))
+            for order, i in enumerate(sorted(range(len(stops)), key=lambda i: slots[i]), start=1):
+                poi, slot, missed = stops[i], VISIT_SLOTS[slots[i]], closed[i][slots[i]]
+                name = poi.get("canonical_name") or poi.get("destination_id")
+                if missed is None:
+                    warnings.append(f"{name}: chưa có giờ mở cửa xác minh.")
+                elif len(missed) == len(DAYS):
+                    feasible = False
+                    warnings.append(f"{name}: có thể đóng cửa lúc {slot} (giờ mở cửa: {describe_opening_hours(poi['opening_hours_json'])}).")
+                elif missed:
+                    warnings.append(f"{name}: không mở cửa lúc {slot} vào {', '.join(DAY_LABELS[day] for day in missed)}.")
+                scheduled_stops.append(
+                    {
+                        **poi,
+                        "day_number": day_number,
+                        "stop_order": order,
+                        "planned_time": slot,
+                        "duration_minutes": VISIT_MINUTES,
+                        "hours_verified": missed is not None,
+                    }
+                )
+        empty = [str(day) for day in range(1, days + 1) if day not in by_day]
+        if pois and empty:
+            warnings.append(f"Chưa tìm đủ địa điểm phù hợp cho ngày {', '.join(empty)}.")
         return {
-            "feasible": len(scheduled_stops) > 0,
+            "feasible": feasible,
             "num_days": days,
             "scheduled_stops": scheduled_stops,
             "warnings": warnings,

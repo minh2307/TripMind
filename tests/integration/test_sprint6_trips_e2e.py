@@ -124,11 +124,15 @@ def test_sprint6_user_trips_route_plan_b_share_and_auth_e2e() -> None:
         )
         assert put_stops.status_code == 200, put_stops.text
         stops_body = put_stops.json()
-        assert stops_body["grounded_100_pct"] is True
         assert len(stops_body["stops"]) == 3
         assert len(stops_body["route_segments"]) == 2
+        if stops_body.get("routing_status") == "OK":
+            assert stops_body["grounded_100_pct"] is True
+        else:
+            # T025: fallback routing when Valhalla is offline must not be certified or cached as grounded
+            assert stops_body["grounded_100_pct"] is False
 
-        # Reorder stops preserving p1->p2 segment to verify Redis route cache_hit=True
+        # Reorder stops preserving p1->p2 segment to verify Redis route caching contract (T025)
         reorder_stops = client.put(
             f"/api/v1/trips/{trip_id}/stops",
             headers=headers,
@@ -140,7 +144,11 @@ def test_sprint6_user_trips_route_plan_b_share_and_auth_e2e() -> None:
             },
         )
         assert reorder_stops.status_code == 200, reorder_stops.text
-        assert reorder_stops.json()["route_segments"][0]["cache_hit"] is True
+        seg0 = reorder_stops.json()["route_segments"][0]
+        if stops_body.get("routing_status") == "OK":
+            assert seg0["cache_hit"] is True
+        else:
+            assert seg0["cache_hit"] is False
 
         # 7. Plan B lookup (wider radius so at least 1 nearby POI exists in seed)
         plan_b = client.post(

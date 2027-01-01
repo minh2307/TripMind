@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ApiError, apiFetch, formatTransportMode } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { ApiError, apiFetch, formatDate, formatTransportMode, removeOfflineTrip } from "@/lib/api";
+import { PlacePhoto } from "@/components/PlacePhoto";
+import { PROVINCE_PHOTOS } from "@/lib/placePhotos";
+import { isGuideRole, useAuth } from "@/lib/auth";
 import { Footer } from "@/components/Footer";
 import { FieldError } from "@/components/FieldError";
 import { GuideInquiryForm } from "@/components/GuideInquiryForm";
@@ -27,6 +29,7 @@ interface TripRow {
   transport_mode: string;
   stop_count: number;
   active_share_count: number;
+  cover_province_code?: string | null;
 }
 
 interface GuideTemplateRow {
@@ -41,11 +44,12 @@ interface GuideTemplateRow {
   stops_json: unknown[];
 }
 
-const COVER_IMAGES = [
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuCbczeOUIzKURK1DoPt3aJ0pN3ir_Y6x9nvwNpSCJlMCQxfNljA9dAvM_sKw-XHilLJDZmYNJ_qaupQEfWPmxlChXr-ZgGimZUhJfjnqJAsZOOAL3DRz_7yzmFNr4foF_IUyXAwRRcICi8oxVUoQD4vmq3NclD0lCVvRQUoWciRyzm809ozGDxzddHXRH_5USF41cQ3ToH3Ll-mCuSd3lRcLm68Ir9vAnXSncTN3sva1iAVh9d3I4jJvL6IDyuXHg4",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuCbPOYGOrVQi8nYWj_4ofCMUKkPzuHZlu6B8XHTMq0NQoeobAtTyoxxR4zWs9K8Ppt3cnajQG3FzUSffceTsWfB2J7kFI-E7j2vq8fvspPf-I_Arr1OUAMevtB7gvDuQIIMvv-t5qOHUDrpSolaKe_DVZTouXGj12ZE-JEupqJ8b5WuUUfWNj-h_5nmZ9hawtRFtgU6ziH762EwXjQ_g2CxU3FII3jYLSpqtxWInHwzBVG0oZWoLRqFqO1CXciUTMU",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuB6kRS9A2ZID90y5DFtvIPq7SBQJO8jqkACc_xF2Cu47RPYScOCJldIUNmB6uv9Usm5EkBGup0GXgh7yHi_L-JyzC6XJW1FPQCZ8BoU9lKCBO3jH4PchxXUZNd_24Axji2Vgv0mPyA8d4MiCBZKQrQ7JGt_O3nXpqo1A2QUIhQ7i3lW1KscKbGZ7ZzCDdz8raUnktYcjNo5tsLlGdcr0_V81g7bb6kT_y4LKLhkLmehHAxWFmA-vjPVem2-uP_kw3I",
-];
+/** Local calendar date; toISOString would give yesterday during a Vietnamese morning. */
+function dateFromToday(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+}
 
 export default function TripsPage() {
   const router = useRouter();
@@ -59,8 +63,8 @@ export default function TripsPage() {
   const [contactTemplateId, setContactTemplateId] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
-  const [startDate, setStartDate] = useState("2026-12-20");
-  const [endDate, setEndDate] = useState("2026-12-22");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [mode, setMode] = useState<"CAR" | "MOTORCYCLE" | "WALKING">("CAR");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +104,12 @@ export default function TripsPage() {
 
   useEffect(() => {
     if (!authLoading) {
-      void loadData();
+      void loadData().then(() => {
+        // The lists above this section push it down after the browser has already jumped to the hash.
+        if (window.location.hash === "#guide-templates") {
+          requestAnimationFrame(() => document.getElementById("guide-templates")?.scrollIntoView());
+        }
+      });
     }
   }, [authLoading, loadData]);
 
@@ -150,9 +159,11 @@ export default function TripsPage() {
     }
   }
 
-  async function handleDeleteTrip(id: string) {
+  async function handleDeleteTrip(id: string, title: string) {
+    if (!window.confirm(`Xóa tuyến đi "${title}"? Bạn không thể hoàn tác.`)) return;
     try {
       await apiFetch(`/api/v1/trips/${id}`, { method: "DELETE" });
+      removeOfflineTrip(id);
       setTrips((prev) => prev.filter((t) => t.id !== id));
       setToast("Đã xóa tuyến đi.");
     } catch (err) {
@@ -246,7 +257,7 @@ export default function TripsPage() {
               <span className="material-symbols-outlined text-[18px] text-primary-container">
                 auto_awesome
               </span>
-              <span>Nhờ AI lập lịch trình (/explore)</span>
+              <span>Nhờ AI lập lịch trình</span>
             </Link>
             <button
               type="button"
@@ -255,6 +266,10 @@ export default function TripsPage() {
                   router.push("/login");
                 } else {
                   setFieldErrors({});
+                  if (!startDate && !endDate) {
+                    setStartDate(dateFromToday(0));
+                    setEndDate(dateFromToday(2));
+                  }
                   setShowCreateModal((v) => !v);
                 }
               }}
@@ -299,7 +314,7 @@ export default function TripsPage() {
                 href={clonedNotice.shareUrl}
                 className="px-3.5 py-1.5 rounded-lg border border-primary bg-surface-container-lowest text-primary text-body-sm font-semibold hover:bg-surface-container-low"
               >
-                Xem bản Live
+                Xem bản trực tiếp
               </Link>
             </div>
           </div>
@@ -495,17 +510,13 @@ export default function TripsPage() {
           </div>
         ) : (
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {visibleTrips.map((trip, idx) => (
+            {visibleTrips.map((trip) => (
               <article
                 key={trip.id}
                 className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col"
               >
                 <div className="relative w-full overflow-hidden bg-surface-container h-40">
-                  <img
-                    alt={trip.title}
-                    className="w-full h-full object-cover"
-                    src={COVER_IMAGES[idx % COVER_IMAGES.length]}
-                  />
+                  <PlacePhoto photo={PROVINCE_PHOTOS[trip.cover_province_code ?? ""]} />
                   <div className="absolute top-3 left-3">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-primary text-mono-sm font-mono-sm font-semibold">
                       <span className="w-1.5 h-1.5 rounded-full bg-primary-container" />
@@ -523,11 +534,11 @@ export default function TripsPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-body-sm text-on-surface-variant">
                       <span>
-                        {trip.start_date} → {trip.end_date}
+                        {formatDate(trip.start_date)} → {formatDate(trip.end_date)}
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleDeleteTrip(trip.id)}
+                        onClick={() => handleDeleteTrip(trip.id, trip.title)}
                         className="text-on-surface-variant hover:text-error text-body-sm"
                         title="Xóa tuyến đi"
                       >
@@ -541,7 +552,7 @@ export default function TripsPage() {
                     </h2>
                     <p className="text-mono-md font-mono-md text-on-surface-variant">
                       {trip.stop_count} điểm dừng • {trip.active_share_count}{" "}
-                      share link
+                      liên kết chia sẻ
                     </p>
                   </div>
 
@@ -569,27 +580,28 @@ export default function TripsPage() {
           </section>
         )}
 
-        {/* 4. Bottom Section: Lịch trình thổ địa nổi bật để Nhân bản */}
-        <section className="pt-4 space-y-5">
+        {/* 4. Bottom Section: Lịch trình thổ địa nổi bật */}
+        <section id="guide-templates" className="pt-4 space-y-5 scroll-mt-32">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div className="space-y-1">
               <h2 className="text-headline-md font-headline-md text-on-surface">
-                Lịch trình thổ địa nổi bật để Nhân bản
+                Lịch trình thổ địa nổi bật
               </h2>
               <p className="text-body-md font-body-md text-on-surface-variant">
-                Các tuyến mẫu đã được kiểm chứng thực địa bởi cộng đồng Thổ địa
-                TripMind
+                Các tuyến do hướng dẫn viên địa phương chia sẻ trên TripMind
               </p>
             </div>
-            <Link
-              href="/guide/studio"
-              className="text-body-md font-body-md font-semibold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              <span>Mở Guide Studio</span>
-              <span className="material-symbols-outlined text-[16px]">
-                arrow_forward
-              </span>
-            </Link>
+            {isGuideRole(user?.role) && (
+              <Link
+                href="/guide/studio"
+                className="text-body-md font-body-md font-semibold text-primary hover:underline inline-flex items-center gap-1"
+              >
+                <span>Mở trang hướng dẫn viên</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+            )}
           </div>
 
           {templates.length === 0 ? (
@@ -606,15 +618,17 @@ export default function TripsPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed border border-primary-fixed-dim text-on-primary-fixed-variant text-mono-sm font-mono-sm font-semibold">
-                        <span className="material-symbols-outlined text-[14px]">
-                          check
-                        </span>
-                        {tpl.is_verified_local_guide
+                        {tpl.is_verified_local_guide && (
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                            check
+                          </span>
+                        )}
+                                                {tpl.is_verified_local_guide
                           ? "Thổ địa xác thực"
                           : tpl.creator_name}
                       </span>
                       <span className="text-mono-sm font-mono-sm text-on-surface-variant">
-                        {tpl.clone_count} lượt clone
+                        {tpl.clone_count} lượt nhân bản
                       </span>
                     </div>
                     <h3 className="text-headline-sm font-headline-sm text-on-surface">

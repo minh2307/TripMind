@@ -330,11 +330,12 @@ def test_router_and_planner_propagate_degraded_routing_and_keep_gold_finance_ind
                 }
             if "COUNT(*) AS cnt FROM destinations" in sql:
                 return {"cnt": 1}
-            if "FROM administrative_units" in sql:
-                return {"id": str(uuid.uuid4()), "unit_code": "48", "name": "Đà Nẵng"}
             return None
 
         def fetch_all(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
+            if "FROM administrative_units" in sql:
+                return [{"label": "Đà Nẵng", "id": "u48", "unit_code": "48", "name": "Đà Nẵng", "level_type": "PROVINCE_CITY",
+                         "province_id": "u48", "province_code": "48", "province_name": "Đà Nẵng", "places": 0}]
             if "SELECT id::text AS id FROM destinations" in sql:
                 return [{"id": poi_1}, {"id": poi_2}]
             if "FROM trip_stops ts" in sql:

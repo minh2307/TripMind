@@ -285,7 +285,15 @@ def list_trips(
             COUNT(DISTINCT ts.id)::int AS stop_count,
             COUNT(DISTINCT sl.id) FILTER (
                 WHERE sl.revoked_at IS NULL AND (sl.expires_at IS NULL OR sl.expires_at > NOW())
-            )::int AS active_share_count
+            )::int AS active_share_count,
+            (
+                SELECT d.province_code
+                FROM trip_stops first_stop
+                JOIN destinations d ON d.id = first_stop.destination_id
+                WHERE first_stop.trip_id = t.id
+                ORDER BY first_stop.day_number, first_stop.stop_order
+                LIMIT 1
+            ) AS cover_province_code
         FROM demo_trips t
         LEFT JOIN trip_stops ts ON ts.trip_id = t.id
         LEFT JOIN demo_share_links sl ON sl.trip_id = t.id
@@ -388,7 +396,10 @@ def delete_trip(
     """Delete a trip and cascade stops, drafts, and share links."""
     db = request.app.state.db
     _get_owned_trip(db, str(tripId), user)
-    db.execute("DELETE FROM demo_trips WHERE id = %s::uuid", (str(tripId),))
+    with db.connection() as conn, conn.cursor() as cur:
+        # Expenses restrict member deletion, and the trip's own cascade may reach the members first.
+        cur.execute("DELETE FROM trip_group_expenses WHERE trip_id = %s::uuid", (str(tripId),))
+        cur.execute("DELETE FROM demo_trips WHERE id = %s::uuid", (str(tripId),))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -562,7 +573,7 @@ def get_trip_weather(
             "cache_hit": False,
             "days": [],
             "has_rain_warning": False,
-            "message": "Thêm ít nhất 1 điểm dừng để xem dự báo thời tiết theo ngày.",
+            "message": "Lưu ít nhất 1 điểm dừng để xem dự báo thời tiết theo ngày.",
         }
     redis_store = getattr(request.app.state, "redis", None)
     return fetch_daily_forecast(

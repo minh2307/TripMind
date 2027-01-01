@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 import uuid
@@ -12,13 +13,17 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ProblemException
-from app.core.pii import redact_pii_text
+from app.core.pii import normalize_vi_text, redact_pii_text
 from app.core.security import AuthContext, get_current_user, hash_api_key
+from app.modules.demo_ai.intent import compose_days, split_into_days, wanted_categories
 from app.modules.demo_ai.provider import ProviderUnavailableError, call_planner_provider
-from app.modules.demo_ai.tools import GroundedTravelTools
+from app.modules.demo_ai.tools import GroundedTravelTools, can_be_visited
 from app.modules.trips.router import _get_owned_trip
 
 router = APIRouter(prefix="/api/v1", tags=["Thin AI Demo"])
+
+# Enough of each kind for the longest plan (14 days, two sights and a meal a day) with room to choose nearby ones.
+PLANNER_POOL_PER_CATEGORY = 60
 
 
 class AgentPlanRequest(BaseModel):
@@ -130,7 +135,7 @@ def run_thin_ai_plan(
             status=422,
             title="Location Clarification Required",
             error_code="UNKNOWN_DESTINATION_REGION",
-            detail="Could not identify a verified Vietnam destination/province from your prompt. Please specify a city or province.",
+            detail="Chưa nhận ra nơi bạn muốn đến. Hãy ghi tên tỉnh, thành phố hoặc điểm du lịch, ví dụ Đà Nẵng hay Sa Pa.",
         )
 
     cache_key: str | None = None
@@ -141,7 +146,8 @@ def run_thin_ai_plan(
         except Exception:
             release_ver = "unpinned"
         stay_key = f"{body.stay_lat:.4f},{body.stay_lng:.4f}:{body.free_time_minutes or 0}" if body.stay_lat is not None else "none"
-        cache_key = f"planner:v1:{release_ver}:{matched_unit['unit_code']}:{body.num_days}:{body.transport_mode}:{stay_key}"
+        wish = hashlib.sha256(normalize_vi_text(prompt_redacted).encode("utf-8")).hexdigest()
+        cache_key = f"planner:v2:{release_ver}:{matched_unit['unit_code']}:{body.num_days}:{body.transport_mode}:{stay_key}:{wish}"
         try:
             cached = redis_store.get_json(cache_key)
             if isinstance(cached, dict):
@@ -149,9 +155,17 @@ def run_thin_ai_plan(
         except Exception:
             pass
 
-    pois = tools.search_gold_destinations(
+    town = matched_unit.get("town")
+    pool = tools.search_gold_destinations(
         admin_unit_code=matched_unit["unit_code"],
-        limit=max(4, min(8, body.num_days * 3)),
+        limit=PLANNER_POOL_PER_CATEGORY,
+        near=(matched_unit["latitude"], matched_unit["longitude"]) if town else None,
+        per_category=True,
+    )
+    pois = compose_days(
+        [poi for poi in pool if can_be_visited(poi)],
+        wanted_categories(prompt_redacted),
+        body.num_days,
     )
     tool_loops += 1
 
@@ -205,6 +219,9 @@ def run_thin_ai_plan(
     ordered_pois = [pois_by_id[pid] for pid in provider_res.ordered_destination_ids if pid in pois_by_id]
     if not ordered_pois:
         ordered_pois = list(pois)
+    # The model may drop or reorder places, but it must not leave a day empty.
+    ordered_pois += [p for p in pois if p not in ordered_pois][: max(0, body.num_days - len(ordered_pois))]
+    ordered_pois = split_into_days(ordered_pois, body.num_days)
 
     feasibility_fn = getattr(tools, "check_opening_hours_feasibility", None)
     if feasibility_fn is not None:

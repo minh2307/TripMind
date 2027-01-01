@@ -48,6 +48,13 @@ credentials using `.env.example` and environment variables before running.
 Start the routing profile when testing real Valhalla routes:
 `docker compose --profile routing up -d --build`.
 
+To look around with trips, guide routes and inquiries already in place, run
+`make sample-data`. Its places come from the nationwide province crawl described
+below, so bootstrap alone is not enough; without them it stops and adds nothing.
+It adds rows titled "(mẫu)" to the demo and guide accounts, can be run again
+safely and refuses production.
+`make sample-data-remove` deletes those rows, including edits made to them.
+
 Sprint 1 validation allows later SQL migrations and Kafka schemas while requiring
 the original deliverables. Its SQL check runs the Gold star schema in SQLite;
 it is not a PostgreSQL/PostGIS/Iceberg migration or live E2E check.
@@ -75,6 +82,12 @@ The existing Docker init/bootstrap path installs raw SQL before Alembic. After
 ```bash
 python -m alembic -x adopt_existing=1 upgrade head
 ```
+
+If adoption is refused only because revision 0004's columns (`serving_active`,
+`release_id` and the `data_lineage_records` source columns) were added by hand, back
+up the database first, then run `python -m alembic stamp 0001_operational_baseline`
+and `make migrate`. Revision 0007 deletes old 384-dimension RAG chunks;
+rebuild them afterwards with `POST /api/v1/ai/knowledge-sync` as an admin.
 
 Adoption compares the populated schema to a temporary reference and preserves
 rows. Partial or incompatible schemas are refused. Protected SQL 03–07 is
@@ -175,6 +188,9 @@ make up-full
 make bootstrap
 make airflow-connections
 ```
+
+All published ports are bound to this machine (`127.0.0.1`). To let other devices reach the API, set
+`API_BIND_ADDRESS=0.0.0.0` in `.env` together with a strong `JWT_SECRET_KEY`.
 
 The UI is at `http://localhost:8080`. Six DAGs use LocalExecutor with parallelism
 2 and one active run per DAG. New DAGs start paused. Bronze defaults to live OSM
@@ -307,6 +323,10 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+Trip covers and place photos come from `apps/web/src/lib/placePhotos.ts`, a list checked by a person. The first
+Unsplash result is often another place, so list candidates with `scripts/find_place_photos.py`
+(`UNSPLASH_ACCESS_KEY` in `.env`), look at them, then add the right one.
 
 Browser tests start a production server on port 3100. API fixtures cover public
 entry, role routing, trip editing and sharing, offline reload, finance, guide,

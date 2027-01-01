@@ -101,3 +101,25 @@ test("planner outage leaves a manual path to selecting a Gold stop", async ({ pa
   await expect(page.getByRole("group", { name: poi.canonical_name })).toBeVisible();
   await expect(page.getByText("Đã lưu thứ tự điểm dừng.")).toBeVisible();
 });
+
+test("the plan shows opening-hours conflicts and sums up places without hours", async ({ page, traveler }) => {
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("**/api/v1/destinations?**", (route) => route.fulfill({ json: { items: [], page: 1, page_size: 100, total: 0 } }));
+  await page.route("**/api/v1/weather**", (route) => route.abort());
+  await page.route("**/api/v1/demo/agent/plan", (route) => route.fulfill({
+    json: {
+      transport_mode: "CAR", num_days: 1, route_segments: [], plan_b_alternatives: [], free_time_suggestions: [],
+      stops: [{ destination_id: "10000000-0000-4000-8000-000000000001", canonical_name: "Bảo tàng Hà Nội", category: "CULTURE",
+        latitude: 21, longitude: 105.8, province_code: "01", verification_status: "VERIFIED", day_number: 1, planned_time: "14:00" }],
+      feasibility: { warnings: ["Bảo tàng Hà Nội: không mở cửa lúc 14:00 vào T2.", "Quán A: chưa có giờ mở cửa xác minh.", "Quán B: chưa có giờ mở cửa xác minh."] },
+    },
+  }));
+  await page.route("**/api/v1/admin-units?**", (route) => fulfillApi(route, { items: [] }));
+  await page.goto("/explore");
+  await expect(page.getByText("Du khách", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Lên lịch trình", exact: true }).click();
+  await page.getByRole("button", { name: "Gợi ý lịch trình" }).click();
+  await expect(page.getByText("Bảo tàng Hà Nội: không mở cửa lúc 14:00 vào T2.")).toBeVisible();
+  await expect(page.getByText(/^2 điểm chưa có giờ mở cửa xác minh/)).toBeVisible();
+  await expect(page.getByText(/Quán A/)).toHaveCount(0);
+});

@@ -9,6 +9,19 @@ DAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 MAX_VND = 2**63 - 1
 
 
+DAY_LABELS = dict(zip(DAYS, ("T2", "T3", "T4", "T5", "T6", "T7", "CN"), strict=True))
+
+
+def describe_opening_hours(value: Any) -> str:
+    """Render stored hours for people; the structured rules stay in the database."""
+    raw = value.get("raw") if isinstance(value, dict) else value
+    if not raw:
+        return "Chưa xác minh"
+    text = re.sub(r"\b(?:Mo-Su|Su-Sa)\b", "Hằng ngày", str(raw))
+    text = re.sub(r"\b(?:off|closed)\b", "nghỉ", text)
+    return re.sub(r"\b(?:Mo|Tu|We|Th|Fr|Sa|Su)\b", lambda match: DAY_LABELS[match.group()], text)
+
+
 def _weekdays(selector: str) -> list[str] | None:
     days: list[str] = []
     for part in selector.split(","):
@@ -66,6 +79,35 @@ def parse_opening_hours(value: Any) -> dict[str, Any] | None:
                 intervals.append({"start": clock[1], "end": clock[2], "ends_next_day": end < start})
         rules.append({"days": days, "state": "closed" if closed else "open", "intervals": intervals})
     return {"raw": raw, "timezone": "Asia/Ho_Chi_Minh", "rules": rules}
+
+
+def closed_days(value: Any, start: str, minutes: int) -> list[str] | None:
+    """Weekdays on which a visit from `start` lasting `minutes` is not fully inside the opening hours.
+
+    None means the hours are missing or not understood.
+    """
+    hours = value if isinstance(value, dict) and "rules" in value else parse_opening_hours(value)
+    if not hours:
+        return None
+    week: dict[str, list[tuple[int, int]]] = {day: [] for day in DAYS}
+    for rule in hours["rules"]:
+        spans = []
+        for interval in rule["intervals"]:
+            opens, closes = _clock_minutes(interval["start"]), _clock_minutes(interval["end"], end=True)
+            if opens is None or closes is None:
+                return None
+            spans.append((opens, closes + 1440 if interval["ends_next_day"] else closes))
+        for day in rule["days"]:
+            week[day] = spans
+    begin = _clock_minutes(start)
+    assert begin is not None
+    closed = []
+    for index, day in enumerate(DAYS):
+        # Yesterday's late opening can still cover this morning.
+        spans = week[day] + [(opens - 1440, closes - 1440) for opens, closes in week[DAYS[index - 1]]]
+        if not any(opens <= begin and begin + minutes <= closes for opens, closes in spans):
+            closed.append(day)
+    return closed
 
 
 def parse_vnd_price(value: Any, *, currency_required: bool = False) -> int | None:

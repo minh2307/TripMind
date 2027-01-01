@@ -264,3 +264,26 @@ def test_literal_pass_without_actual_check_results_is_rejected(catalog):
     gates['dq']['metrics'] = {'checked':1}
     with pytest.raises(gold_release.ReleaseValidationError,match='DQ execution'):
         make_release(catalog,evidence=gates)
+
+
+def test_custom_s3_endpoint_disables_ec2_metadata_by_default(monkeypatch):
+    import os
+    from app.db import iceberg_reader
+    from pipelines.tripmind_de import lakehouse
+    from pipelines.tripmind_de.settings import get_pipeline_settings
+
+    monkeypatch.setattr(lakehouse, 'RestCatalog', lambda **kwargs: object())
+    monkeypatch.setattr(iceberg_reader, 'RestCatalog', lambda **kwargs: object())
+
+    monkeypatch.delenv('AWS_EC2_METADATA_DISABLED', raising=False)
+    lakehouse.get_iceberg_catalog(get_pipeline_settings())
+    assert os.environ.get('AWS_EC2_METADATA_DISABLED') == 'true'
+
+    monkeypatch.delenv('AWS_EC2_METADATA_DISABLED', raising=False)
+    reader = iceberg_reader.IcebergReader('http://127.0.0.1:8181', 'http://127.0.0.1:9000', 'u', 'p')
+    reader._get_catalog()
+    assert os.environ.get('AWS_EC2_METADATA_DISABLED') == 'true'
+
+    monkeypatch.setenv('AWS_EC2_METADATA_DISABLED', 'false')
+    lakehouse.get_iceberg_catalog(get_pipeline_settings())
+    assert os.environ.get('AWS_EC2_METADATA_DISABLED') == 'false'

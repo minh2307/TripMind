@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, getStoredToken, removePersonalOfflineTrips } from "@/lib/api";
 
 export interface AuthUser {
   id: string;
@@ -132,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     if (getStoredToken() === activeToken) {
       window.localStorage.removeItem("tripmind_token");
+      removePersonalOfflineTrips();
       setToken(null);
       setUser(null);
     }

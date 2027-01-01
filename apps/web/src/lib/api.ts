@@ -73,6 +73,16 @@ export function formatVnd(amount: number | null | undefined): string {
   return `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 }
 
+export function formatTicketPrice(amount: number | null | undefined): string {
+  return amount === 0 ? "Miễn phí" : formatVnd(amount);
+}
+
+/** ISO date to dd/mm/yyyy without going through a time zone. */
+export function formatDate(value: string | null | undefined): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value ?? "";
+}
+
 export function formatOpeningHours(value: Record<string, unknown> | null | undefined): string {
   const unknown = "Chưa có dữ liệu xác minh";
   const days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -130,6 +140,41 @@ export function loadOfflineTrip<T>(tripId: string): { savedAt: string; data: T }
   }
 }
 
+export function removeOfflineTrip(tripId: string): void {
+  try {
+    window.localStorage.removeItem(`tripmind_offline_trip_${tripId}`);
+  } catch {
+    // Storage is blocked, so there is no copy to remove.
+  }
+}
+
+/** Personal copies go away on sign-out; public shared copies belong to the link, not to the account. */
+export function removePersonalOfflineTrips(): void {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("tripmind_offline_trip_") && !key.startsWith("tripmind_offline_trip_shared_")) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
+/** Install the worker that shows saved copies without a connection; rejects when the browser cannot. */
+export async function installOfflineViewer(scope: "/shared/" | "/trips/"): Promise<void> {
+  if (!("serviceWorker" in navigator)) throw new Error("Service worker unavailable");
+  const registration = await navigator.serviceWorker.register("/shared-sw.js", { scope });
+  const installing = registration.installing ?? registration.waiting;
+  if (registration.active || !installing) return;
+  await new Promise<void>((resolve, reject) => {
+    const checkState = () => {
+      if (installing.state !== "activated" && installing.state !== "redundant") return;
+      installing.removeEventListener("statechange", checkState);
+      if (installing.state === "activated") resolve();
+      else reject(new Error("Offline shell installation failed"));
+    };
+    installing.addEventListener("statechange", checkState);
+    checkState();
+  });
+}
+
 export async function offlineShareId(shareToken: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(shareToken));
   return `shared_${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
@@ -159,6 +204,7 @@ export interface AdminUnitItem {
   level_type: string;
   sub_type: string;
   legacy_aliases?: { alias_name: string; alias_type: string }[];
+  parent_id?: string | null;
 }
 
 export interface RouteSegment {

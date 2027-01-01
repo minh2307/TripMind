@@ -140,10 +140,15 @@ def _signing_secret(request: Request) -> str:
 
 
 def _redis_get(redis_client: Any, key: str) -> str | None:
-    if redis_client is None or not hasattr(redis_client, "get"):
+    if redis_client is None:
         return None
     try:
-        value = redis_client.get(key)
+        if hasattr(redis_client, "get_str"):
+            value = redis_client.get_str(key)
+        elif hasattr(redis_client, "get"):
+            value = redis_client.get(key)
+        else:
+            return None
         if isinstance(value, bytes):
             return value.decode("utf-8")
         return str(value) if value is not None else None
@@ -152,12 +157,14 @@ def _redis_get(redis_client: Any, key: str) -> str | None:
 
 
 def _redis_set(redis_client: Any, key: str, value: str, *, ex: int | None = None, nx: bool = False) -> bool:
-    if redis_client is None or not hasattr(redis_client, "set"):
+    if redis_client is None:
         return True
     try:
-        result = redis_client.set(key, value, ex=ex, nx=nx)
-        if nx:
-            return bool(result)
+        if hasattr(redis_client, "set_str"):
+            return bool(redis_client.set_str(key, value, ttl_seconds=ex, nx=nx))
+        if hasattr(redis_client, "set"):
+            result = redis_client.set(key, value, ex=ex, nx=nx)
+            return bool(result) if nx else True
         return True
     except Exception:
         return True
@@ -1383,7 +1390,8 @@ def get_live_itinerary(
         SELECT id::text AS id, template_id::text AS template_id,
                creator_guide_id::text AS creator_guide_id, owner_user_id::text AS owner_user_id,
                title, version, is_live, active_stops_json, plan_b_history_json,
-               pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text, updated_at
+               pickup_pin_lat, pickup_pin_lng, pickup_pin_label, meeting_time_text,
+               checklist_json, meeting_reminder_text, meeting_reminder_at, updated_at
         FROM itinerary_clones_and_live
         WHERE id = %s::uuid
         """,
@@ -1690,7 +1698,7 @@ def get_guide_commission_summary(
         "commission_tier": tier,
         "share_rate_pct": 45 if is_verified else 35,
         "attribution_window_days": LAST_CLICK_WINDOW_DAYS,
-        "settlement_cycle": "T+45 (chi tra ngay 15 thang ke tiep)",
+        "settlement_cycle": "T+45 (chi trả ngày 15 tháng kế tiếp)",
         "min_payout_vnd": MIN_PAYOUT_VND,
         "payout_eligible": mature_unpaid_vnd >= MIN_PAYOUT_VND,
         "total_valid_clicks": total_valid_clicks,

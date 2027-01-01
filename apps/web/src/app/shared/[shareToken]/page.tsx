@@ -7,7 +7,9 @@ import {
   ApiError,
   apiFetch,
   DailyWeatherResponse,
+  formatDate,
   formatTransportMode,
+  installOfflineViewer,
   loadOfflineTrip,
   offlineShareId,
   RouteSegment,
@@ -17,6 +19,14 @@ import {
 import { PoiMap } from "@/components/PoiMap";
 import { LivePartnerLinks } from "@/components/LivePartnerLinks";
 import { DailyWeatherStrip } from "@/components/WeatherStrip";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  BEACH: "Biển",
+  MOUNTAIN: "Núi",
+  CULTURE: "Văn hóa",
+  FOOD: "Ẩm thực",
+  ENTERTAINMENT: "Giải trí",
+};
 
 interface SharedTripPayload {
   id?: string;
@@ -184,28 +194,14 @@ export default function SharedTripPage() {
     setSavingOffline(true);
     setOfflineError(null);
     try {
-      if (!("serviceWorker" in navigator)) throw new Error("Service worker unavailable");
-      const registration = await navigator.serviceWorker.register("/shared-sw.js", { scope: "/shared/" });
-      const installing = registration.installing ?? registration.waiting;
-      if (!registration.active && installing) {
-        await new Promise<void>((resolve, reject) => {
-          const checkState = () => {
-            if (installing.state !== "activated" && installing.state !== "redundant") return;
-            installing.removeEventListener("statechange", checkState);
-            if (installing.state === "activated") resolve();
-            else reject(new Error("Offline shell installation failed"));
-          };
-          installing.addEventListener("statechange", checkState);
-          checkState();
-        });
-      }
+      await installOfflineViewer("/shared/");
       const id = await offlineShareId(shareToken);
       const stops = data.itinerary?.stops ?? data.active_stops_json ?? [];
       const serverExpiry = Date.parse(data.expires_at ?? data.share_expires_at ?? "");
       const summary: OfflineShare = {
         title: publicText(data.title, shareToken),
         dates: data.start_date && data.end_date
-          ? `${data.start_date} → ${data.end_date} • ${formatTransportMode(data.transport_mode ?? "")}` : "",
+          ? `${formatDate(data.start_date)} → ${formatDate(data.end_date)} • ${formatTransportMode(data.transport_mode ?? "")}` : "",
         meeting: publicText([
           data.pickup_pin_label,
           data.pickup_pin_lat != null && data.pickup_pin_lng != null
@@ -223,7 +219,7 @@ export default function SharedTripPage() {
       saveOfflineTrip(id, summary);
       setSnapshot(loadOfflineTrip<OfflineShare>(id));
     } catch {
-      setOfflineError("Không thể lưu bản offline trên trình duyệt này.");
+      setOfflineError("Không thể lưu lịch trình trên trình duyệt này.");
     } finally {
       setSavingOffline(false);
     }
@@ -233,7 +229,7 @@ export default function SharedTripPage() {
     return (
       <div className="max-w-md mx-auto my-12 rounded-2xl border border-tertiary bg-tertiary-fixed/50 p-8 text-center">
         <span className="material-symbols-outlined text-4xl text-tertiary">link_off</span>
-        <h1 className="mt-3 font-headline-sm text-on-surface">Liên kết đã hết hạn (410 Gone)</h1>
+        <h1 className="mt-3 font-headline-sm text-headline-sm text-on-surface">Liên kết đã hết hạn</h1>
         <p className="mt-1 text-body-md text-on-surface-variant">
           Liên kết chia sẻ này đã hết hạn sử dụng hoặc bị chủ chuyến đi thu hồi.
         </p>
@@ -245,7 +241,7 @@ export default function SharedTripPage() {
     return (
       <div className="max-w-md mx-auto my-12 rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 text-center">
         <span className="material-symbols-outlined text-4xl text-outline">error_outline</span>
-        <h1 className="mt-3 font-headline-sm text-on-surface">Không tìm thấy lịch trình</h1>
+        <h1 className="mt-3 font-headline-sm text-headline-sm text-on-surface">Không tìm thấy lịch trình</h1>
         <p className="mt-1 text-body-md text-on-surface-variant">{error}</p>
       </div>
     );
@@ -254,7 +250,7 @@ export default function SharedTripPage() {
   if (usingSnapshot && snapshot) {
     return (
       <main className="mx-auto max-w-xl space-y-4 p-6">
-        <h1 className="font-headline-sm">{snapshot.data.title}</h1>
+        <h1 className="font-headline-sm text-headline-sm">{snapshot.data.title}</h1>
         <p role="status">Bản đã lưu lúc {new Date(snapshot.savedAt).toLocaleString("vi-VN")}. Kết nối lại để kiểm tra cập nhật.</p>
         {snapshot.data.dates && <p>{snapshot.data.dates}</p>}
         {snapshot.data.meeting && <p>{snapshot.data.meeting}</p>}
@@ -301,7 +297,7 @@ export default function SharedTripPage() {
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
           </span>
           <span className="font-mono-sm text-on-secondary-fixed-variant">
-            {data.version ? `Live v${data.version}` : "Read-Only ShareLink"}
+            {data.version ? "Cập nhật trực tiếp" : "Lịch trình chia sẻ"}
           </span>
         </div>
         <Link href="/explore" className="font-body-sm text-primary hover:underline">
@@ -313,10 +309,10 @@ export default function SharedTripPage() {
       <div className="flex-1 px-4 pt-5 pb-24 space-y-4">
         {liveWarning && <p role="status" className="text-body-sm text-error">Tạm mất kết nối cập nhật lịch trình.</p>}
         <section className="space-y-2.5">
-          <h1 className="font-headline-lg-mobile text-on-surface">{data.title}</h1>
+          <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{data.title}</h1>
           {data.start_date && (
             <p className="font-mono-sm text-on-surface-variant">
-              {data.start_date} → {data.end_date} • {data.transport_mode}
+              {formatDate(data.start_date)} → {formatDate(data.end_date)} • {formatTransportMode(data.transport_mode ?? "")}
             </p>
           )}
         </section>
@@ -367,7 +363,7 @@ export default function SharedTripPage() {
         {/* Vertical Timeline */}
         <section className="pt-1">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-headline-sm text-on-surface">Lịch trình chi tiết</h2>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">Lịch trình chi tiết</h2>
             <span className="font-mono-sm text-on-surface-variant">
               {stops.length || liveStops.length} điểm dừng
             </span>
@@ -380,17 +376,12 @@ export default function SharedTripPage() {
                   <div key={`${s.destination_id}-${idx}`} className="relative">
                     <div className="absolute -left-5 top-4 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-surface-container-lowest" />
                     <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-md text-primary font-semibold">
-                          {s.planned_time || "09:00"} • Stop {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-secondary-fixed/50 border border-primary-fixed font-mono-sm text-on-secondary-fixed-variant">
-                          DQ {s.data_quality_score}/100
-                        </span>
-                      </div>
-                      <h3 className="font-headline-sm text-on-surface">{s.canonical_name}</h3>
+                      <span className="font-mono-md text-primary font-semibold">
+                        Ngày {s.day_number || 1} • {s.planned_time || "09:00"}
+                      </span>
+                      <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.canonical_name}</h3>
                       <p className="font-mono-sm text-on-surface-variant">
-                        {s.category} • Tỉnh {s.province_code}
+                        {CATEGORY_LABELS[s.category] || "Địa điểm"}
                       </p>
                     </div>
                   </div>
@@ -400,9 +391,9 @@ export default function SharedTripPage() {
                     <div className="absolute -left-5 top-4 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-surface-container-lowest" />
                     <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-1.5">
                       <span className="font-mono-md text-primary font-semibold">
-                        {s.time_slot || "Live"} • Stop {String(idx + 1).padStart(2, "0")}
+                        {[s.time_slot, `Điểm ${idx + 1}`].filter(Boolean).join(" • ")}
                       </span>
-                      <h3 className="font-headline-sm text-on-surface">{s.canonical_name}</h3>
+                      <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.canonical_name}</h3>
                       {s.note && <p className="text-body-sm text-on-surface-variant">{s.note}</p>}
                     </div>
                   </div>
@@ -434,7 +425,7 @@ export default function SharedTripPage() {
             onClick={() => void saveSnapshot()}
             className="rounded-lg border border-outline-variant px-2 py-1 text-primary"
           >
-            {savingOffline ? "Đang lưu…" : "Lưu lịch trình để xem offline"}
+            {savingOffline ? "Đang lưu…" : "Lưu để xem khi mất mạng"}
           </button>
           {snapshot && <p role="status">Đã lưu lịch trình để xem khi mất mạng lúc {new Date(snapshot.savedAt).toLocaleString("vi-VN")}.</p>}
           {offlineError && <p role="alert" className="text-error">{offlineError}</p>}

@@ -10,16 +10,19 @@ import {
   ApiError,
   apiFetch,
   DestinationItem,
-  formatVnd,
+  formatTicketPrice,
   formatOpeningHours,
   getDateForDayNumber,
   RouteSegment,
   TripDetail,
   TripStop,
 } from "@/lib/api";
+import { normalizeAreaName } from "@/lib/guestSearch";
 import { useAuth } from "@/lib/auth";
 import { DestinationKnowledge } from "@/components/DestinationKnowledge";
+import { PlacePhoto } from "@/components/PlacePhoto";
 import { PoiMap } from "@/components/PoiMap";
+import { photoOfPlace } from "@/lib/placePhotos";
 import { FieldError } from "@/components/FieldError";
 import {
   FieldErrors,
@@ -56,11 +59,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   ENTERTAINMENT: "Giải trí",
 };
 
-function normalizeAreaName(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-    .replaceAll("đ", "d").trim().replace(/\s+/g, " ");
-}
-
 interface AiPlanResult {
   transport_mode: TripDetail["transport_mode"];
   num_days?: number;
@@ -68,12 +66,17 @@ interface AiPlanResult {
   route_segments: RouteSegment[];
   plan_b_alternatives?: DestinationItem[];
   free_time_suggestions?: (DestinationItem & { distance_km?: number })[];
+  feasibility?: { warnings: string[] };
 }
+
+/** Ending of the planner warning for a place without opening hours. */
+const NO_HOURS = "chưa có giờ mở cửa xác minh.";
 
 function ExploreWorkspace() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const focusedPoiId = searchParams.get("poi");
+  const urlQuery = searchParams.get("q")?.trim() ?? "";
   const { token } = useAuth();
 
   const [provinces, setProvinces] = useState<AdminUnitItem[]>([]);
@@ -86,8 +89,10 @@ function ExploreWorkspace() {
   const [affiliateLinks, setAffiliateLinks] = useState<AffiliateLinkItem[]>([]);
 
   // Filters
-  const [q, setQ] = useState("");
-  const [poiSearch, setPoiSearch] = useState({ keyword: "" });
+  const [q, setQ] = useState(urlQuery);
+  const [poiSearch, setPoiSearch] = useState({ keyword: urlQuery });
+  const appliedUrlQuery = useRef("");
+  const searchRequestId = useRef(0);
   const [resolvingArea, setResolvingArea] = useState(false);
   const [adminUnit, setAdminUnit] = useState(searchParams.get("admin_unit") || "");
   const [category, setCategory] = useState("");
@@ -169,13 +174,27 @@ function ExploreWorkspace() {
     }
   }, [poiSearch, adminUnit, category, dqOnly, offlineSaved, selectedId, page, focusedPoiId]);
 
-  async function handleSearch(event: FormEvent) {
+  function handleSearch(event: FormEvent) {
     event.preventDefault();
     if (resolvingArea) return;
-    const invalid = validateOptionalText(q, "từ khóa tìm kiếm", 120);
-    setSearchError(invalid);
-    if (invalid) return;
+    void runSearch(q);
+    // Keep the address in step, or repeating the last header search would look unchanged.
     const keyword = q.trim();
+    if (!validateOptionalText(keyword, "từ khóa tìm kiếm", 120)) {
+      appliedUrlQuery.current = keyword;
+      router.replace(keyword ? `/explore?q=${encodeURIComponent(keyword)}` : "/explore", { scroll: false });
+    }
+  }
+
+  async function runSearch(text: string, fromHeader = false) {
+    const requestId = ++searchRequestId.current;
+    const invalid = validateOptionalText(text, "từ khóa tìm kiếm", 120);
+    setSearchError(invalid);
+    if (invalid) {
+      setResolvingArea(false);
+      return;
+    }
+    const keyword = text.trim();
     setResolvingArea(true);
     let exact: AdminUnitItem | undefined;
     if (keyword) {
@@ -192,16 +211,32 @@ function ExploreWorkspace() {
         // An unavailable area resolver should not prevent searching for destinations.
       }
     }
+    if (requestId !== searchRequestId.current) return;
     if (exact) {
       const chosen = exact;
       setProvinces((current) => current.some((unit) => unit.id === chosen.id) ? current : [...current, chosen]);
       setAdminUnit(chosen.unit_code);
       setActiveTab("poi");
     }
+    if (fromHeader) {
+      // A header search starts over; only the in-page form keeps the filters chosen beside it.
+      if (!exact) setAdminUnit("");
+      setCategory("");
+      setDqOnly(false);
+      if (keyword) setActiveTab("poi");
+    }
     setPoiSearch({ keyword: exact ? "" : keyword });
     setPage(1);
     setResolvingArea(false);
   }
+
+  // The header search lands here as ?q=, also while Explore is already open.
+  useEffect(() => {
+    if (appliedUrlQuery.current === urlQuery) return;
+    appliedUrlQuery.current = urlQuery;
+    setQ(urlQuery);
+    void runSearch(urlQuery, true);
+  }, [urlQuery]);
 
   function changePage(nextPage: number) {
     setPage(nextPage);
@@ -358,7 +393,11 @@ function ExploreWorkspace() {
     }
   }
 
+  const planWarnings = planResult?.feasibility?.warnings ?? [];
+  const hoursWarnings = planWarnings.filter((warning) => !warning.endsWith(NO_HOURS));
+  const missingHours = planWarnings.length - hoursWarnings.length;
   const selectedPoi = pois.find((p) => p.destination_id === selectedId) || null;
+  const selectedPhoto = selectedPoi && photoOfPlace(selectedPoi.canonical_name, selectedPoi.province_code);
   const mapPoints =
     activeTab === "ai" && planResult?.stops?.length
       ? planResult.stops.map((s, idx) => ({
@@ -463,7 +502,7 @@ function ExploreWorkspace() {
           </div>
 
           {/* Right Pills: DQ >= 80 & Offline Mode */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => { setDqOnly((v) => !v); setPage(1); }}
@@ -586,7 +625,7 @@ function ExploreWorkspace() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
                             <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-body-sm text-body-sm font-semibold">
-                              {CATEGORY_LABELS[poi.category] || poi.category}
+                              {CATEGORY_LABELS[poi.category] || "Địa điểm"}
                             </span>
                           </div>
                           <h2 className="font-headline-sm text-headline-sm text-on-surface">
@@ -620,7 +659,7 @@ function ExploreWorkspace() {
                         <span className="inline-flex items-center gap-1 font-mono-sm text-mono-sm">
                           <span className="material-symbols-outlined text-[15px]">confirmation_number</span>
                           <span>
-                            {poi.estimated_ticket_price_vnd === 0 ? "Miễn phí" : formatVnd(poi.estimated_ticket_price_vnd)}
+                            {formatTicketPrice(poi.estimated_ticket_price_vnd)}
                           </span>
                         </span>
                       </div>
@@ -886,15 +925,28 @@ function ExploreWorkspace() {
                         </div>
                       </div>
                     ))}
+                    {(hoursWarnings.length > 0 || missingHours > 0) && (
+                      <section role="status" className="space-y-1 rounded-lg border border-outline-variant bg-surface-container-lowest p-3 text-body-sm">
+                        <h4 className="font-semibold">Cần kiểm tra trước khi đi</h4>
+                        <ul className="list-disc pl-5">
+                          {hoursWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                          {missingHours > 0 && <li>{missingHours} điểm chưa có giờ mở cửa xác minh. Hãy gọi hoặc xem lại giờ trước khi đến.</li>}
+                        </ul>
+                      </section>
+                    )}
                     {Boolean(planResult.stops.length && planResult.plan_b_alternatives?.length) && (
                       <section className="space-y-2 text-body-sm">
                         <h4 className="font-semibold">Điểm thay thế cho điểm dừng đầu tiên</h4>
                         {planResult.plan_b_alternatives?.map((alternative) => (
                           <button key={alternative.destination_id} type="button" disabled={savingPlan}
                             onClick={() => {
-                              const { day_number, planned_time, duration_minutes } = planResult.stops[0];
+                              const { canonical_name, day_number, planned_time, duration_minutes } = planResult.stops[0];
+                              const kept = planResult.feasibility?.warnings.filter((warning) => !warning.startsWith(`${canonical_name}:`)) ?? [];
+                              const added = alternative.opening_hours_json
+                                ? `${alternative.canonical_name}: chưa đối chiếu giờ mở cửa với giờ ghé.`
+                                : `${alternative.canonical_name}: ${NO_HOURS}`;
                               setPlanResult({
-                                ...planResult, route_segments: [],
+                                ...planResult, route_segments: [], feasibility: { warnings: [...kept, added] },
                                 stops: [{ ...alternative, day_number, planned_time, duration_minutes }, ...planResult.stops.slice(1)],
                               });
                             }}
@@ -968,6 +1020,11 @@ function ExploreWorkspace() {
           {/* Floating Selected POI Card over Map (Stitch) */}
           {selectedPoi && (
             <div className="absolute bottom-5 left-5 right-5 sm:right-auto sm:w-96 z-20 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm">
+              {selectedPhoto && (
+                <div className="relative mb-3 h-36 overflow-hidden rounded-lg bg-surface-container">
+                  <PlacePhoto photo={selectedPhoto} />
+                </div>
+              )}
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <span className="inline-block px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-body-sm text-body-sm font-semibold mb-1">

@@ -8,6 +8,7 @@
     <style>
       body { margin: 0; background: #faf8ff; color: #131b2e; font: 1rem/1.5 system-ui, sans-serif; }
       main { max-width: 34rem; margin: auto; padding: 1.5rem; }
+      h2 { font-size: 1.1rem; margin: 1.25rem 0 0; }
       li { margin-bottom: .5rem; }
     </style>
   </head>
@@ -17,36 +18,56 @@
       <p id="saved" role="status">Kết nối lại để mở liên kết chia sẻ.</p>
       <p id="dates" hidden></p>
       <p id="meeting" hidden></p>
-      <ol id="stops" hidden></ol>
+      <div id="stops"></div>
     </main>
     <script>
-      (async () => {
-        const token = decodeURIComponent(location.pathname.split("/")[2] || "");
+      const show = (id, text) => {
+        document.getElementById(id).textContent = text;
+        document.getElementById(id).hidden = !text;
+      };
+      const addStops = (texts) => {
+        const list = document.createElement("ol");
+        for (const text of texts) list.append(Object.assign(document.createElement("li"), { textContent: text }));
+        document.getElementById("stops").append(list);
+      };
+      const day = (value) => String(value).slice(0, 10).split("-").reverse().join("/");
+
+      async function showShared(token) {
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
         const key = "tripmind_offline_trip_shared_" + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
         const snapshot = JSON.parse(localStorage.getItem(key));
         if (!snapshot?.data || !(snapshot.data.expiresAt > Date.now())) {
           localStorage.removeItem(key);
-          return;
+          return null;
         }
-        const { data } = snapshot;
-        document.getElementById("title").textContent = data.title;
-        document.getElementById("saved").textContent =
-          "Bản đã lưu lúc " + new Date(snapshot.savedAt).toLocaleString("vi-VN") + ". Kết nối lại để kiểm tra cập nhật.";
-        for (const id of ["dates", "meeting"]) {
-          const field = document.getElementById(id);
-          if (data[id]) {
-            field.textContent = data[id];
-            field.hidden = false;
-          }
+        show("dates", snapshot.data.dates);
+        show("meeting", snapshot.data.meeting);
+        addStops(snapshot.data.stops);
+        return snapshot;
+      }
+
+      // A personal trip is shown only while its owner is still signed in on this device.
+      function showTrip(id) {
+        const snapshot = localStorage.getItem("tripmind_token") && JSON.parse(localStorage.getItem("tripmind_offline_trip_" + id));
+        if (!snapshot?.data) return null;
+        const { start_date, end_date, stops } = snapshot.data;
+        show("dates", day(start_date) + " → " + day(end_date));
+        for (const number of [...new Set(stops.map((stop) => stop.day_number))].sort((a, b) => a - b)) {
+          document.getElementById("stops").append(Object.assign(document.createElement("h2"), { textContent: "Ngày " + number }));
+          addStops(stops.filter((stop) => stop.day_number === number).map((stop) =>
+            [stop.planned_time, stop.canonical_name, stop.note].filter(Boolean).join(" • ")));
         }
-        const stops = document.getElementById("stops");
-        for (const stop of data.stops) {
-          const item = document.createElement("li");
-          item.textContent = stop;
-          stops.append(item);
-        }
-        stops.hidden = !data.stops.length;
+        return snapshot;
+      }
+
+      (async () => {
+        const [, section, name] = location.pathname.split("/");
+        if (section === "trips") show("saved", "Kết nối lại để mở chuyến đi này.");
+        const id = decodeURIComponent(name || "");
+        const snapshot = section === "trips" ? showTrip(id) : await showShared(id);
+        if (!snapshot) return;
+        show("title", snapshot.data.title);
+        show("saved", "Bản đã lưu lúc " + new Date(snapshot.savedAt).toLocaleString("vi-VN") + ". Kết nối lại để kiểm tra cập nhật.");
       })().catch(() => {});
     </script>
   </body>

@@ -24,9 +24,9 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: "TripMind — Nền tảng dữ liệu du lịch Việt Nam & Lịch trình Thổ địa",
+  title: "TripMind — Khám phá và lên lịch trình du lịch Việt Nam",
   description:
-    "Lập lịch trình du lịch Việt Nam 0% ảo giác, từ dữ liệu sạch 34 tỉnh, AI Plan B, Thổ địa xác thực 45% và Tài chính nhóm Zero-Sum VND.",
+    "Tìm điểm đến tại 34 tỉnh thành, lên lịch trình, chuẩn bị phương án khi trời mưa và chia chi phí trong nhóm.",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
       <head>
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         />
       </head>
       <body className="min-h-screen bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">

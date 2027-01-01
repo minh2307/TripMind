@@ -7,7 +7,7 @@ test("home and /ai render Stitch AI hero, load coastal image, and filter section
     fulfillApi(route, { items: [], total: 31, page: 1, page_size: 4 })
   );
   await page.route("**/api/v1/admin-units?**", (route) =>
-    fulfillApi(route, { items: [{ id: "u-48", unit_code: "48", name: "Đà Nẵng", level_type: "PROVINCE" }] })
+    fulfillApi(route, { items: [{ id: "u-48", unit_code: "48", name: "Đà Nẵng", level_type: "PROVINCE_CITY" }] })
   );
 
   for (const route of ["/", "/ai"]) {
@@ -49,7 +49,7 @@ test("signed-in traveler submits AI question and sees grounded answer without in
     fulfillApi(route, { items: [], total: 31, page: 1, page_size: 4 })
   );
   await page.route("**/api/v1/admin-units?**", (route) =>
-    fulfillApi(route, { items: [{ id: "u-48", unit_code: "48", name: "Đà Nẵng", level_type: "PROVINCE" }] })
+    fulfillApi(route, { items: [{ id: "u-48", unit_code: "48", name: "Đà Nẵng", level_type: "PROVINCE_CITY" }] })
   );
 
   let receivedQuestion = "";

@@ -23,7 +23,7 @@ for (const { role, route: destination } of roleDestinations) {
     await expect(page).toHaveURL((url) => url.pathname === destination);
     if (role === "TRAVELER") {
       await page.goto("/data-portal");
-      await expect(page.getByRole("heading", { name: "Yêu cầu quyền ADMIN / DATA_ADMIN" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Trang này dành cho quản trị viên" })).toBeVisible();
     }
   });
 }

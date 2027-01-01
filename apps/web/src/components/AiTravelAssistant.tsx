@@ -7,9 +7,10 @@ import {
   ApiError,
   apiFetch,
   DestinationItem,
-  formatVnd,
+  formatTicketPrice,
   getStoredToken,
 } from "@/lib/api";
+import { searchPlacesForGuest } from "@/lib/guestSearch";
 
 type FilterTab = "all" | "itinerary" | "places" | "weather";
 
@@ -41,21 +42,20 @@ interface ConversationTurn {
   destinations: DestinationItem[];
   requiresLoginHint: boolean;
   errorText?: string;
-  vote?: "up" | "down" | null;
   copied?: boolean;
 }
 
-const QUICK_CHIPS = [
+const QUICK_CHIPS: { icon: string; label: string; href?: string }[] = [
   { icon: "restaurant", label: "3 ngày ở Đà Nẵng ăn gì?" },
-  { icon: "hotel", label: "Tìm khách sạn gần biển" },
-  { icon: "umbrella", label: "Mưa ở Hội An đi đâu (Plan B)?" },
-  { icon: "person_pin_circle", label: "Thuê hướng dẫn viên bản địa" },
+  { icon: "beach_access", label: "Bãi biển ở Đà Nẵng" },
+  { icon: "umbrella", label: "Trời mưa: bảo tàng ở Đà Nẵng" },
+  { icon: "person_pin_circle", label: "Liên hệ hướng dẫn viên", href: "/trips#guide-templates" },
 ];
 
 const FOLLOWUP_CHIPS = [
-  "Chi tiết chi phí ăn ở từng ngày?",
-  "Đổi lịch trình cho gia đình có trẻ nhỏ",
-  "Gợi ý thêm 3 quán hải sản bình dân",
+  "Quán ăn ở Hà Nội",
+  "Bảo tàng ở Thành phố Hồ Chí Minh",
+  "Bãi biển ở Khánh Hòa",
 ];
 
 const FILTER_TABS: { id: FilterTab; label: string }[] = [
@@ -85,7 +85,6 @@ export function AiTravelAssistant() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [showcaseVote, setShowcaseVote] = useState<"up" | "down" | null>(null);
   const [showcaseCopied, setShowcaseCopied] = useState(false);
 
   useEffect(() => {
@@ -95,7 +94,7 @@ export function AiTravelAssistant() {
       })
       .catch(() => {});
 
-    apiFetch<{ items: AdminUnitItem[] }>("/api/v1/admin-units?level_type=PROVINCE")
+    apiFetch<{ items: AdminUnitItem[] }>("/api/v1/admin-units?level_type=PROVINCE_CITY")
       .then((res) => {
         if (Array.isArray(res.items)) setProvinces(res.items);
       })
@@ -113,29 +112,18 @@ export function AiTravelAssistant() {
       needsAuth: boolean
     ): Promise<ConversationTurn> => {
       try {
-        const params = new URLSearchParams({
-          search: question,
-          page_size: "3",
-        });
-        if (selectedProvince) {
-          params.set("province_code", selectedProvince);
-        }
-        const res = await apiFetch<{ items: DestinationItem[]; total: number }>(
-          `/api/v1/destinations?${params.toString()}`
-        );
-        const items = res.items || [];
+        const { items, area, category } = await searchPlacesForGuest(question, provinces, selectedProvince);
         return {
           id: turnId,
           question,
           answer:
             items.length > 0
-              ? `Tìm thấy ${items.length} điểm đến phù hợp với "${question}" trong dữ liệu đã kiểm chứng:`
-              : `Chưa tìm thấy điểm đến khớp trực tiếp với "${question}". Bạn thử mở rộng từ khóa hoặc xem toàn bộ trên bản đồ nhé.`,
-          latencyLabel: "Dữ liệu trực tiếp",
+              ? `Gợi ý ${items.length} địa điểm${category ? ` ${CATEGORY_LABELS[category].toLowerCase()}` : ""}${area ? ` tại ${area}` : ""}:`
+              : `Chưa tìm thấy điểm đến phù hợp với "${question}". Bạn thử nêu rõ tỉnh, thành phố cùng loại địa điểm, hoặc xem toàn bộ trên bản đồ nhé.`,
+          latencyLabel: "",
           citations: [],
           destinations: items,
           requiresLoginHint: needsAuth,
-          vote: null,
         };
       } catch {
         return {
@@ -148,7 +136,6 @@ export function AiTravelAssistant() {
           destinations: [],
           requiresLoginHint: needsAuth,
           errorText: "Không thể tải dữ liệu phản hồi lúc này.",
-          vote: null,
         };
       }
     };
@@ -177,6 +164,17 @@ export function AiTravelAssistant() {
               : `${res.latency_ms}ms`
             : "Đã xác thực";
 
+        if (res.refused_out_of_scope) {
+          const suggestions = await runPublicDestinationFallback(false);
+          if (suggestions.destinations.length > 0) {
+            setTurns((prev) => [...prev, {
+              ...suggestions,
+              answer: `TripMind chưa có câu trả lời đã xác minh cho câu hỏi này. ${suggestions.answer}`,
+            }]);
+            return;
+          }
+        }
+
         setTurns((prev) => [
           ...prev,
           {
@@ -187,7 +185,6 @@ export function AiTravelAssistant() {
             citations: Array.isArray(res.citations) ? res.citations : [],
             destinations: [],
             requiresLoginHint: false,
-            vote: null,
           },
         ]);
       } catch (err) {
@@ -210,7 +207,6 @@ export function AiTravelAssistant() {
               destinations: [],
               requiresLoginHint: false,
               errorText: message,
-              vote: null,
             },
           ]);
         }
@@ -269,6 +265,8 @@ export function AiTravelAssistant() {
     setFollowupPrompt("");
   }
 
+  // The sample only fills the empty state; real answers must not sit under invented ones.
+  const showShowcase = turns.length === 0 && !submitting;
   const showItinerary = activeFilter === "all" || activeFilter === "itinerary";
   const showPlaces = activeFilter === "all" || activeFilter === "places";
   const showWeather = activeFilter === "all" || activeFilter === "weather";
@@ -288,7 +286,7 @@ export function AiTravelAssistant() {
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#F8FAFC] via-[#F8FAFC]/90 to-transparent pointer-events-none" />
 
         {/* Centered Hero AI Q&A Content */}
-        <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-8 pt-8 pb-10 md:pt-10 md:pb-12 text-center flex flex-col items-center">
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 md:px-8 pt-8 pb-10 md:pt-10 md:pb-12 text-center flex flex-col items-center">
           <div className="relative flex flex-col items-center">
             <div
               aria-hidden="true"
@@ -303,7 +301,7 @@ export function AiTravelAssistant() {
               <span className="block text-[#006591]">Chuẩn xác từng điểm đến.</span>
             </h1>
             <p className="mt-3 text-sm md:text-base text-[#0F172A]/90 max-w-2xl leading-relaxed font-medium">
-              Đặt câu hỏi về điểm đến, ẩm thực, chi phí hay phương án dự phòng thời tiết — TripMind AI trả lời dựa trên dữ liệu đã kiểm chứng.
+              Đặt câu hỏi về điểm đến, ẩm thực, chi phí hay phương án dự phòng thời tiết — TripMind AI trả lời kèm điểm đến để bạn đối chiếu.
             </p>
           </div>
 
@@ -314,7 +312,7 @@ export function AiTravelAssistant() {
             className="mt-6 w-full max-w-2xl p-[2px] rounded-full bg-gradient-to-r from-[#006591] via-[#0EA5E9] to-[#7BD0FF] shadow-xl"
           >
             <div className="bg-white rounded-full px-2.5 py-2 flex items-center gap-2 sm:gap-3">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-[#E0F2FE] text-[#006591]">
+              <div className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center shrink-0 bg-[#E0F2FE] text-[#006591]">
                 <svg
                   fill="none"
                   height="19"
@@ -333,7 +331,7 @@ export function AiTravelAssistant() {
                 aria-label="Chọn tỉnh thành"
                 value={selectedProvince}
                 onChange={(e) => setSelectedProvince(e.target.value)}
-                className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0 max-w-[140px] focus:outline-none"
+                className="inline-flex items-center px-2 sm:px-3 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0 max-w-[104px] sm:max-w-[140px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9]"
               >
                 <option value="">Toàn quốc</option>
                 {provinces.map((p) => (
@@ -375,20 +373,31 @@ export function AiTravelAssistant() {
 
           {/* 4 Quick-Action Chips */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {QUICK_CHIPS.map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                disabled={submitting}
-                onClick={() => void submitQuestion(chip.label)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-xs font-semibold text-[#0F172A] shadow-sm border border-[#E2E8F0] transition-all"
-              >
-                <span className="material-symbols-outlined text-[15px] text-[#0EA5E9]">
-                  {chip.icon}
-                </span>
-                <span>{chip.label}</span>
-              </button>
-            ))}
+            {QUICK_CHIPS.map((chip) => {
+              const className =
+                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-xs font-semibold text-[#0F172A] shadow-sm border border-[#E2E8F0] transition-all";
+              const content = (
+                <>
+                  <span className="material-symbols-outlined text-[15px] text-[#0EA5E9]" aria-hidden="true">
+                    {chip.icon}
+                  </span>
+                  <span>{chip.label}</span>
+                </>
+              );
+              return chip.href ? (
+                <Link key={chip.label} href={chip.href} className={className}>{content}</Link>
+              ) : (
+                <button
+                  key={chip.label}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void submitQuestion(chip.label)}
+                  className={className}
+                >
+                  {content}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -399,7 +408,7 @@ export function AiTravelAssistant() {
           {/* Thanh điều khiển phiên hỏi đáp gọn */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E2E8F0]">
             <div className="flex flex-wrap items-center gap-2">
-              {FILTER_TABS.map((tab) => {
+              {showShowcase && FILTER_TABS.map((tab) => {
                 const isActive = activeFilter === tab.id;
                 return (
                   <button
@@ -421,13 +430,14 @@ export function AiTravelAssistant() {
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0EA5E9]" />
                 {totalPois !== null
                   ? `Dữ liệu 34 tỉnh · ${totalPois.toLocaleString("vi-VN")} địa điểm`
-                  : "Dữ liệu 34 tỉnh xác thực"}
+                  : "Dữ liệu 34 tỉnh"}
               </span>
             </div>
             <button
               type="button"
               onClick={handleNewConversation}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+              disabled={submitting}
+              className="disabled:opacity-50 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
             >
               <span>Cuộc trò chuyện mới</span>
               <span className="text-sm leading-none">+</span>
@@ -436,6 +446,8 @@ export function AiTravelAssistant() {
 
           {/* Luồng hội thoại */}
           <div className="mt-6 space-y-6">
+            {showShowcase && (
+            <>
             {/* Tin nhắn người dùng mẫu (căn phải) */}
             <div className="flex justify-end">
               <div className="max-w-2xl bg-[#0F172A] text-white rounded-2xl rounded-tr-sm px-5 py-3.5 shadow-sm">
@@ -467,11 +479,9 @@ export function AiTravelAssistant() {
                   </div>
                   <span className="text-sm font-extrabold text-[#0F172A]">TripMind AI</span>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] text-[11px] font-bold">
-                    <span className="material-symbols-outlined text-[13px]">verified</span>
-                    Đã kiểm chứng từ 12 điểm đến &amp; dự báo thời tiết
+                    Ví dụ minh họa
                   </span>
                 </div>
-                <span className="text-xs font-semibold text-[#0F172A]/50">1.2s</span>
               </div>
 
               {/* Phần trả lời văn bản tự nhiên */}
@@ -586,10 +596,10 @@ export function AiTravelAssistant() {
                         </p>
                       </div>
                       <Link
-                        href="/trips"
+                        href="/explore?q=Cầu Rồng"
                         className="w-full py-1.5 rounded-full bg-[#F8FAFC] hover:bg-[#0EA5E9] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors text-center block"
                       >
-                        + Thêm vào chuyến đi
+                        Tìm trên bản đồ
                       </Link>
                     </div>
                   </div>
@@ -613,10 +623,10 @@ export function AiTravelAssistant() {
                         </p>
                       </div>
                       <Link
-                        href="/trips"
+                        href="/explore?q=Hội An"
                         className="w-full py-1.5 rounded-full bg-[#F8FAFC] hover:bg-[#0EA5E9] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors text-center block"
                       >
-                        + Thêm vào chuyến đi
+                        Tìm trên bản đồ
                       </Link>
                     </div>
                   </div>
@@ -640,38 +650,19 @@ export function AiTravelAssistant() {
                         </p>
                       </div>
                       <Link
-                        href="/trips"
+                        href="/explore?q=Mỹ Khê"
                         className="w-full py-1.5 rounded-full bg-[#F8FAFC] hover:bg-[#0EA5E9] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors text-center block"
                       >
-                        + Thêm vào chuyến đi
+                        Tìm trên bản đồ
                       </Link>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Nguồn trích dẫn & Gợi ý Thổ địa */}
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E2E8F0]">
-                <span className="text-xs font-medium text-[#0F172A]/60">
-                  Nguồn: Dữ liệu điểm đến Đà Nẵng · Hội An
-                </span>
-                <div className="flex items-center justify-between sm:justify-end gap-3 bg-[#F8FAFC] rounded-full pl-2 pr-1.5 py-1 border border-[#E2E8F0]">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-bold flex items-center justify-center">
-                      LL
-                    </span>
-                    <span className="text-xs font-semibold text-[#0F172A]">
-                      @linh.local · Thổ địa Hội An · Phản hồi trong 15p
-                    </span>
-                  </div>
-                  <Link
-                    href="/explore"
-                    className="px-3 py-1 rounded-full bg-white border border-[#E2E8F0] text-xs font-bold text-[#0F172A] hover:bg-[#0EA5E9] hover:text-white hover:border-[#0EA5E9] transition-colors shrink-0"
-                  >
-                    Hỏi thổ địa
-                  </Link>
-                </div>
-              </div>
+              <p className="pt-3 text-xs font-medium text-[#0F172A]/60 border-t border-[#E2E8F0]">
+                Nội dung mẫu để bạn hình dung cách TripMind trả lời. Chi phí và giờ giấc chỉ mang tính tham khảo.
+              </p>
 
               {/* Thanh hành động đáy câu trả lời */}
               <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0]">
@@ -681,7 +672,7 @@ export function AiTravelAssistant() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0EA5E9] hover:bg-[#006591] text-white text-xs font-semibold shadow-sm transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]">bookmark_add</span>
-                    <span>Lưu thành lịch trình</span>
+                    <span>Tạo lịch trình</span>
                   </Link>
                   <Link
                     href="/explore"
@@ -699,36 +690,11 @@ export function AiTravelAssistant() {
                     <span>{showcaseCopied ? "Đã sao chép" : "Sao chép"}</span>
                   </button>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-label="Hữu ích"
-                    aria-pressed={showcaseVote === "up"}
-                    onClick={() => setShowcaseVote((v) => (v === "up" ? null : "up"))}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-colors ${
-                      showcaseVote === "up"
-                        ? "bg-[#E0F2FE] border-[#0EA5E9]"
-                        : "hover:bg-[#F8FAFC] border-[#E2E8F0]"
-                    }`}
-                  >
-                    👍
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Chưa phù hợp"
-                    aria-pressed={showcaseVote === "down"}
-                    onClick={() => setShowcaseVote((v) => (v === "down" ? null : "down"))}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-colors ${
-                      showcaseVote === "down"
-                        ? "bg-[#FEE2E2] border-[#EF4444]"
-                        : "hover:bg-[#F8FAFC] border-[#E2E8F0]"
-                    }`}
-                  >
-                    👎
-                  </button>
-                </div>
               </div>
             </div>
+
+            </>
+            )}
 
             {/* Các lượt hỏi đáp trực tiếp người dùng vừa gửi */}
             {turns.map((turn) => (
@@ -760,12 +726,12 @@ export function AiTravelAssistant() {
                         </svg>
                       </div>
                       <span className="text-sm font-extrabold text-[#0F172A]">TripMind AI</span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] text-[11px] font-bold">
-                        <span className="material-symbols-outlined text-[13px]">verified</span>
-                        {turn.citations.length > 0
-                          ? `Đối chiếu từ ${turn.citations.length} điểm đến`
-                          : "Dữ liệu điểm đến Việt Nam"}
-                      </span>
+                      {turn.citations.length > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] text-[11px] font-bold">
+                          <span className="material-symbols-outlined text-[13px]" aria-hidden="true">verified</span>
+                          Đối chiếu từ {turn.citations.length} điểm đến
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs font-semibold text-[#0F172A]/50">
                       {turn.latencyLabel}
@@ -781,7 +747,7 @@ export function AiTravelAssistant() {
                       {turn.citations.map((cit, idx) => (
                         <Link
                           key={`${cit.destination_id}-${idx}`}
-                          href={`/explore?q=${encodeURIComponent(cit.canonical_name)}`}
+                          href={`/explore?poi=${encodeURIComponent(cit.destination_id)}`}
                           className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] text-[#0369A1] text-xs font-bold hover:bg-[#BAE6FD] transition-colors"
                         >
                           <span>[{idx + 1}]</span>
@@ -806,11 +772,11 @@ export function AiTravelAssistant() {
                               {dest.canonical_name}
                             </h5>
                             <p className="text-xs text-[#0F172A]/65 mt-1">
-                              Giá tham khảo: {formatVnd(dest.estimated_ticket_price_vnd)}
+                              Giá vé tham khảo: {formatTicketPrice(dest.estimated_ticket_price_vnd)}
                             </p>
                           </div>
                           <Link
-                            href="/explore"
+                            href={`/explore?poi=${encodeURIComponent(dest.destination_id)}`}
                             className="w-full py-1.5 rounded-full bg-white hover:bg-[#0EA5E9] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors text-center"
                           >
                             Xem trên bản đồ
@@ -841,7 +807,7 @@ export function AiTravelAssistant() {
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0EA5E9] hover:bg-[#006591] text-white text-xs font-semibold shadow-sm transition-colors"
                       >
                         <span className="material-symbols-outlined text-[15px]">bookmark_add</span>
-                        <span>Lưu thành lịch trình</span>
+                        <span>Tạo lịch trình</span>
                       </Link>
                       <Link
                         href="/explore"
@@ -857,48 +823,6 @@ export function AiTravelAssistant() {
                       >
                         <span className="material-symbols-outlined text-[15px]">content_copy</span>
                         <span>{turn.copied ? "Đã sao chép" : "Sao chép"}</span>
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-label="Hữu ích"
-                        onClick={() =>
-                          setTurns((prev) =>
-                            prev.map((t) =>
-                              t.id === turn.id
-                                ? { ...t, vote: t.vote === "up" ? null : "up" }
-                                : t
-                            )
-                          )
-                        }
-                        className={`w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-colors ${
-                          turn.vote === "up"
-                            ? "bg-[#E0F2FE] border-[#0EA5E9]"
-                            : "hover:bg-[#F8FAFC] border-[#E2E8F0]"
-                        }`}
-                      >
-                        👍
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Chưa phù hợp"
-                        onClick={() =>
-                          setTurns((prev) =>
-                            prev.map((t) =>
-                              t.id === turn.id
-                                ? { ...t, vote: t.vote === "down" ? null : "down" }
-                                : t
-                            )
-                          )
-                        }
-                        className={`w-8 h-8 rounded-full border flex items-center justify-center text-sm transition-colors ${
-                          turn.vote === "down"
-                            ? "bg-[#FEE2E2] border-[#EF4444]"
-                            : "hover:bg-[#F8FAFC] border-[#E2E8F0]"
-                        }`}
-                      >
-                        👎
                       </button>
                     </div>
                   </div>
@@ -938,7 +862,7 @@ export function AiTravelAssistant() {
                 type="text"
                 value={followupPrompt}
                 onChange={(e) => setFollowupPrompt(e.target.value)}
-                placeholder="Hỏi tiếp TripMind để tinh chỉnh lịch trình hoặc tìm điểm ăn uống..."
+                placeholder="Đặt câu hỏi khác, nhớ nêu tỉnh hoặc thành phố..."
                 aria-label="Hỏi tiếp TripMind"
                 className="flex-1 bg-transparent border-0 text-sm text-[#0F172A] placeholder:text-[#0F172A]/50 focus:outline-none focus:ring-0 px-2 min-w-0"
               />

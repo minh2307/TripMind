@@ -154,7 +154,7 @@ export function AuthSplitScreen({ initialMode }: { initialMode: "login" | "regis
                 </svg>
               </div>
               <span className="text-base xl:text-lg font-medium text-white/95 leading-relaxed pt-1">
-                Dữ liệu điểm đến đã xác minh tại 34 tỉnh thành
+                Dữ liệu điểm đến tại 34 tỉnh thành
               </span>
             </li>
             <li className="flex items-start gap-3.5">

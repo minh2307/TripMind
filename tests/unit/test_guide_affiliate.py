@@ -370,13 +370,13 @@ def test_t031_affiliate_links_and_redirect_context_and_spam_protection() -> None
             super().__init__()
             self._kv: dict[str, str] = {}
 
-        def set(self, key: str, value: str, ex: int | None = None, nx: bool = False):
+        def set_str(self, key: str, value: str, ttl_seconds: int | None = None, *, nx: bool = False) -> bool:
             if nx and key in self._kv:
                 return False
             self._kv[key] = value
             return True
 
-        def get(self, key: str):
+        def get_str(self, key: str) -> str | None:
             return self._kv.get(key)
 
     class _FakeDB:
@@ -495,7 +495,7 @@ def test_t031_affiliate_links_and_redirect_context_and_spam_protection() -> None
 
     # 7. Anonymous self-click matching recorded guide session hash is blocked
     guide_fp = hash_client_fingerprint("guide-session-99", "")
-    fake_redis.set(f"affiliate:guide_session:{guide_id}", guide_fp)
+    fake_redis.set_str(f"affiliate:guide_session:{guide_id}", guide_fp)
     sc_resp = client.get(
         f"/api/v1/affiliate/redirect?partner_id={partner_id}&destination_id={dest_id}&itinerary_id={itin_id}&context_token={ctx_token}",
         headers={"X-Session-Fingerprint": "guide-session-99"},
