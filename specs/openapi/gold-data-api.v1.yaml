@@ -100,6 +100,37 @@ paths:
           $ref: '#/components/responses/Problem503'
       security:
       - BearerAuth: []
+    delete:
+      tags:
+      - Auth & B2B
+      summary: Delete Me
+      description: Permanently delete the caller's account and personal data after
+        a password check.
+      operationId: delete_me_api_v1_auth_me_delete
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      security:
+      - BearerAuth: []
   /api/v1/auth/login:
     post:
       tags:
@@ -2563,6 +2594,41 @@ paths:
       - ADMIN
       - DATA_ADMIN
       - TOUR_GUIDE
+  /api/v1/ai/answer-reports:
+    post:
+      tags:
+      - AI RAG Knowledge (M9)
+      summary: Report Ai Answer
+      description: Let a signed-in traveler flag an AI answer. The report is stored
+        without the reporter.
+      operationId: report_ai_answer_api_v1_ai_answer_reports_post
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerReportRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response Report Ai Answer Api V1 Ai Answer Reports Post
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      security:
+      - BearerAuth: []
   /api/v1/ai/knowledge-query:
     post:
       tags:
@@ -3169,6 +3235,33 @@ components:
       required:
       - prompt
       title: AgentPlanRequest
+    AnswerReportRequest:
+      properties:
+        reason:
+          type: string
+          pattern: ^(INACCURATE|OFFENSIVE|UNSAFE|OTHER)$
+          title: Reason
+        question:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Question
+        answer:
+          type: string
+          maxLength: 6000
+          minLength: 1
+          title: Answer
+        note:
+          title: Note
+          type: string
+          maxLength: 500
+          nullable: true
+      type: object
+      required:
+      - reason
+      - question
+      - answer
+      title: AnswerReportRequest
     CategoryBudgetLimit:
       properties:
         category:
@@ -3466,6 +3559,17 @@ components:
       - member_id
       - amount_vnd
       title: CustomSplitEntry
+    DeleteAccountRequest:
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - password
+      title: DeleteAccountRequest
     FeedbackRequest:
       properties:
         issue_type:

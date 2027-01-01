@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import uuid
+
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 
@@ -32,6 +34,14 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+# Operator accounts own API keys and review history; operations removes those, not the holder.
+SELF_SERVICE_DELETION_ROLES = {"TRAVELER", "TOUR_GUIDE", "DEMO_USER"}
 
 
 class CreateApiKeyRequest(BaseModel):
@@ -178,6 +188,60 @@ def logout(
 ) -> Response:
     """Revoke the current access token while retaining other sessions."""
     assert user.session_id is not None
+    revoke_session(getattr(request.app.state, "redis", None), user.session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/auth/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(
+    body: DeleteAccountRequest,
+    request: Request,
+    user: AuthContext = Depends(get_current_user),
+) -> Response:
+    """Permanently delete the caller's account and personal data after a password check."""
+    assert user.user_id is not None and user.session_id is not None
+    db = request.app.state.db
+    row = db.fetch_one("SELECT password_hash FROM users WHERE id = %s::uuid", (user.user_id,))
+    if not row or not verify_password(body.password, row["password_hash"] or ""):
+        raise ProblemException(
+            status=403,
+            title="Forbidden",
+            error_code="PASSWORD_CONFIRMATION_FAILED",
+            detail="The password is incorrect. The account was not deleted.",
+        )
+    if user.role not in SELF_SERVICE_DELETION_ROLES:
+        raise ProblemException(
+            status=409,
+            title="Conflict",
+            error_code="ACCOUNT_DELETION_NOT_SELF_SERVICE",
+            detail="Operator accounts are removed by TripMind operations. Contact support.",
+        )
+
+    owner = (user.user_id,)
+    with db.connection() as conn, conn.cursor() as cur:
+        # These rows reference the user or the user's trips without a cascade, so they go first.
+        cur.execute(
+            """
+            DELETE FROM trip_group_expenses
+            WHERE created_by = %s::uuid
+               OR trip_id IN (SELECT id FROM demo_trips WHERE owner_user_id = %s::uuid)
+            """,
+            (user.user_id, user.user_id),
+        )
+        cur.execute("DELETE FROM budget_items WHERE user_id = %s::uuid", owner)
+        cur.execute("DELETE FROM agent_conversations WHERE user_id = %s::uuid", owner)
+        cur.execute("UPDATE llm_usage_metrics SET user_id = NULL WHERE user_id = %s::uuid", owner)
+        cur.execute("UPDATE api_clients SET created_by = NULL WHERE created_by = %s::uuid", owner)
+        cur.execute("DELETE FROM demo_trips WHERE owner_user_id = %s::uuid", owner)
+        cur.execute(
+            """
+            INSERT INTO audit_logs (actor_id, action, resource_type, resource_id, metadata_json)
+            VALUES (NULL, 'ACCOUNT_DELETED', 'USER', NULL, %s::jsonb)
+            """,
+            (json.dumps({"role": user.role}),),
+        )
+        # Guide profiles, templates, live itineraries and inquiries cascade from the user row.
+        cur.execute("DELETE FROM users WHERE id = %s::uuid", owner)
     revoke_session(getattr(request.app.state, "redis", None), user.session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
