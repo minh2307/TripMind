@@ -23,6 +23,8 @@ export function Button({
   icon,
   loading = false,
   disabled = false,
+  accessibilityLabel = label,
+  expanded,
   style,
 }: {
   label: string;
@@ -31,6 +33,9 @@ export function Button({
   icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
+  /** Spoken name, when the visible label alone does not say what it acts on. */
+  accessibilityLabel?: string;
+  expanded?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const inactive = disabled || loading;
@@ -38,8 +43,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: inactive, busy: loading, expanded }}
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [styles.button, styles[variant], pressed && styles.pressed, inactive && styles.inactive, style]}

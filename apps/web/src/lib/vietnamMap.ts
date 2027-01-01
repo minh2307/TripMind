@@ -6,9 +6,19 @@ export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 export const VIETNAM_BOUNDS: [[number, number], [number, number]] = [[102, 6.6], [116.6, 23.6]];
 
 export const ARCHIPELAGOS = [
-  { name: "Quần đảo Hoàng Sa", unit: "TP. Đà Nẵng, Việt Nam", lngLat: [112.2, 16.3] },
-  { name: "Quần đảo Trường Sa", unit: "Tỉnh Khánh Hòa, Việt Nam", lngLat: [114, 9.7] },
-] satisfies { name: string; unit: string; lngLat: [number, number] }[];
+  // Nhãn nằm bên phải vị trí đảo để ghim ở đất liền không che khi xem cả nước.
+  { name: "Quần đảo Hoàng Sa", unit: "TP. Đà Nẵng, Việt Nam", lngLat: [112.2, 16.2], anchor: "left", offset: [0, -12] },
+  { name: "Quần đảo Trường Sa", unit: "Tỉnh Khánh Hòa, Việt Nam", lngLat: [114, 9.7], anchor: "center", offset: [0, 0] },
+] satisfies {
+  name: string;
+  unit: string;
+  lngLat: [number, number];
+  anchor: maplibregl.PositionAnchor;
+  offset: [number, number];
+}[];
+
+/** Trên bản đồ nhỏ, dòng ghi nguồn hiện lúc đầu rồi thu về nút "i" để không che nhãn đảo. */
+export const ATTRIBUTION_VISIBLE_MS = 4000;
 
 /** Toạ độ đối chiếu với Wikidata (02/01/2027). */
 const ISLANDS: [name: string, latitude: number, longitude: number][] = [

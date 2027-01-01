@@ -41,6 +41,7 @@ function Planner() {
       (plan?.stops ?? []).map((stop, index) => ({
         id: stop.destination_id,
         label: stop.canonical_name,
+        day: stop.day_number,
         latitude: stop.latitude,
         longitude: stop.longitude,
         order: index + 1,

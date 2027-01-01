@@ -154,8 +154,10 @@ export function evaluate(input) {
   if (!(env?.EXPO_PUBLIC_AI_PROVIDER_NAME ?? "").trim()) {
     todo("EXPO_PUBLIC_AI_PROVIDER_NAME phải nêu tên công ty cung cấp mô hình AI mà API production dùng (Apple 5.1.2(i)).");
   }
-  if (/tile\.openstreetmap\.org/.test(env?.EXPO_PUBLIC_MAP_TILE_URL ?? "tile.openstreetmap.org")) {
-    todo("EXPO_PUBLIC_MAP_TILE_URL đang trỏ tới máy chủ OpenStreetMap công cộng; dùng nhà cung cấp tile có hợp đồng cho bản phát hành.");
+  // Empty means the default OpenFreeMap server, which allows commercial apps.
+  const mapStyle = (env?.EXPO_PUBLIC_MAP_STYLE_URL ?? "").trim();
+  if (mapStyle && !isPublicHttps(mapStyle)) {
+    todo("EXPO_PUBLIC_MAP_STYLE_URL phải là địa chỉ https:// công khai, hoặc để trống để dùng OpenFreeMap.");
   }
   if (!(legalOperator ?? "").trim()) {
     todo("LEGAL_OPERATOR trong src/lib/legal.ts (và bản sao ở apps/web) phải ghi tên pháp lý và địa chỉ của đơn vị phát hành app.");

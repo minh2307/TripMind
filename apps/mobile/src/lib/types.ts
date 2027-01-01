@@ -209,6 +209,8 @@ export interface SharedTripPayload {
     note?: string;
   }[];
   pickup_pin_label?: string | null;
+  pickup_pin_lat?: number | null;
+  pickup_pin_lng?: number | null;
   meeting_time_text?: string | null;
   checklist_json?: { label: string; done: boolean }[];
   expires_at?: string | null;
