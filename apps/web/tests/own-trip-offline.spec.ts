@@ -13,7 +13,7 @@ const trip = {
 const key = `tripmind_offline_trip_${tripId}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [] }));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));
   await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, trip));

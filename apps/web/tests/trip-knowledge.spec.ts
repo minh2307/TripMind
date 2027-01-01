@@ -6,7 +6,7 @@ test("trip knowledge refuses unsupported questions, retries provider errors and 
     latitude: 16.06, longitude: 108.22, category: "CULTURE", province_code: "48",
     verification_status: "VERIFIED", data_quality_score: 95, primary_source: "fixture",
   };
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [], total: 0 }));
   await page.route(`**/api/v1/destinations/${poi.destination_id}`, (route) => fulfillApi(route, poi));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));

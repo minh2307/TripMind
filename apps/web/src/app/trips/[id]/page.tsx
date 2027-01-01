@@ -22,6 +22,8 @@ import {
   TripStop,
 } from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
+import { DayRouteLinks, NavigationLinks } from "@/components/NavigationLinks";
+import { routeOnMap } from "@/lib/navigation";
 import { DestinationKnowledge } from "@/components/DestinationKnowledge";
 import { TripFinancePanel } from "@/components/TripFinancePanel";
 import { DailyWeatherStrip } from "@/components/WeatherStrip";
@@ -721,6 +723,13 @@ export default function TripDetailPage() {
                         Ngày {day}{stopDate ? ` · ${formatDate(stopDate)}` : ""}
                       </h2>
                     )}
+                    {startsDay && (
+                      <DayRouteLinks
+                        places={stops
+                          .filter((s) => (s.day_number || 1) === day)
+                          .map((s) => ({ ...s, label: s.canonical_name }))}
+                      />
+                    )}
                     <div
                       role="group"
                       aria-label={stop.canonical_name}
@@ -779,6 +788,7 @@ export default function TripDetailPage() {
                                   {stop.note}
                                 </p>
                               )}
+                              <NavigationLinks place={{ ...stop, label: stop.canonical_name }} />
                             </div>
                           </div>
 
@@ -999,9 +1009,7 @@ export default function TripDetailPage() {
                 longitude: s.longitude,
                 order: idx + 1,
               }))}
-              routeLines={route?.route_segments.flatMap((segment) =>
-                segment.routing_engine === "valhalla" && segment.geometry ? [segment.geometry] : []
-              ) ?? []}
+              route={routeOnMap(stops, route?.route_segments)}
               className="w-full h-full"
             />
           </section>

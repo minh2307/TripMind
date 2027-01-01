@@ -1,7 +1,7 @@
 import { expect, fulfillApi, test, tripId } from "./fixtures";
 
 test("feedback failure keeps content and retry uses the same event identity", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, {
     total: 1,

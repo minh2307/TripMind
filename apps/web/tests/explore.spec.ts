@@ -12,7 +12,7 @@ function destination(index: number) {
 }
 
 async function setupExplore(page: Page, total = 31) {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/auth/me", (route) => fulfillApi(route, {
     id: tripId, role: "TRAVELER", display_name: "Traveler", email: "traveler@example.test",
