@@ -38,17 +38,17 @@ test("opening hours fall back to 'unverified' instead of showing broken data", (
 
 test("a place name cannot break out of the map page script", () => {
   const hostile = `</script><script>alert("x")</script>`;
-  const html = buildMapHtml([{ id: "1", label: hostile, latitude: 16, longitude: 108 }], "https://tiles.example/{z}/{x}/{y}.png");
+  const html = buildMapHtml([{ id: "1", label: hostile, latitude: 16, longitude: 108 }], null);
   assert.equal(html.includes(hostile), false);
   assert.equal(html.split("</script>").length - 1, 2, "only the two script tags of the page itself");
   assert.deepEqual(JSON.parse(scriptJson({ label: hostile })), { label: hostile });
 });
 
-test("the map page brings its own code and loads only tiles from the network", () => {
-  const html = buildMapHtml([{ id: "1", label: "Hội An", latitude: 15.88, longitude: 108.33 }], "https://tiles.example/{z}/{x}/{y}.png");
+test("the map page brings its own code and loads only map data from the network", () => {
+  const html = buildMapHtml([{ id: "1", label: "Hội An", latitude: 15.88, longitude: 108.33 }], null);
   assert.equal(/<script[^>]+src=/.test(html), false);
   assert.equal(/<link[^>]+href=/.test(html), false);
-  assert.match(html, /Leaflet 1\.9\.4/);
+  assert.match(html, /MapLibre GL JS/);
 });
 
 test("points without usable coordinates never reach the map", () => {

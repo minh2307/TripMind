@@ -34,7 +34,7 @@ Chạy `npm run check:store` để xem danh sách còn thiếu. Mỗi dòng ứn
 | Tên nhà cung cấp AI | Đặt `EXPO_PUBLIC_AI_PROVIDER_NAME`, ví dụ "Google (Gemini)" hoặc "OpenAI". Phải đúng với `LLM_PROVIDER` của API production. |
 | Tên đơn vị vận hành | Điền `LEGAL_OPERATOR` trong [src/lib/legal.ts](src/lib/legal.ts) rồi chép file sang `apps/web/src/lib/legal.ts`. Dùng đúng tên trên tài khoản nhà phát triển. Nên nhờ người có chuyên môn pháp lý đọc lại hai văn bản. |
 | Icon và màn hình chờ | Các file trong `assets/` vẫn là icon mẫu của Expo. Icon iOS: 1024×1024, không trong suốt, không bo góc. |
-| Nhà cung cấp bản đồ | Đặt `EXPO_PUBLIC_MAP_TILE_URL`. Máy chủ OpenStreetMap công cộng không dành cho app phát hành. |
+| Nhà cung cấp bản đồ | Mặc định dùng OpenFreeMap: miễn phí, cho phép app thương mại, nhưng không cam kết luôn hoạt động. Cần cam kết thì đặt `EXPO_PUBLIC_MAP_STYLE_URL` tới nhà cung cấp có hợp đồng (style theo schema OpenMapTiles). |
 | Tài khoản demo cho người duyệt | Một tài khoản du khách trên production, có sẵn 1–2 chuyến đi. Không dùng tài khoản thật của ai. |
 
 Các biến `EXPO_PUBLIC_*` cho bản store được đặt trong môi trường `production` của EAS, không ghi vào file trong repo:
@@ -113,7 +113,7 @@ npx eas-cli@latest build --profile preview --platform all
 
 Những gì cần tự tay thử trên một máy Android và một iPhone trước khi gửi duyệt. Đây là các đường đi chưa được kiểm chứng trên thiết bị:
 
-1. Mở app khi chưa đăng nhập, tìm điểm đến, mở bản đồ, bấm một điểm trên bản đồ.
+1. Mở app khi chưa đăng nhập, tìm điểm đến, mở bản đồ, bấm "Cả nước" để thấy Hoàng Sa và Trường Sa, bấm một điểm trên bản đồ, rồi bấm "Chỉ đường" và mở thử từng app.
 2. Bấm "Gần tôi": hộp thoại quyền hiện chuỗi tiếng Việt; thử cả Cho phép và Từ chối. Trên Android app chỉ có quyền vị trí gần đúng, hãy xác nhận vẫn ra kết quả.
 3. Đăng ký, đăng xuất, đăng nhập lại; tắt hẳn app rồi mở lại vẫn còn đăng nhập.
 4. Trợ lý AI: màn hình đồng ý hiện trước câu hỏi đầu tiên và có đúng tên nhà cung cấp; hỏi một câu; báo cáo câu trả lời.
@@ -227,7 +227,7 @@ Lưu ý: với Apple ID miễn phí, app cài kiểu này hết hạn sau 7 ngà
 ## 9. Những gì chưa được kiểm chứng
 
 - Chưa có bản build native nào được tạo hay chạy trên thiết bị. Đã kiểm chứng: kiểm tra kiểu, test, đóng gói JavaScript cho Android, iOS và web, `expo-doctor`, và toàn bộ luồng chính trên bản web của app với API thật chạy trên bản sao dữ liệu.
-- Ảnh nền bản đồ không tải được trong môi trường thử (máy chủ tile không truy cập được từ đây); điểm đánh dấu, đường nối và thao tác đã chạy.
+- Bản đồ (có Hoàng Sa, Trường Sa) và nút chỉ đường mới chạy thử trên bản web của app. Cần thử trên iPhone và Android thật: bản đồ hiện đủ nền, kéo bằng hai ngón, và nút chỉ đường mở đúng Google Maps, Apple Maps, Waze.
 - Các mốc sau lấy từ nguồn thứ cấp, cần xem lại trang chính thức: nội dung bản cập nhật App Review Guidelines tháng 10/2026 (AI thuộc 1.2, mục 2.5.19), yêu cầu SDK iOS từ tháng 4/2027, và mức API level Google Play đang yêu cầu.
 - Văn bản chính sách và điều khoản do kỹ sư soạn theo đúng hành vi của hệ thống, chưa qua luật sư.
 

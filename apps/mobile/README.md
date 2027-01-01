@@ -44,6 +44,10 @@ Nothing is installed globally: Expo and EAS commands run through `npx`.
 `src/lib/legal.ts` is copied byte for byte to `apps/web/src/lib/legal.ts`, so the policy in the
 app and on the website cannot drift apart; `npm run check:store` fails when they differ.
 
+`src/lib/vietnamMap.ts` is the same file as `apps/web/src/lib/vietnamMap.ts`: Hoàng Sa, Trường Sa
+and the Vietnamese names of the base map. `npm test` fails when they differ. The map page embeds
+MapLibre; run `npm run build:map` after changing its version.
+
 ## Releasing
 
 See [STORE_SUBMISSION.md](STORE_SUBMISSION.md) (Vietnamese) for developer accounts, store

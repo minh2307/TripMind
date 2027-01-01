@@ -51,7 +51,6 @@ function ready() {
       EXPO_PUBLIC_WEB_URL: "https://tripmind.vn",
       EXPO_PUBLIC_SUPPORT_EMAIL: "hotro@tripmind.vn",
       EXPO_PUBLIC_AI_PROVIDER_NAME: "Google (Gemini)",
-      EXPO_PUBLIC_MAP_TILE_URL: "https://tiles.example.net/{z}/{x}/{y}.png",
     },
     assetHashes: Object.fromEntries(Object.keys(TEMPLATE_ASSET_HASHES).map((file) => [file, "a-real-icon"])),
     legalCopiesMatch: true,
@@ -104,9 +103,17 @@ test("publisher inputs only block a release check", () => {
   input.legalOperator = "";
   const findings = evaluate(input);
   assert.deepEqual([...new Set(findings.map((finding) => finding.level))], ["todo"]);
-  assert.equal(findings.length, 7);
+  assert.equal(findings.length, 6);
   assert.equal(exitCode(findings, false), 0);
   assert.equal(exitCode(findings, true), 1);
+});
+
+test("a custom map server must be public https; empty means the default one", () => {
+  const input = ready();
+  input.env.EXPO_PUBLIC_MAP_STYLE_URL = "http://192.168.1.5/style.json";
+  assert.match(evaluate(input)[0].message, /EXPO_PUBLIC_MAP_STYLE_URL/);
+  input.env.EXPO_PUBLIC_MAP_STYLE_URL = "";
+  assert.deepEqual(evaluate(input), []);
 });
 
 test("the web and in-app policy texts must be the same", () => {

@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Directions } from "@/components/directions";
 import { MapPanel } from "@/components/map-panel";
 import { Button, Card, Chip, Field, Loading, Notice, SectionTitle, text } from "@/components/ui";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -160,6 +161,7 @@ export default function DestinationScreen() {
         </Card>
 
         <MapPanel points={points} height={220} />
+        <Directions place={points[0]} variant="secondary" />
 
         {addNotice ? <Notice tone={addNotice.tone}>{addNotice.message}</Notice> : null}
         {trips === null ? (

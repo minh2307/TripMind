@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
+import { DayRoute, Directions } from "@/components/directions";
 import { MapPanel } from "@/components/map-panel";
 import { Button, Card, Chip, EmptyState, Field, Loading, Notice, SectionTitle, text } from "@/components/ui";
 import { WeatherStrip } from "@/components/weather-strip";
@@ -91,7 +92,7 @@ export default function TripDetailScreen() {
   }, [trip, stops]);
 
   const points = useMemo(
-    () => stops.map((stop, index) => ({ id: `${index}`, label: stop.canonical_name, latitude: stop.latitude, longitude: stop.longitude, order: index + 1 })),
+    () => stops.map((stop, index) => ({ id: `${index}`, label: stop.canonical_name, latitude: stop.latitude, longitude: stop.longitude, order: index + 1, day: stop.day_number })),
     [stops],
   );
 
@@ -315,6 +316,7 @@ export default function TripDetailScreen() {
           return (
             <View key={day} style={styles.day}>
               <Text style={text.strong}>Ngày {day}</Text>
+              <DayRoute places={dayStops.map(({ index }) => points[index])} />
               {dayStops.map(({ stop, index }) => (
                 <View key={`${stop.destination_id}-${index}`} style={styles.stop}>
                   <View style={styles.stopHead}>
@@ -335,6 +337,7 @@ export default function TripDetailScreen() {
                       {stop.note ? <Text style={text.muted}>{stop.note}</Text> : null}
                     </Pressable>
                   </View>
+                  <Directions place={points[index]} />
                   {viewingOffline ? null : (
                     <View style={styles.stopTools}>
                       <IconButton icon="arrow-up" label={`Đưa ${stop.canonical_name} lên trước`} disabled={index === 0 && day === 1} onPress={() => move(index, -1)} />

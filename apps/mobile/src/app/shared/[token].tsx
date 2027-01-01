@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { DayRoute, Directions } from "@/components/directions";
 import { MapPanel } from "@/components/map-panel";
 import { Button, Card, EmptyState, Loading, Notice, SectionTitle, text } from "@/components/ui";
 import { WeatherStrip } from "@/components/weather-strip";
@@ -83,7 +84,7 @@ export default function SharedTripScreen() {
     () =>
       stops
         .filter((stop) => typeof stop.latitude === "number" && typeof stop.longitude === "number")
-        .map((stop, index) => ({ id: stop.key, label: stop.name, latitude: stop.latitude as number, longitude: stop.longitude as number, order: index + 1 })),
+        .map((stop, index) => ({ id: stop.key, label: stop.name, latitude: stop.latitude as number, longitude: stop.longitude as number, order: index + 1, day: stop.day })),
     [stops],
   );
 
@@ -121,6 +122,9 @@ export default function SharedTripScreen() {
           <Text style={text.strong}>Điểm hẹn</Text>
           {data.meeting_time_text ? <Text style={text.body}>{data.meeting_time_text}</Text> : null}
           {data.pickup_pin_label ? <Text style={text.body}>{data.pickup_pin_label}</Text> : null}
+          {data.pickup_pin_lat != null && data.pickup_pin_lng != null ? (
+            <Directions place={{ label: data.pickup_pin_label || "điểm hẹn", latitude: data.pickup_pin_lat, longitude: data.pickup_pin_lng }} />
+          ) : null}
         </Card>
       ) : null}
 
@@ -130,13 +134,19 @@ export default function SharedTripScreen() {
       <SectionTitle>Lịch trình</SectionTitle>
       {stops.length === 0 ? <Text style={text.muted}>Chuyến đi này chưa có điểm dừng.</Text> : null}
       {stops.map((stop, index) => (
-        <Card key={stop.key}>
+        <Fragment key={stop.key}>
+        {index === 0 || stop.day !== stops[index - 1].day ? <DayRoute places={points.filter((point) => point.day === stop.day)} /> : null}
+        <Card>
           {stop.day ? <Text style={text.muted}>Ngày {stop.day}</Text> : null}
           <Text style={text.strong}>
             {index + 1}. {stop.name}
           </Text>
           <Text style={text.muted}>{[stop.category ? CATEGORY_LABELS[stop.category] : null, stop.detail].filter(Boolean).join(" · ")}</Text>
+          {typeof stop.latitude === "number" && typeof stop.longitude === "number" ? (
+            <Directions place={{ label: stop.name, latitude: stop.latitude, longitude: stop.longitude }} />
+          ) : null}
         </Card>
+        </Fragment>
       ))}
 
       {data.checklist_json?.length ? (

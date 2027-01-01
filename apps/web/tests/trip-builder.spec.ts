@@ -65,8 +65,8 @@ test("dragging three Gold stops replaces stale route data and can retry a routin
   await page.addInitScript(() => {
     const postMessage = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message, options) {
-      if (message?.data?.source === "tripmind-route-line" && typeof message.data.data === "string") {
-        document.body.dataset.routeGeometry = message.data.data;
+      if (message?.data?.source === "tripmind-route-line" && message.data.data) {
+        document.body.dataset.routeGeometry = JSON.stringify(message.data.data);
       }
       Reflect.apply(postMessage, this, [message, options]);
     };

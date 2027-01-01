@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { isAndroid, navigationLinks, type MapRoute } from "@/lib/navigation";
-import { ARCHIPELAGOS, MAP_STYLE_URL, toVietnameseStyle, VIETNAM_BOUNDS } from "@/lib/vietnamMap";
+import { ARCHIPELAGOS, ATTRIBUTION_VISIBLE_MS, MAP_STYLE_URL, toVietnameseStyle, VIETNAM_BOUNDS } from "@/lib/vietnamMap";
 
 export interface MapPoint {
   id: string;
@@ -162,19 +162,23 @@ export function PoiMap({
       if (event.sourceId === "openmaptiles" && event.tile) setTilesFailed(false);
     });
 
-    ARCHIPELAGOS.forEach(({ name, unit, lngLat }) => {
+    ARCHIPELAGOS.forEach(({ name, unit, lngLat, anchor, offset }) => {
       const label = document.createElement("div");
       label.className = "pointer-events-none text-center text-[11px] font-bold leading-tight text-[#1e3a5f] [text-shadow:0_0_3px_#fff,0_0_3px_#fff]";
       const unitLine = document.createElement("div");
       unitLine.className = "text-[10px] font-medium";
       unitLine.textContent = `(${unit})`;
       label.append(name, unitLine);
-      new maplibregl.Marker({ element: label }).setLngLat(lngLat).addTo(map);
+      new maplibregl.Marker({ element: label, anchor, offset }).setLngLat(lngLat).addTo(map);
       label.setAttribute("aria-label", `${name} (${unit})`);
     });
     void loadStyle();
+    const attributionTimer = setTimeout(() => {
+      map.getContainer().querySelector(".maplibregl-ctrl-attrib.maplibregl-compact")?.classList.remove("maplibregl-compact-show");
+    }, ATTRIBUTION_VISIBLE_MS);
 
     return () => {
+      clearTimeout(attributionTimer);
       markersRef.current = [];
       fittedKeyRef.current = null;
       map.remove();
