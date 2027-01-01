@@ -65,6 +65,9 @@ it is not a PostgreSQL/PostGIS/Iceberg migration or live E2E check.
 `.github/workflows/ci.yml` runs on pushes and pull requests using Python 3.12,
 read-only repository permissions and SHA-pinned actions. It runs `make verify`,
 full pytest discovery and dbt parse/compile against a temporary DuckDB file.
+The `frontend` job lints, builds and browser-tests `apps/web`. The `mobile` job type-checks
+and unit-tests `apps/mobile`, checks its store configuration and that the embedded map
+library is current, and bundles the app for Android and iOS; it makes no native build.
 Live database/API tests remain opt-in. Superseded runs are cancelled.
 
 ## PostgreSQL migrations (CROSS-07)
