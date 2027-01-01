@@ -7,6 +7,8 @@
 - `pipelines/dags/`: Airflow orchestration; Airflow is installed in its Docker image.
 - `dbt/`: DuckDB Gold models; `contracts/` and `specs/`: YAML, OpenAPI and Kafka contracts.
 - `apps/web/`: existing Next.js frontend. Extend it; do not create `services/web/`.
+- `apps/mobile/`: Expo app for iOS and Android; read `apps/mobile/AGENTS.md` and
+  `apps/mobile/README.md` first. `apps/web/src/lib/legal.ts` is a copy of the mobile file.
 - `sql/`: database DDL; read `sql/AGENTS.md` before making database changes.
 - `tests/unit/`: offline tests; `tests/integration/`: opt-in live infrastructure tests.
 - SRS: `docs/SRS.md`; scoped SDD artifacts: `.specify/specs/` (currently gitignored).
