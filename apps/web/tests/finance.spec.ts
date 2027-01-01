@@ -51,7 +51,7 @@ for (const [percent, spentVnd, status, label, color, borderColor] of [
     await page.getByRole("button", { name: "Ngân sách và chia tiền" }).click();
 
     const budget = page.getByRole("heading", { name: "Ngân sách chuyến đi", exact: true }).locator("../..");
-    const food = budget.locator("form > div").filter({ has: page.getByText("Ăn uống", { exact: true }) });
+    const food = budget.locator("form > div").filter({ has: page.getByRole("progressbar", { name: "Ngân sách Ăn uống" }) });
     await expect(food.getByRole("spinbutton")).toHaveValue(String(limitVnd));
     await expect(food).toContainText(label);
     await expect(food).toHaveCSS("border-top-color", borderColor);

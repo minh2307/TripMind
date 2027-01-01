@@ -16,8 +16,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.mode !== "navigate" || url.origin !== self.location.origin || !/^\/shared\/[^/]+\/?$/.test(url.pathname)) return;
-  // Cache only the public static shell; never cache a response keyed by the share URL.
+  if (request.mode !== "navigate" || url.origin !== self.location.origin || !/^\/(shared|trips)\/[^/]+\/?$/.test(url.pathname)) return;
+  // Cache only the public static shell; never cache a response keyed by the share or trip URL.
   event.respondWith(fetch(request, { cache: "no-store" }).catch(async () =>
     await caches.match(SHELL) || Response.error()
   ));

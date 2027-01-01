@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from pipelines.tripmind_de.attribute_parser import describe_opening_hours
 from pipelines.tripmind_de.observability import observed_pipeline
 from pipelines.tripmind_de.settings import PipelineSettings, get_pipeline_settings
 from pipelines.tripmind_de.text_utils import normalize_vi_text
@@ -141,7 +142,7 @@ def _build_chunk_text(row: tuple[Any, ...]) -> str:
         aliases_text,
         _existing_updated_at,
     ) = row
-    hours_text = str(opening_hours_json) if opening_hours_json else "Chưa xác minh"
+    hours_text = describe_opening_hours(opening_hours_json)
     ticket_text = f"{int(ticket_vnd):,} VND" if ticket_vnd is not None else "Chưa xác minh"
     parts = [
         f"Địa điểm: {canonical_name}.",
@@ -193,7 +194,7 @@ def sync_rag_embeddings(
                 d.id::text AS destination_id,
                 d.canonical_name,
                 d.province_code,
-                au.name AS province_name,
+                concat_ws(', ', au.name, NULLIF(province.name, au.name)) AS province_name,
                 d.category,
                 d.description,
                 d.opening_hours_json,
@@ -214,6 +215,10 @@ def sync_rag_embeddings(
             FROM destinations d
             LEFT JOIN administrative_units au
               ON au.id = d.administrative_unit_id
+            LEFT JOIN administrative_units province
+              ON province.unit_code = d.province_code
+             AND province.level_type = 'PROVINCE_CITY'
+             AND province.is_current = TRUE
             LEFT JOIN knowledge_rag_chunks c
               ON c.destination_id = d.id AND c.chunk_index = 0
             {where_clause}

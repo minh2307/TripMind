@@ -98,9 +98,9 @@ export default function DataPortalPage() {
   const [exporting, setExporting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState<{ ready: boolean; detail: string } | null>(null);
-  const [runs, setRuns] = useState<PipelineRunRow[]>([]);
+  const [runs, setRuns] = useState<PipelineRunRow[] | null>([]);
   const [quarantine, setQuarantine] = useState<QuarantineRow[]>([]);
-  const [queueTotal, setQueueTotal] = useState(0);
+  const [queueTotal, setQueueTotal] = useState<number | null>(0);
   const [queueOffset, setQueueOffset] = useState(0);
   const [reviewStatus, setReviewStatus] = useState("OPEN");
   const [queueSource, setQueueSource] = useState("");
@@ -140,9 +140,9 @@ export default function DataPortalPage() {
     ]);
     if (signal?.aborted) return;
     setReport(gold.status === "fulfilled" ? gold.value : null);
-    setRuns(pipelines.status === "fulfilled" ? pipelines.value.items : []);
+    setRuns(pipelines.status === "fulfilled" ? pipelines.value.items : null);
     setQuarantine(review.status === "fulfilled" ? review.value.items : []);
-    setQueueTotal(review.status === "fulfilled" ? review.value.total ?? review.value.items.length : 0);
+    setQueueTotal(review.status === "fulfilled" ? review.value.total ?? review.value.items.length : null);
     const failures = [gold, pipelines, review].flatMap((item) => item.status === "rejected"
       ? [item.reason instanceof ApiError ? item.reason.message : "Không thể tải một phần dữ liệu."] : []);
     if (failures.length) setError([...new Set(failures)].join(" "));
@@ -256,17 +256,17 @@ export default function DataPortalPage() {
     return (
       <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
         <span className="material-symbols-outlined text-4xl text-tertiary">admin_panel_settings</span>
-        <h1 className="mt-3 font-headline-sm text-on-tertiary-fixed">
-          Yêu cầu quyền ADMIN / DATA_ADMIN
+        <h1 className="mt-3 font-headline-sm text-headline-sm text-on-tertiary-fixed">
+          Trang này dành cho quản trị viên
         </h1>
         <p className="mt-1 text-body-md text-on-tertiary-fixed-variant">
-          Đăng nhập bằng tài khoản quản trị (`admin@tripmind.vn`) để truy cập Data Portal.
+          {user ? "Tài khoản hiện tại không có quyền xem dữ liệu quản trị." : "Đăng nhập bằng tài khoản quản trị để tiếp tục."}
         </p>
         <Link
           href="/login"
           className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-body-sm font-semibold text-on-primary"
         >
-          Đăng nhập
+          {user ? "Đổi tài khoản" : "Đăng nhập"}
         </Link>
       </div>
     );
@@ -315,7 +315,7 @@ export default function DataPortalPage() {
             >
               <span>Hàng đợi Quarantine</span>
               <span className="px-1.5 py-0.5 rounded-full bg-error-container text-on-error-container font-mono-sm font-semibold">
-                {queueTotal}
+                {queueTotal ?? "–"}
               </span>
             </a>
             <a
@@ -332,8 +332,8 @@ export default function DataPortalPage() {
         <div className="flex-1 min-w-0 p-4 md:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="font-headline-md text-on-surface">
-                Giám sát Độ phủ, Lineage &amp; Quarantine
+              <h1 className="font-headline-md text-headline-md text-on-surface">
+                Giám sát chất lượng dữ liệu
               </h1>
               <p className="font-body-md text-on-surface-variant mt-0.5">
                 Bảng điều khiển chất lượng dữ liệu (DQ Gate) &amp; phân bổ POI theo chuẩn Nghị quyết
@@ -369,24 +369,24 @@ export default function DataPortalPage() {
           <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
               <span className="font-body-sm text-on-surface-variant">Tổng POI Gold hợp lệ</span>
-              <div className="font-mono-lg text-on-surface mt-2">{totalPois} POIs</div>
+              <div className="font-mono-lg text-on-surface mt-2">{report ? `${totalPois} POIs` : "–"}</div>
               {report && <div className="font-mono-sm text-primary mt-1">Release {report.release_id.slice(0, 12)}</div>}
             </div>
             <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
               <span className="font-body-sm text-on-surface-variant">Độ phủ hành chính</span>
               <div className="font-mono-lg text-on-surface mt-2">
-                {coveredProvinces} / {provinces.length} tỉnh
+                {report ? `${coveredProvinces} / ${provinces.length} tỉnh` : "–"}
               </div>
               <div className="font-mono-sm text-on-surface-variant mt-1">Chuẩn NQ 202/2025</div>
             </div>
             <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
               <span className="font-body-sm text-on-surface-variant">Tỷ lệ dữ liệu STALE</span>
-              <div className="font-mono-lg text-tertiary mt-2">{avgStale}%</div>
+              <div className="font-mono-lg text-tertiary mt-2">{report ? `${avgStale}%` : "–"}</div>
               <div className="font-mono-sm text-on-surface-variant mt-1">Theo snapshot Gold</div>
             </div>
             <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
               <span className="font-body-sm text-on-surface-variant">Kết quả hàng đợi đang lọc</span>
-              <div className="font-mono-lg text-error mt-2">{queueTotal} bản ghi</div>
+              <div className="font-mono-lg text-error mt-2">{queueTotal === null ? "–" : `${queueTotal} bản ghi`}</div>
             </div>
           </section>
 
@@ -397,7 +397,7 @@ export default function DataPortalPage() {
           >
             <div className="border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
               <div>
-                <h2 className="font-headline-sm text-on-surface">
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">
                   Bảng điểm Độ phủ 34 Tỉnh/Thành
                 </h2>
                 <p className="font-mono-sm text-on-surface-variant mt-0.5">
@@ -589,7 +589,7 @@ export default function DataPortalPage() {
               className="bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col overflow-hidden"
             >
               <div className="p-5 border-b border-outline-variant">
-                <h2 className="font-headline-sm text-on-surface">
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">
                   Lịch sử PipelineRun &amp; Great Expectations DQ Gate
                 </h2>
               </div>
@@ -608,10 +608,10 @@ export default function DataPortalPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {runs.length === 0 ? (
+                    {!runs?.length ? (
                       <tr>
                         <td colSpan={4} className="py-6 text-center text-on-surface-variant">
-                          Chưa có PipelineRun nào.
+                          {runs ? "Chưa có lần chạy pipeline nào." : "Chưa tải được lịch sử pipeline."}
                         </td>
                       </tr>
                     ) : (
@@ -642,7 +642,7 @@ export default function DataPortalPage() {
                 id="lineage"
                 className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4"
               >
-                <h2 className="font-headline-sm text-on-surface">Visual Data Lineage Flow</h2>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">Truy vết nguồn dữ liệu</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center">
                   {[
                     { title: "Bronze", sub: "MinIO Iceberg" },
@@ -708,7 +708,7 @@ export default function DataPortalPage() {
 
               {/* Quarantine Inspector */}
               <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
-                <h3 className="font-headline-sm text-on-surface">Kiểm duyệt dữ liệu ({queueTotal})</h3>
+                <h3 className="font-headline-sm text-headline-sm text-on-surface">Kiểm duyệt dữ liệu ({queueTotal ?? "–"})</h3>
                 <div className="flex flex-wrap gap-2 text-body-sm">
                   <label className="grid gap-1">
                     Trạng thái kiểm duyệt
@@ -733,7 +733,7 @@ export default function DataPortalPage() {
                 </div>
                 {quarantine.length === 0 ? (
                   <p className="text-body-sm text-on-surface-variant">
-                    Hàng đợi Quarantine hiện đang trống.
+                    {queueTotal === null ? "Chưa tải được hàng đợi kiểm duyệt." : "Hàng đợi Quarantine hiện đang trống."}
                   </p>
                 ) : (
                   quarantine.map((item, idx) => {
@@ -743,7 +743,7 @@ export default function DataPortalPage() {
                         key={qid || idx}
                         className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant space-y-2"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 [overflow-wrap:anywhere]">
                           <span className="font-body-md font-semibold text-on-surface">
                             {item.raw_name || "Unnamed POI"} ({item.source_name || "Source"})
                           </span>
@@ -803,7 +803,7 @@ export default function DataPortalPage() {
                     );
                   })
                 )}
-                {queueTotal > PAGE_SIZE && (
+                {queueTotal !== null && queueTotal > PAGE_SIZE && (
                   <nav aria-label="Phân trang hàng đợi" className="flex items-center gap-3 text-body-sm">
                     <button type="button" disabled={loading || queueOffset === 0}
                       onClick={() => setQueueOffset(queueOffset - PAGE_SIZE)} className="text-primary">Trang trước hàng đợi</button>

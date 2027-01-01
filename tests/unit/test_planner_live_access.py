@@ -37,7 +37,10 @@ class DB:
         if "SUM(estimated_cost_usd)" in sql:
             return {"total_usd": 0}
         if "itinerary_clones_and_live" in sql:
+            saved = {"checklist_json": [{"label": "Mang vé", "done": False}], "meeting_reminder_text": "Đến sớm 10 phút",
+                     "meeting_reminder_at": "2027-01-02T07:00:00+07:00"}
             return {"id": self.live, "creator_guide_id": self.owner,
+                    **{column: value for column, value in saved.items() if column in sql},
                     **({} if "share_token_hash" in sql else {"owner_user_id": self.owner}),
                     "is_expired": self.expired, "share_revoked_at": "revoked" if self.revoked else None}
         return None
@@ -121,6 +124,15 @@ def test_live_uuid_requires_auth_and_ownership(app_db):
     assert client.get(url, headers={"test-actor": str(uuid4())}).status_code == 403
     assert client.get(url, headers={"test-actor": db.owner}).status_code == 200
     assert client.get(url, headers={"test-actor": str(uuid4()), "test-role": "ADMIN"}).status_code == 200
+
+
+def test_guide_reopening_a_live_trip_gets_its_checklist_and_reminder(app_db):
+    """The studio sends these fields back on every save, so a missing one would erase what was stored."""
+    client, db = app_db
+    record = client.get(f"/api/v1/guide/live-itineraries/{db.live}", headers={"test-actor": db.owner}).json()
+    assert record["checklist_json"] == [{"label": "Mang vé", "done": False}]
+    assert record["meeting_reminder_text"] == "Đến sớm 10 phút"
+    assert record["meeting_reminder_at"] == "2027-01-02T07:00:00+07:00"
 
 
 @pytest.mark.parametrize("state", ["expired", "revoked"])

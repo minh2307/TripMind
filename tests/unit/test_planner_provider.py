@@ -59,10 +59,6 @@ class _PlannerDB:
             return {"total_usd": self.spend_usd}
         if "FROM gold_publication" in sql:
             return {"release_id": "rel-2026-12-16"}
-        if "FROM administrative_units" in sql:
-            if not self.unit_found:
-                return None
-            return {"id": str(uuid.uuid4()), "unit_code": "48", "name": "Đà Nẵng"}
         if "FROM demo_trips" in sql:
             return {"id": params[0], "owner_user_id": params[0]}
         if "COUNT(*)" in sql and "demo_itinerary_drafts" in sql:
@@ -71,6 +67,10 @@ class _PlannerDB:
 
     def fetch_all(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
         self.queries.append((sql, params))
+        if "FROM administrative_units" in sql:
+            unit = {"label": "Đà Nẵng", "id": "u48", "unit_code": "48", "name": "Đà Nẵng", "level_type": "PROVINCE_CITY",
+                    "province_id": "u48", "province_code": "48", "province_name": "Đà Nẵng", "places": 0}
+            return [unit] if self.unit_found else []
         if "SELECT id::text AS id FROM destinations" in sql:
             return [{"id": self.poi_1}, {"id": self.poi_2}]
         if "CROSS JOIN" in sql:

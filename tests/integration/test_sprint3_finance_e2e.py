@@ -28,6 +28,7 @@ from app.core.errors import register_exception_handlers
 from app.core.security import AuthContext, get_current_user
 from app.db.postgres import PostgresStore
 from app.modules.finance.router import router as finance_router
+from app.modules.trips.router import router as trips_router
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
 pytestmark = pytest.mark.skipif(
@@ -205,6 +206,7 @@ def finance_api():
         app = FastAPI()
         register_exception_handlers(app)
         app.include_router(finance_router)
+        app.include_router(trips_router)
         app.state.db = store
         app.dependency_overrides[get_current_user] = lambda: AuthContext("USER", owner["id"], "DEMO_USER")
         with TestClient(app, raise_server_exceptions=False) as client:
@@ -299,6 +301,25 @@ def test_reopen_reports_supersession_when_no_transfer_remains(finance_api) -> No
     assert summary.status_code == 200, summary.text
     assert summary.json()["settlements"] == []
     assert summary.json()["open_transfer_count"] == 0
+
+
+def test_trip_with_group_expenses_can_be_deleted(finance_api) -> None:
+    # Needs a schema created from sql/postgis: pg_restore reorders the cascades and hides the failure.
+    client, trip, dsn, _ = finance_api
+    an, _binh = _create_two_members(client, trip)
+    expense = client.post(
+        f"{trip}/group-expenses",
+        json={"payer_member_id": an, "title": "Hotel", "amount_vnd": 100_000, "split_mode": "EQUAL"},
+    )
+    assert expense.status_code == 201, expense.text
+    trip_id = trip.rsplit("/", 1)[-1]
+    deleted = client.delete(f"/api/v1/trips/{trip_id}")
+    assert deleted.status_code == 204, deleted.text
+    with psycopg.connect(dsn) as conn:
+        for table in ("trip_group_members", "trip_group_expenses", "trip_settlements"):
+            assert conn.execute(
+                sql.SQL("SELECT count(*) FROM {} WHERE trip_id = %s").format(sql.Identifier(table)), (trip_id,)
+            ).fetchone()[0] == 0
 
 
 def _run_parallel_writes(dsn, app_name, table, first, second):

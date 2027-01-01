@@ -34,7 +34,7 @@ test("public share can reload offline without persisting sensitive payload field
 
   await page.goto(url);
   await expect(page.getByRole("heading", { name: "Chuyến đi cuối tuần" })).toBeVisible();
-  await page.getByRole("button", { name: "Lưu lịch trình để xem offline" }).click();
+  await page.getByRole("button", { name: "Lưu để xem khi mất mạng" }).click();
   await expect(page.getByText(/Đã lưu.*để xem khi mất mạng/)).toBeVisible();
 
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
@@ -53,12 +53,12 @@ test("public share can reload offline without persisting sensitive payload field
   await context.setOffline(false);
   status = 410;
   await page.reload();
-  await expect(page.getByRole("heading", { name: /410/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Chuyến đi cuối tuần" })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("tripmind_token"))).toBe("offline-session-fixture");
   status = 200;
   await page.reload();
-  await page.getByRole("button", { name: "Lưu lịch trình để xem offline" }).click();
+  await page.getByRole("button", { name: "Lưu để xem khi mất mạng" }).click();
   await expect(page.getByText(/Đã lưu.*để xem khi mất mạng/)).toBeVisible();
   status = 404;
   await page.reload();

@@ -7,6 +7,7 @@ import json
 import math
 import re
 import time
+import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,7 +15,9 @@ import httpx
 
 from app.core.config import Settings
 from app.core.pii import normalize_vi_text, redact_pii_text
+from app.modules.demo_ai.intent import spell_out_hcmc
 from app.modules.demo_ai.provider import ProviderUnavailableError
+from pipelines.tripmind_de.attribute_parser import describe_opening_hours
 
 EMBEDDING_DIM = 768
 DEFAULT_EMBEDDING_PROVIDER = "mock"
@@ -31,6 +34,21 @@ _QUALIFIER_STOPWORDS = {
     "nay", "kia", "gan", "trong", "ngoai", "khu", "vuc", "thanh", "pho", "tinh",
     "ban", "dem", "ngay", "sang", "chieu", "toi", "mua", "he", "dong", "xuan", "thu",
 }
+
+
+# Words that ask something rather than name something. What is left of a question names the place or the subject.
+_QUESTION_PHRASES = (
+    "giờ mở cửa", "mở cửa", "đóng cửa", "mấy giờ", "bao nhiêu", "bao lâu", "giá vé", "vé vào cửa", "thông tin", "lịch trình",
+    "địa chỉ", "địa điểm", "điểm đến", "tham quan", "du lịch", "nổi tiếng", "nổi bật", "đặc biệt", "gia đình", "trẻ em",
+    "giới thiệu", "cho biết", "như thế nào", "ở đâu", "khi nào", "lúc nào", "hôm nay", "ngày mai", "cuối tuần", "thành phố",
+    "giờ", "giá", "vé", "mở", "đóng", "phí", "tiền", "là", "có", "gì", "không", "nào", "ở", "tại", "của", "và", "hay", "hoặc",
+    "với", "cho", "tôi", "mình", "em", "xin", "hãy", "hỏi", "biết", "về", "đi", "đến", "vào", "từ", "lúc", "khi", "thì", "được",
+    "bị", "các", "những", "một", "này", "đó", "đây", "nên", "cần", "muốn", "thăm", "xem", "gần", "trong", "nhất", "đẹp", "tỉnh",
+    "điểm", "nơi", "chỗ", "khoảng", "tầm", "ạ", "nhé", "nhỉ", "vậy", "thế", "ngày", "tên", "mấy", "bạn", "giúp", "tìm", "gợi ý",
+)
+# Typed without accents these may belong to a name: "cho" is also "chợ", "dong" is in "Đông Ba".
+_NAME_LIKE_WITHOUT_ACCENTS = {"cho", "dong", "em", "tam", "ve", "mo", "gia", "can", "ten", "bi", "ban", "the"}
+_PLACE_KINDS = {"bao", "tang", "cong", "vien", "chua", "den", "cho", "nha", "tho", "ho", "nui", "bai", "bien", "pho", "co"}
 
 
 class EmbeddingProviderError(RuntimeError):
@@ -206,8 +224,7 @@ def build_destination_chunk_text(row: dict[str, Any]) -> str:
     province_name = row.get("province_name") or row.get("province_code") or ""
     category = row.get("category") or ""
     description = row.get("description") or "Chưa có mô tả chi tiết."
-    opening_hours = row.get("opening_hours_json")
-    hours_text = str(opening_hours) if opening_hours else "Chưa xác minh"
+    hours_text = describe_opening_hours(row.get("opening_hours_json"))
     ticket_vnd = row.get("estimated_ticket_price_vnd")
     ticket_text = f"{int(ticket_vnd):,} VND" if ticket_vnd is not None else "Chưa xác minh"
     verification = row.get("verification_status") or "UNVERIFIED"
@@ -266,6 +283,52 @@ def _has_out_of_scope_location_qualifier(query_redacted: str, chunks: list[dict[
     return False
 
 
+def _subject_words(question: str) -> list[str]:
+    """Words of the question that name a place or a subject, without accents."""
+    words = re.findall(r"[^\W_]+", unicodedata.normalize("NFC", question).lower())
+    plain = all(word.isascii() for word in words)
+    phrases = [phrase.split() for phrase in _QUESTION_PHRASES]
+    if plain:
+        phrases = [[normalize_vi_text(word) for word in phrase] for phrase in phrases]
+        phrases = [phrase for phrase in phrases if len(phrase) > 1 or phrase[0] not in _NAME_LIKE_WITHOUT_ACCENTS]
+    subject = []
+    at = 0
+    while at < len(words):
+        length = max((len(phrase) for phrase in phrases if words[at:at + len(phrase)] == phrase), default=0)
+        if not length:
+            subject.append(normalize_vi_text(words[at]))
+        at += length or 1
+    return subject
+
+
+def _names_place(question: str, chunk: dict[str, Any]) -> bool:
+    subject = _subject_words(question)
+    name = _TOKEN_RE.findall(normalize_vi_text(str(chunk.get("canonical_name") or "")))
+    return bool(set(name) - _PLACE_KINDS) and any(subject[at:at + len(name)] == name for at in range(len(subject)))
+
+
+def _is_about_place(question: str, chunk: dict[str, Any]) -> bool:
+    """Similar wording is not enough: "Bảo tàng A" and "Bảo tàng B" share most of it, and only one was asked about."""
+    if _names_place(question, chunk):
+        return True
+    name = _TOKEN_RE.findall(normalize_vi_text(str(chunk.get("canonical_name") or "")))
+    known = set(name) | set(_TOKEN_RE.findall(normalize_vi_text(str(chunk.get("content") or ""))))
+    return set(_subject_words(question)) <= known
+
+
+def _select_chunks(question: str, chunks: list[dict[str, Any]], similarity_threshold: float) -> list[dict[str, Any]]:
+    """Chunks that may support an answer; empty means the question has to be refused."""
+    question = spell_out_hcmc(question)
+    matched = [
+        chunk
+        for chunk in chunks
+        if (float(chunk.get("similarity") or 0.0) >= similarity_threshold or _names_place(question, chunk))
+        and _is_chunk_verified(chunk)
+        and _is_about_place(question, chunk)
+    ]
+    return [] if _has_out_of_scope_location_qualifier(question, matched) else matched
+
+
 def _refusal_payload() -> dict[str, Any]:
     return {
         "answer": "Chưa có thông tin xác minh cho câu hỏi này. Bạn thử hỏi về một điểm đến khác nhé.",
@@ -312,12 +375,8 @@ def build_grounded_rag_answer(
     similarity_threshold: float = RAG_SIMILARITY_THRESHOLD,
 ) -> dict[str, Any]:
     """Synthesize a 0%-hallucination answer with mandatory Gold citations or explicit refusal."""
-    matched = [
-        c
-        for c in retrieved_chunks
-        if float(c.get("similarity") or 0.0) >= similarity_threshold and _is_chunk_verified(c)
-    ]
-    if not matched or _has_out_of_scope_location_qualifier(query_redacted, matched):
+    matched = _select_chunks(query_redacted, retrieved_chunks, similarity_threshold)
+    if not matched:
         return _refusal_payload()
 
     lines = [f"Thông tin xác minh cho truy vấn '{query_redacted}':"]
@@ -347,12 +406,8 @@ def synthesize_rag_answer(
 ) -> RagAnswerResult:
     """Filter verified chunks, enforce refusal/citations, and call configured LLM provider."""
     started = time.monotonic()
-    matched = [
-        c
-        for c in retrieved_chunks
-        if float(c.get("similarity") or 0.0) >= similarity_threshold and _is_chunk_verified(c)
-    ]
-    if not matched or _has_out_of_scope_location_qualifier(query_redacted, matched):
+    matched = _select_chunks(query_redacted, retrieved_chunks, similarity_threshold)
+    if not matched:
         refusal = _refusal_payload()
         elapsed_ms = max(1, int((time.monotonic() - started) * 1000))
         return RagAnswerResult(
@@ -498,7 +553,7 @@ def sync_rag_embeddings_db(
             d.id::text AS destination_id,
             d.canonical_name,
             d.province_code,
-            au.name AS province_name,
+            concat_ws(', ', au.name, NULLIF(province.name, au.name)) AS province_name,
             d.category,
             d.description,
             d.opening_hours_json,
@@ -518,6 +573,10 @@ def sync_rag_embeddings_db(
             c.is_active AS existing_is_active
         FROM destinations d
         LEFT JOIN administrative_units au ON au.id = d.administrative_unit_id
+        LEFT JOIN administrative_units province
+          ON province.unit_code = d.province_code
+         AND province.level_type = 'PROVINCE_CITY'
+         AND province.is_current = TRUE
         LEFT JOIN knowledge_rag_chunks c ON c.destination_id = d.id AND c.chunk_index = 0
         {where_clause}
         ORDER BY d.province_code ASC, d.canonical_name ASC

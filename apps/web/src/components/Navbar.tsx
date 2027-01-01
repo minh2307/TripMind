@@ -106,7 +106,7 @@ export function Navbar() {
           </div>
 
           {/* Center Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-5">
             {navItems
               .filter((item) => item.show)
               .map((item) => {
@@ -134,7 +134,8 @@ export function Navbar() {
                 <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#006591]" />
                   <span className="font-semibold text-[#0F172A]">{user.display_name}</span>
-                  <span className="font-mono-sm px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] font-semibold">
+                  {/* Admins have the most menu items; their badge only fits on wide screens. */}
+                  <span className={`${isAdminRole(user.role) ? "hidden 2xl:inline " : "hidden md:inline "}font-mono-sm px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] font-semibold`}>
                     {({
                       TRAVELER: "Du khách",
                       TOUR_GUIDE: "Thổ địa",
@@ -159,7 +160,7 @@ export function Navbar() {
               <>
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+                  className="inline-flex items-center justify-center px-2 sm:px-3.5 py-1.5 rounded-full text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
                 >
                   Đăng nhập
                 </Link>
@@ -167,16 +168,9 @@ export function Navbar() {
                   href="/register"
                   className="inline-flex items-center justify-center px-4 py-2 rounded-full text-sm font-semibold text-white bg-[#0EA5E9] hover:bg-[#006591] shadow-sm transition-colors whitespace-nowrap"
                 >
-                  Bắt đầu miễn phí
+                  <span className="sm:hidden">Đăng ký</span>
+                  <span className="hidden sm:inline">Bắt đầu miễn phí</span>
                 </Link>
-                <button
-                  type="button"
-                  aria-label="Ngôn ngữ Tiếng Việt"
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-white transition-colors"
-                >
-                  <span>VI</span>
-                  <span className="text-[10px]">▾</span>
-                </button>
               </>
             )}
           </div>

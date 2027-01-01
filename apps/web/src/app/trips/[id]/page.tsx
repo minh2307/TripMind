@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   apiFetch,
   DailyWeatherResponse,
   DestinationItem,
-  formatVnd,
+  formatDate,
+  formatTicketPrice,
   formatTransportMode,
   getDateForDayNumber,
   getStoredToken,
+  installOfflineViewer,
   isOutdoorCategory,
   loadOfflineTrip,
+  removeOfflineTrip,
   saveOfflineTrip,
   TripDetail,
   TripStop,
@@ -38,6 +41,13 @@ type EditableTripStop = TripStop & { durationDraft?: string };
 type TripMetadata = Pick<TripDetail, "title" | "start_date" | "end_date" | "transport_mode">;
 type TripRoute = Pick<TripDetail, "stops" | "route_segments" | "total_distance_km" | "total_duration_minutes" | "routing_status" | "grounded_100_pct">;
 
+/** Start a new stop when the previous one ends, leaving late evenings for the traveler to plan. */
+function nextStartTime(previous?: EditableTripStop) {
+  const [hour, minute] = (previous?.planned_time || "").split(":").map(Number);
+  const end = hour * 60 + minute + (previous?.duration_minutes || 0);
+  return end < 22 * 60 ? `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}` : "09:00";
+}
+
 export default function TripDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -57,12 +67,18 @@ export default function TripDetailPage() {
   const draggingIdx = useRef<number | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [offlineSaved, setOfflineSaved] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [openedOffline, setOpenedOffline] = useState(false);
   const [weather, setWeather] = useState<DailyWeatherResponse | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [selectedWeatherDate, setSelectedWeatherDate] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dirty = Boolean(trip && stops !== trip.stops);
+  const tripDays = trip
+    ? Math.round((Date.parse(trip.end_date) - Date.parse(trip.start_date)) / 86_400_000) + 1
+    : 1;
+  const dayCount = Math.min(30, Math.max(1, tripDays || 1, ...stops.map((stop) => stop.day_number || 1)));
   const route = !dirty && !saving && trip?.routing_status !== "ROUTING_UNAVAILABLE" ? trip : null;
 
   const loadWeather = useCallback(async () => {
@@ -82,6 +98,7 @@ export default function TripDetailPage() {
       const data = await apiFetch<TripDetail>(`/api/v1/trips/${tripId}`);
       setTrip(data);
       setStops(data.stops || []);
+      setOpenedOffline(false);
       void loadWeather();
     } catch (err) {
       const offline = err instanceof TypeError && getStoredToken()
@@ -90,8 +107,13 @@ export default function TripDetailPage() {
         setTrip(offline.data);
         setStops(offline.data.stops || []);
         if (offline.data.weather) setWeather(offline.data.weather);
-        setNotice(`Đang mở bản đã lưu (${offline.savedAt})`);
+        setOpenedOffline(true);
+        setNotice(`Đang mở bản đã lưu lúc ${new Date(offline.savedAt).toLocaleString("vi-VN")}. Kết nối lại để xem bản mới nhất.`);
       } else {
+        if (err instanceof ApiError && err.status === 404) {
+          removeOfflineTrip(tripId);
+          setOfflineSaved(false);
+        }
         setError(err instanceof ApiError ? err.message : "Không thể tải tuyến đi.");
       }
     }
@@ -114,6 +136,46 @@ export default function TripDetailPage() {
     void loadGoldPool("");
   }, [loadTrip, loadGoldPool]);
 
+  useEffect(() => {
+    setOfflineSaved(Boolean(loadOfflineTrip(tripId)));
+  }, [tripId]);
+
+  // Keep the saved copy equal to what the server last confirmed, never to unsaved edits.
+  useEffect(() => {
+    if (!offlineSaved || !trip || dirty || openedOffline) return;
+    try {
+      saveOfflineTrip(tripId, { ...trip, weather });
+    } catch {
+      removeOfflineTrip(tripId);
+      setOfflineSaved(false);
+      setError("Không cập nhật được bản lưu ngoại tuyến vì trình duyệt hết chỗ lưu.");
+    }
+  }, [offlineSaved, trip, dirty, openedOffline, tripId, weather]);
+
+  async function toggleOffline(keep: boolean) {
+    if (!trip || offlineBusy) return;
+    setError(null);
+    setNotice(null);
+    if (!keep) {
+      removeOfflineTrip(tripId);
+      setOfflineSaved(false);
+      setNotice("Đã xóa bản lưu ngoại tuyến khỏi thiết bị này.");
+      return;
+    }
+    setOfflineBusy(true);
+    try {
+      await installOfflineViewer("/trips/");
+      saveOfflineTrip(tripId, { ...trip, weather });
+      setOfflineSaved(true);
+      setNotice("Đã lưu lịch trình. Khi mất mạng, hãy mở lại đúng địa chỉ trang này để xem.");
+    } catch {
+      removeOfflineTrip(tripId);
+      setError("Trình duyệt này không lưu được lịch trình để xem khi mất mạng.");
+    } finally {
+      setOfflineBusy(false);
+    }
+  }
+
   function addGoldStop(poi: DestinationItem) {
     setStops((prev) => [
       ...prev,
@@ -129,7 +191,7 @@ export default function TripDetailPage() {
         data_quality_score: poi.data_quality_score,
         day_number: prev.at(-1)?.day_number ?? 1,
         stop_order: prev.length + 1,
-        planned_time: "09:00",
+        planned_time: nextStartTime(prev.at(-1)),
         duration_minutes: 60,
         durationDraft: "60",
         note: "",
@@ -162,6 +224,15 @@ export default function TripDetailPage() {
 
   function updateStopField(index: number, patch: Partial<EditableTripStop>) {
     setStops((prev) => prev.map((s, idx) => (idx === index ? { ...s, ...patch } : s)));
+  }
+
+  function changeStopDay(index: number, day: number) {
+    const rest = stops.filter((_, i) => i !== index);
+    const to = rest.filter((stop) => (stop.day_number || 1) <= day).length;
+    rest.splice(to, 0, { ...stops[index], day_number: day });
+    setStops(rest.map((stop, i) => ({ ...stop, stop_order: i + 1 })));
+    setStopErrors({});
+    setEditingIdx(to);
   }
 
   function validateSingleStop(stop: EditableTripStop): FieldErrors<StopField> {
@@ -197,6 +268,7 @@ export default function TripDetailPage() {
   }
 
   function applyRoute(result: TripRoute) {
+    setOpenedOffline(false);
     setStops(result.stops);
     setTrip((prev) => prev && { ...prev, ...result });
   }
@@ -218,6 +290,7 @@ export default function TripDetailPage() {
       });
       setTrip((prev) => prev && { ...prev, ...result });
       if (!dirty) setStops(result.stops);
+      setOpenedOffline(false);
       setMetadata(null);
       setSelectedWeatherDate(null);
       setWeather(null);
@@ -316,8 +389,10 @@ export default function TripDetailPage() {
   }
 
   async function handleDeleteTrip() {
+    if (!window.confirm(`Xóa tuyến đi "${trip?.title ?? ""}"? Bạn không thể hoàn tác.`)) return;
     try {
       await apiFetch(`/api/v1/trips/${tripId}`, { method: "DELETE" });
+      removeOfflineTrip(tripId);
       router.push("/trips");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không thể xóa tuyến đi.");
@@ -327,11 +402,12 @@ export default function TripDetailPage() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-4rem)] bg-surface">
       {/* SUB-HEADER (Stitch Trip Editor Header) */}
-      <div className="bg-surface-container-lowest border-b border-outline-variant sticky top-16 z-30">
+      <div className="bg-surface-container-lowest border-b border-outline-variant lg:sticky lg:top-16 z-30">
         <div className="w-full px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/trips"
+              aria-label="Quay lại danh sách tuyến đi"
               className="w-8 h-8 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
@@ -342,7 +418,7 @@ export default function TripDetailPage() {
               </h1>
               {trip && (
                 <p className="font-mono-sm text-mono-sm text-on-surface-variant">
-                  {trip.start_date} → {trip.end_date} • {formatTransportMode(trip.transport_mode)}
+                  {formatDate(trip.start_date)} → {formatDate(trip.end_date)} • {formatTransportMode(trip.transport_mode)}
                   {route && ` • ${route.total_distance_km} km • ${route.total_duration_minutes} phút`}
                 </p>
               )}
@@ -403,14 +479,8 @@ export default function TripDetailPage() {
               <input
                 type="checkbox"
                 checked={offlineSaved}
-                disabled={!trip || saving || dirty}
-                onChange={(e) => {
-                  setOfflineSaved(e.target.checked);
-                  if (e.target.checked && trip) {
-                    saveOfflineTrip(tripId, { ...trip, stops, weather });
-                    setNotice("Đã lưu lịch trình để xem khi mất mạng.");
-                  }
-                }}
+                disabled={!trip || saving || dirty || offlineBusy}
+                onChange={(e) => void toggleOffline(e.target.checked)}
                 className="sr-only peer"
               />
               <span className="w-9 h-5 bg-surface-container-highest border border-outline-variant rounded-full relative peer-checked:bg-primary-container after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
@@ -500,7 +570,7 @@ export default function TripDetailPage() {
         )}
         {shareUrl && (
           <div className="rounded-xl border border-primary-fixed-dim bg-surface-container-lowest p-3 text-body-sm">
-            Liên kết chia sẻ read-only:{" "}
+            Liên kết chia sẻ (chỉ xem):{" "}
             <Link href={shareUrl} className="font-mono-md font-bold text-primary underline">
               {shareUrl}
             </Link>
@@ -522,7 +592,7 @@ export default function TripDetailPage() {
         /* 3-COLUMN WORKSPACE (26% - 44% - 30%) */
         <div className="flex-1 w-full px-4 md:px-8 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* CỘT TRÁI (3 cols ~ 25%): GỢI Ý ĐIỂM ĐẾN GOLD DB */}
-          <section className="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-sm flex flex-col lg:h-[calc(100vh-180px)] lg:sticky lg:top-[140px] overflow-hidden">
+          <section className="order-2 lg:order-none lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-sm flex flex-col lg:h-[calc(100vh-180px)] lg:sticky lg:top-[140px] overflow-hidden">
             <div className="p-4 border-b border-outline-variant space-y-3 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-body-md font-bold text-on-surface">Gợi ý điểm đến</h2>
@@ -575,7 +645,7 @@ export default function TripDetailPage() {
               </form>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+            <div className="flex-1 max-h-[420px] lg:max-h-none overflow-y-auto p-3 space-y-2.5">
               {goldPool.map((poi) => (
                 <div
                   key={poi.destination_id}
@@ -599,7 +669,7 @@ export default function TripDetailPage() {
                       </button>
                     </div>
                     <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      {formatVnd(poi.estimated_ticket_price_vnd)}
+                      {formatTicketPrice(poi.estimated_ticket_price_vnd)}
                     </p>
                   </div>
                 </div>
@@ -608,7 +678,7 @@ export default function TripDetailPage() {
           </section>
 
           {/* CỘT GIỮA (5 cols ~ 42%): LỊCH TRÌNH THEO ĐIỂM DỪNG */}
-          <section className="lg:col-span-5 flex flex-col space-y-3">
+          <section className="order-1 lg:order-none lg:col-span-5 flex flex-col space-y-3">
             {/* Quick Summary Bar */}
             <div className="px-4 py-2.5 rounded-xl bg-primary-fixed/70 border border-primary-fixed-dim text-body-sm text-on-primary-fixed-variant flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-semibold text-on-surface">{stops.length} điểm dừng</span>
@@ -625,7 +695,7 @@ export default function TripDetailPage() {
 
             {stops.length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-8 text-center text-on-surface-variant">
-                Chưa có điểm dừng. Nhấn <b>+ Thêm</b> ở cột gợi ý bên trái để dựng lộ trình.
+                Chưa có điểm dừng. Nhấn <b>+ Thêm</b> trong Gợi ý điểm đến để dựng lộ trình.
               </div>
             ) : (
               <div className="space-y-0">
@@ -642,9 +712,16 @@ export default function TripDetailPage() {
                   const isFilteredDimmed = Boolean(
                     selectedWeatherDate && stopDate && selectedWeatherDate !== stopDate
                   );
+                  const day = stop.day_number || 1;
+                  const startsDay = idx === 0 || (stops[idx - 1].day_number || 1) !== day;
                   return (
+                    <Fragment key={`${stop.destination_id}-${idx}`}>
+                    {startsDay && (
+                      <h2 className="pt-3 pb-2 text-body-md font-bold text-primary">
+                        Ngày {day}{stopDate ? ` · ${formatDate(stopDate)}` : ""}
+                      </h2>
+                    )}
                     <div
-                      key={`${stop.destination_id}-${idx}`}
                       role="group"
                       aria-label={stop.canonical_name}
                       className={isFilteredDimmed ? "opacity-55" : ""}
@@ -665,7 +742,7 @@ export default function TripDetailPage() {
                               : "border border-outline-variant"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3">
                           <div className="flex items-start gap-2.5 min-w-0">
                             <span
                               draggable={!saving && stops.length > 1}
@@ -744,6 +821,7 @@ export default function TripDetailPage() {
                               type="button"
                               onClick={() => setEditingIdx(isEditing ? null : idx)}
                               disabled={saving}
+                              aria-label={`Sửa ${stop.canonical_name}`}
                               className="w-7 h-7 rounded-lg text-primary hover:bg-primary-fixed flex items-center justify-center"
                             >
                               <span className="material-symbols-outlined text-[16px]">edit</span>
@@ -752,6 +830,7 @@ export default function TripDetailPage() {
                               type="button"
                               onClick={() => removeStop(idx)}
                               disabled={saving}
+                              aria-label={`Bỏ ${stop.canonical_name}`}
                               className="w-7 h-7 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container flex items-center justify-center"
                             >
                               <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -768,6 +847,20 @@ export default function TripDetailPage() {
                             }}
                             className="mt-3.5 pt-3.5 border-t border-primary-fixed bg-primary-fixed/30 -mx-4 -mb-4 px-4 pb-4 rounded-b-2xl space-y-3"
                           >
+                            <label className="block text-[11px] font-semibold text-on-surface-variant uppercase">
+                              Ngày trong chuyến đi
+                              <select
+                                value={day}
+                                onChange={(e) => changeStopDay(idx, Number(e.target.value))}
+                                className="mt-1 block w-full h-9 px-2.5 rounded-lg border border-outline-variant bg-white text-body-sm normal-case"
+                              >
+                                {Array.from({ length: dayCount }, (_, i) => i + 1).map((value) => (
+                                  <option key={value} value={value}>
+                                    Ngày {value} · {formatDate(getDateForDayNumber(trip?.start_date, value))}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <label className="block text-[11px] font-semibold text-on-surface-variant uppercase mb-1">
@@ -884,12 +977,12 @@ export default function TripDetailPage() {
                             route
                           </span>
                           <span className="font-mono-sm">
-                            {seg.distance_km} km • {seg.duration_minutes} phút ({seg.routing_engine}
-                            {seg.cache_hit ? " • CACHE" : ""})
+                            {seg.distance_km} km • {seg.duration_minutes} phút {seg.routing_engine === "valhalla" ? "" : " (ước tính)"}
                           </span>
                         </div>
                       )}
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -897,7 +990,7 @@ export default function TripDetailPage() {
           </section>
 
           {/* CỘT PHẢI (4 cols ~ 33%): BẢN ĐỒ TƯƠNG TÁC */}
-          <section className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-sm overflow-hidden lg:h-[calc(100vh-180px)] lg:sticky lg:top-[140px] min-h-[420px]">
+          <section className="order-3 lg:order-none lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-sm overflow-hidden lg:h-[calc(100vh-180px)] lg:sticky lg:top-[140px] h-[420px]">
             <PoiMap
               points={stops.map((s, idx) => ({
                 id: s.destination_id,

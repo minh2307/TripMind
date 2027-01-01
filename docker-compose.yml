@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tripmind_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-tripmind_gold}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init-dbs.sh:/docker-entrypoint-initdb.d/01-init-dbs.sh:ro
@@ -24,7 +24,7 @@ services:
     image: redis:7-alpine
     container_name: tripmind-redis
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -40,8 +40,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tripmind_minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
 
@@ -52,6 +52,8 @@ services:
       minio:
         condition: service_started
     environment:
+      # The image default keeps the catalog in /tmp, so recreating the container lost every table.
+      CATALOG_URI: jdbc:sqlite:file:/home/iceberg/catalog.db
       CATALOG_WAREHOUSE: ${ICEBERG_WAREHOUSE:-s3://tripmind-lakehouse/iceberg}
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: http://minio:9000
@@ -60,7 +62,9 @@ services:
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-tripmind_minio_pw}
       AWS_REGION: us-east-1
     ports:
-      - "8181:8181"
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - iceberg_catalog:/home/iceberg
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8181'"]
       interval: 5s
@@ -86,7 +90,7 @@ services:
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
@@ -122,7 +126,7 @@ services:
       VALHALLA_URL: http://valhalla:8002
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
     ports:
-      - "8000:8000"
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8000:8000"
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
       interval: 10s
@@ -178,7 +182,7 @@ services:
       TRIPMIND_RESEARCH_ROOT: /opt/tripmind/.data/destination-research
       TRIPMIND_RESEARCH_PROVIDER: ${TRIPMIND_RESEARCH_PROVIDER:-direct}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./pipelines/dags:/opt/airflow/dags:ro
       - ./pipelines:/opt/tripmind/pipelines:ro
@@ -207,7 +211,7 @@ services:
       build_admins: "False"
       build_time_zones: "False"
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     volumes:
       - valhalla_data:/custom_files
 
@@ -215,5 +219,6 @@ volumes:
   airflow_logs:
   postgres_data:
   minio_data:
+  iceberg_catalog:
   kafka_data:
   valhalla_data:

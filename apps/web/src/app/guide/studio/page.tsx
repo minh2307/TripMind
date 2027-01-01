@@ -7,6 +7,7 @@ import {
   ApiError,
   apiFetch,
   DestinationItem,
+  formatDate,
   formatVnd,
   HourlyWeatherResponse,
   isOutdoorCategory,
@@ -88,13 +89,20 @@ interface LiveItinerary {
   meeting_reminder_at?: string | null;
 }
 
+const SERVICE_LABELS: Record<string, string> = {
+  HOTEL: "Lưu trú",
+  FOOD: "Ăn uống",
+  ACTIVITY: "Vé và hoạt động",
+  TRANSPORT: "Di chuyển",
+};
+
 export default function GuideStudioPage() {
   const { user, token, loading: authLoading } = useAuth();
   const [summary, setSummary] = useState<CommissionSummary | null>(null);
   const [templates, setTemplates] = useState<GuideTemplate[]>([]);
   const [provinces, setProvinces] = useState<AdminUnitItem[]>([]);
   const [pois, setPois] = useState<DestinationItem[]>([]);
-  const [activeNav, setActiveNav] = useState<"overview" | "templates" | "live" | "micro">(
+  const [activeNav, setActiveNav] = useState<"overview" | "live" | "revenue" | "inbox" | "templates">(
     "overview"
   );
 
@@ -189,7 +197,7 @@ export default function GuideStudioPage() {
   useEffect(() => {
     setLiveRecord(null);
     setStopIndex("");
-    if (!token || validateUuid(liveItinId, "ID Live Itinerary")) return;
+    if (!token || validateUuid(liveItinId, "mã lịch trình")) return;
     const controller = new AbortController();
     setLiveError(null);
     apiFetch<LiveItinerary>(`/api/v1/guide/live-itineraries/${encodeURIComponent(liveItinId.trim())}`, { signal: controller.signal })
@@ -291,8 +299,8 @@ export default function GuideStudioPage() {
     setLiveError(null);
     setToast(null);
     const nextErrors: typeof planBErrors = {
-      liveItinId: validateUuid(liveItinId, "ID Live Itinerary"),
-      planBPoiId: shouldSwap ? validateUuid(planBPoiId, "điểm thay thế Plan B") : undefined,
+      liveItinId: validateUuid(liveItinId, "mã lịch trình"),
+      planBPoiId: shouldSwap ? validateUuid(planBPoiId, "điểm thay thế") : undefined,
       pickupLabel: validateOptionalText(pickupLabel, "tên điểm đón", 200),
       meetingTime: validateTimeHHMM(meetingTime, "giờ hẹn đón"),
       details: (pickupCoords.lat || pickupCoords.lng) && !validPin ? "Nhập đủ tọa độ điểm đón tại Việt Nam."
@@ -382,17 +390,17 @@ export default function GuideStudioPage() {
   return (
       <div className="max-w-lg mx-auto my-12 rounded-2xl border border-tertiary-fixed-dim bg-tertiary-fixed p-8 text-center">
         <span className="material-symbols-outlined text-4xl text-tertiary">verified_user</span>
-        <h1 className="mt-3 font-headline-sm text-on-tertiary-fixed">
-          Yêu cầu quyền TOUR_GUIDE
+        <h1 className="mt-3 font-headline-sm text-headline-sm text-on-tertiary-fixed">
+          Trang này dành cho hướng dẫn viên
         </h1>
         <p className="mt-1 text-body-md text-on-tertiary-fixed-variant">
-          Đăng nhập bằng tài khoản Hướng dẫn viên (`guide@tripmind.vn`) để truy cập Guide Studio.
+          {user ? "Tài khoản hiện tại không phải tài khoản hướng dẫn viên." : "Đăng nhập bằng tài khoản hướng dẫn viên để tiếp tục."}
         </p>
         <Link
           href="/login"
           className="mt-4 inline-block rounded-lg bg-tertiary-container px-5 py-2.5 text-body-sm font-semibold text-on-tertiary"
         >
-          Đăng nhập ngay
+          {user ? "Đổi tài khoản" : "Đăng nhập"}
         </Link>
       </div>
     );
@@ -427,14 +435,18 @@ export default function GuideStudioPage() {
           </p>
           {[
             { id: "overview", icon: "payments", label: "Tổng quan hoa hồng" },
-            { id: "templates", icon: "map", label: "Lịch trình thổ địa" },
-            { id: "live", icon: "sensors", label: "Lịch trình sống (Live)" },
-            { id: "micro", icon: "inbox", label: "Yêu cầu Micro-tour" },
+            { id: "live", icon: "sensors", label: "Điều phối trực tiếp" },
+            { id: "revenue", icon: "bar_chart", label: "Doanh thu theo nhóm" },
+            { id: "inbox", icon: "inbox", label: "Yêu cầu từ khách" },
+            { id: "templates", icon: "map", label: "Lịch trình của bạn" },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveNav(item.id as typeof activeNav)}
+              onClick={() => {
+                setActiveNav(item.id as typeof activeNav);
+                document.getElementById(`studio-${item.id}`)?.scrollIntoView({ block: "start" });
+              }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-body-md text-body-md transition-colors ${
                 activeNav === item.id
                   ? "bg-primary-fixed text-on-primary-fixed font-semibold"
@@ -450,23 +462,23 @@ export default function GuideStudioPage() {
         <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant">
           <div className="flex items-center gap-2 text-primary font-body-sm font-semibold mb-1">
             <span className="material-symbols-outlined text-[16px]">shield</span>
-            <span>Non-OTA Affiliate</span>
+            <span>Đối soát hoa hồng</span>
           </div>
           <p className="font-body-sm text-on-surface-variant">
-            Hệ thống đối soát tự động T+45. Không thu phí sàn trên Micro-tour.
+            Hoa hồng được đối soát sau 45 ngày. TripMind không thu phí khi khách liên hệ trực tiếp với bạn.
           </p>
         </div>
       </aside>
 
       {/* Main Dashboard Content */}
-      <div className="flex-1 p-4 md:p-6 overflow-x-hidden space-y-4">
+      <div id="studio-overview" className="flex-1 min-w-0 w-full scroll-mt-32 p-4 md:p-6 overflow-x-clip space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="font-headline-md text-headline-md text-on-surface">
-              Tổng quan hoa hồng &amp; Điều phối Live
+              Hoa hồng và điều phối chuyến đi
             </h1>
             <p className="font-body-md text-body-md text-on-surface-variant mt-0.5">
-              Theo dõi hiệu suất Last-Click 7 ngày, trạng thái đoàn đang chạy và yêu cầu chặng ngắn.
+              Theo dõi hoa hồng, cập nhật chuyến đi đang diễn ra và trả lời yêu cầu từ khách.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -474,7 +486,7 @@ export default function GuideStudioPage() {
               <span className="px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-mono-sm font-semibold">
                 {summary.is_verified_local_guide
                   ? "Thổ địa xác thực • 45%"
-                  : "HDV Thường • 35%"}
+                  : "Hướng dẫn viên • 35%"}
               </span>
             )}
             <button
@@ -506,8 +518,8 @@ export default function GuideStudioPage() {
             onSubmit={handlePublishTemplate}
             className="bg-surface-container-lowest border border-primary-container rounded-xl p-5 space-y-3"
           >
-            <h2 className="font-headline-sm text-on-surface">
-              Xuất bản Lịch trình Thổ địa (100% Gold POI)
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">
+              Xuất bản lịch trình thổ địa
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
               <div>
@@ -564,7 +576,7 @@ export default function GuideStudioPage() {
                     <label className="grid flex-1 gap-1">
                       Điểm đến {index + 1}
                       <select value={stop.destination_id} onChange={(e) => change("destination_id", e.target.value)}
-                        className="rounded-lg border border-outline-variant bg-white p-2">
+                        className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2">
                         <option value="">Chọn điểm đến</option>
                         {templatePois.map((poi) => <option key={poi.destination_id} value={poi.destination_id}>{poi.canonical_name}</option>)}
                       </select>
@@ -577,7 +589,7 @@ export default function GuideStudioPage() {
                     <label className="grid gap-1">
                       Giờ của điểm {index + 1}
                       <input type="time" value={stop.time_slot} onChange={(e) => change("time_slot", e.target.value)}
-                        className="rounded-lg border border-outline-variant bg-white p-2" />
+                        className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2" />
                     </label>
                     {templateStops.length > 1 && <button type="button" className="px-2 py-2 text-error"
                       onClick={() => setTemplateStops((prev) => prev.filter((_, i) => i !== index))}>Bỏ điểm {index + 1}</button>}
@@ -657,11 +669,11 @@ export default function GuideStudioPage() {
               <span className="material-symbols-outlined text-primary text-[18px]">percent</span>
             </div>
             <div className="font-mono-lg text-on-surface tabular-nums">
-              {summary?.share_rate_pct ?? 35}% Net Commission
+              {summary?.share_rate_pct ?? 35}% hoa hồng thực nhận
             </div>
             <div className="mt-3">
               <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-mono-sm">
-                {summary?.is_verified_local_guide ? "Thổ địa xác thực" : "HDV Thường"}
+                {summary?.is_verified_local_guide ? "Thổ địa xác thực" : "Hướng dẫn viên"}
               </span>
             </div>
           </div>
@@ -669,17 +681,17 @@ export default function GuideStudioPage() {
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="font-body-sm text-on-surface-variant">
-                Click hợp lệ (7 ngày Last-Click)
+                Lượt nhấp hợp lệ
               </span>
               <span className="material-symbols-outlined text-primary text-[18px]">ads_click</span>
             </div>
             <div className="font-mono-lg text-on-surface tabular-nums">
-              {summary?.total_valid_clicks ?? 0} clicks
+              {summary?.total_valid_clicks ?? 0} lượt
             </div>
             <div className="mt-3">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-mono-sm">
                 <span className="material-symbols-outlined text-[13px]">check_circle</span>
-                {summary?.total_blocked_self_clicks ?? 0} self-click đã loại trừ
+                {summary?.total_blocked_self_clicks ?? 0} lượt tự nhấp đã loại
               </span>
             </div>
           </div>
@@ -687,7 +699,7 @@ export default function GuideStudioPage() {
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="font-body-sm text-on-surface-variant">
-                Lịch trình &amp; Lượt Clone
+                Lượt nhân bản lịch trình
               </span>
               <span className="material-symbols-outlined text-primary text-[18px]">
                 content_copy
@@ -701,20 +713,19 @@ export default function GuideStudioPage() {
         </section>
 
         {/* 2. Live Itinerary Control Room Card */}
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+        <section id="studio-live" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-outline-variant">
             <div className="flex items-center gap-3">
               <span className="w-2.5 h-2.5 rounded-full bg-tertiary-container animate-pulse shrink-0" />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-headline-sm text-on-surface">Điều phối Lịch trình sống</h2>
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Điều phối chuyến đi trực tiếp</h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-mono-sm">
-                    Live Plan B Sync
+                    Cập nhật tức thì
                   </span>
                 </div>
                 <p className="font-body-md text-on-surface-variant mt-0.5">
-                  Đổi điểm dừng Plan B một chạm, ghim tọa độ cổng đón &amp; đồng bộ tức thì tới link
-                  chia sẻ của khách.
+                  Đổi điểm dừng, đặt điểm đón và giờ hẹn. Khách thấy ngay trên liên kết chia sẻ.
                 </p>
               </div>
             </div>
@@ -736,18 +747,18 @@ export default function GuideStudioPage() {
                 Lịch trình đang chia sẻ
                 <select value={liveChoices.some((choice) => choice.id === liveItinId) ? liveItinId : ""}
                   disabled={savingLive} onChange={(event) => setLiveItinId(event.target.value)}
-                  className="rounded-lg border border-outline-variant bg-white p-2">
+                  className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2">
                   <option value="">Chọn lịch trình</option>
                   {liveChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
                 </select>
               </label>
               <div>
                 <label className="block font-body-sm font-semibold text-on-surface mb-1">
-                  ID Live Itinerary (từ bản clone của khách)
+                  Hoặc dán mã lịch trình khách gửi
                 </label>
                 <input
                   type="text"
-                  aria-label="ID Live Itinerary"
+                  aria-label="Mã lịch trình"
                   value={liveItinId}
                   disabled={savingLive}
                   onChange={(e) => {
@@ -757,7 +768,7 @@ export default function GuideStudioPage() {
                     }
                   }}
                   aria-invalid={Boolean(planBErrors.liveItinId)}
-                  placeholder="UUID Live Itinerary..."
+                  placeholder="Mã lịch trình..."
                   className={`w-full h-10 px-3 rounded-lg border bg-surface font-mono-sm ${
                     planBErrors.liveItinId ? "border-error" : "border-outline-variant"
                   }`}
@@ -774,7 +785,7 @@ export default function GuideStudioPage() {
                   <label className="grid gap-1 text-body-sm font-semibold">
                     Điểm dừng cần thay
                     <select value={stopIndex} disabled={savingLive} onChange={(event) => setStopIndex(event.target.value)}
-                      className="rounded-lg border border-outline-variant bg-white p-2">
+                      className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2">
                       <option value="">Chọn điểm dừng</option>
                       {(liveRecord.active_stops_json ?? []).map((stop, index) => (
                         <option key={index} value={index}>{index + 1}. {stop.canonical_name}</option>
@@ -785,10 +796,10 @@ export default function GuideStudioPage() {
               )}
               <div>
                 <label className="block font-body-sm font-semibold text-on-surface mb-1">
-                  Điểm thay thế Plan B (Gold DB)
+                  Điểm thay thế
                 </label>
                 <select
-                  aria-label="Điểm thay thế Plan B"
+                  aria-label="Điểm thay thế"
                   value={planBPoiId}
                   onChange={(e) => {
                     setPlanBPoiId(e.target.value);
@@ -805,7 +816,7 @@ export default function GuideStudioPage() {
                   {orderedPlanBPois.map((p) => (
                     <option key={p.destination_id} value={p.destination_id}>
                       {liveWeather?.has_rain_warning && !isOutdoorCategory(p.category) ? "[Trong nhà] " : ""}
-                      {p.canonical_name} (Tỉnh {p.province_code})
+                      {p.canonical_name} ({provinces.find((unit) => unit.unit_code === p.province_code)?.name ?? p.province_code})
                     </option>
                   ))}
                 </select>
@@ -823,7 +834,7 @@ export default function GuideStudioPage() {
               <div>
                 <input
                   type="text"
-                  aria-label="Ghim tọa độ cổng đón"
+                  aria-label="Tên điểm đón"
                   value={pickupLabel}
                   onChange={(e) => {
                     setPickupLabel(e.target.value);
@@ -832,7 +843,7 @@ export default function GuideStudioPage() {
                     }
                   }}
                   aria-invalid={Boolean(planBErrors.pickupLabel)}
-                  placeholder="Ghim tọa độ cổng đón..."
+                  placeholder="Tên điểm đón, ví dụ: Sảnh chính"
                   className={`w-full h-10 px-3 rounded-lg bg-white border font-mono-sm ${
                     planBErrors.pickupLabel ? "border-error" : "border-outline-variant"
                   }`}
@@ -872,7 +883,7 @@ export default function GuideStudioPage() {
                     disabled={savingLive}
                     className="flex-1 h-10 px-4 rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm font-semibold"
                   >
-                    Đổi Plan B &amp; Đồng bộ ngay
+                    Đổi điểm và báo khách
                   </button>
                 </div>
                 <FieldError message={planBErrors.meetingTime} className="text-xs font-medium text-error" />
@@ -880,9 +891,9 @@ export default function GuideStudioPage() {
               {liveRecord && (
                 <div className="space-y-2 text-body-sm">
                   <label className="grid gap-1">
-                    Checklist điểm hẹn
+                    Danh sách chuẩn bị
                     <textarea rows={2} value={checklistText} onChange={(event) => setChecklistText(event.target.value)}
-                      placeholder="Mỗi mục một dòng" className="rounded-lg border border-outline-variant bg-white p-2" />
+                      placeholder="Mỗi mục một dòng" className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2" />
                   </label>
                   {[...new Set(checklistLabels)].map((label) => (
                     <label key={label} className="flex items-center gap-2">
@@ -896,10 +907,10 @@ export default function GuideStudioPage() {
                   <label className="grid gap-1">
                     Nhắc lịch hẹn
                     <input value={reminder} onChange={(event) => setReminder(event.target.value)}
-                      className="rounded-lg border border-outline-variant bg-white p-2" />
+                      className="w-full min-w-0 rounded-lg border border-outline-variant bg-white p-2" />
                   </label>
                   <button type="button" disabled={savingLive} onClick={() => void saveLive(false)}
-                    className="rounded-lg bg-primary px-3 py-2 text-on-primary">Lưu điểm hẹn và checklist</button>
+                    className="rounded-lg bg-primary px-3 py-2 text-on-primary">Lưu điểm hẹn và danh sách chuẩn bị</button>
                 </div>
               )}
               <FieldError message={planBErrors.details} />
@@ -909,36 +920,36 @@ export default function GuideStudioPage() {
 
         {/* 3. Bottom 2-Column Split: 4-Group Affiliate Table + Micro-tour Non-OTA */}
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div className="xl:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
-            <h2 className="font-headline-sm text-on-surface">
-              Phân bổ doanh thu Affiliate 4 nhóm (Non-OTA)
+          <div id="studio-revenue" className="scroll-mt-32 xl:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">
+              Doanh thu theo nhóm dịch vụ
             </h2>
             <p className="font-body-sm text-on-surface-variant mt-0.5 mb-4">
-              Đối soát Last-Click 7 ngày • {summary?.settlement_cycle || "T+45"}
+              Tính cho lượt nhấp cuối trong 7 ngày, đối soát theo chu kỳ {summary?.settlement_cycle || "T+45"}
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant font-body-sm text-on-surface-variant">
                     <th className="py-3 pr-4 font-medium">Nhóm dịch vụ</th>
-                    <th className="py-3 px-3 text-right font-medium">Clicks hợp lệ</th>
-                    <th className="py-3 px-3 text-right font-medium">Self-click chặn</th>
-                    <th className="py-3 px-3 text-right font-medium">Net Commission</th>
-                    <th className="py-3 pl-3 text-right font-medium">Phần HDV</th>
+                    <th className="py-3 px-3 text-right font-medium">Nhấp hợp lệ</th>
+                    <th className="py-3 px-3 text-right font-medium">Tự nhấp bị loại</th>
+                    <th className="py-3 px-3 text-right font-medium">Hoa hồng ròng</th>
+                    <th className="py-3 pl-3 text-right font-medium">Phần của bạn</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant font-body-md">
                   {(summary?.by_service_group || []).length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-6 text-center text-on-surface-variant">
-                        Chưa phát sinh click affiliate.
+                        Chưa có lượt nhấp liên kết đối tác.
                       </td>
                     </tr>
                   ) : (
                     summary?.by_service_group.map((g) => (
                       <tr key={g.service_group} className="h-12">
                         <td className="py-3 pr-4 font-mono-md font-semibold text-on-surface">
-                          {g.service_group}
+                          {SERVICE_LABELS[g.service_group] ?? g.service_group}
                         </td>
                         <td className="py-3 px-3 text-right font-mono-md tabular-nums">
                           {g.valid_clicks}
@@ -961,8 +972,8 @@ export default function GuideStudioPage() {
           </div>
 
           <div className="xl:col-span-5 space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
-            <section aria-label="Hộp thư yêu cầu từ du khách" className="space-y-2">
-              <h2 className="font-headline-sm">Yêu cầu từ du khách</h2>
+            <section id="studio-inbox" aria-label="Hộp thư yêu cầu từ du khách" className="scroll-mt-32 space-y-2">
+              <h2 className="font-headline-sm text-headline-sm">Yêu cầu từ du khách</h2>
               {inboxError && (
                 <div role="alert" className="flex items-center justify-between gap-2 text-body-sm text-error">
                   <p>{inboxError}</p>
@@ -973,7 +984,7 @@ export default function GuideStudioPage() {
               {inquiries?.map((inquiry) => (
                 <article key={inquiry.id} className="space-y-2 rounded-lg border border-outline-variant p-3 text-body-sm">
                   <p className="font-semibold">{inquiry.message}</p>
-                  <p>{inquiry.preferred_date} • {inquiry.group_size} khách • <span>{inquiryLabels[inquiry.status]}</span></p>
+                  <p>{formatDate(inquiry.preferred_date)} • {inquiry.group_size} khách • <span>{inquiryLabels[inquiry.status]}</span></p>
                   {(inquiry.status === "PENDING" || inquiry.status === "CONTACTED") && (
                     <div className="flex flex-wrap gap-2">
                       {(inquiry.status === "PENDING"
@@ -989,7 +1000,7 @@ export default function GuideStudioPage() {
                 </article>
               ))}
             </section>
-            <section className="space-y-2">
+            <section id="studio-templates" className="scroll-mt-32 space-y-2">
               <h3 className="text-body-sm font-semibold">Lịch trình đã xuất bản ({publishedTemplates.length})</h3>
               {publishedTemplates.map((template) => (
                 <div key={template.id} className="flex justify-between gap-2 rounded-lg border border-outline-variant p-2 text-body-sm">

@@ -24,6 +24,22 @@ body {
   font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* One-em box: an icon name must not cover nearby controls if the icon font is late or blocked. */
 .material-symbols-outlined {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+meter::-webkit-meter-optimum-value {
+  background: var(--primary);
+}
+
+meter::-moz-meter-bar {
+  background: var(--primary);
 }

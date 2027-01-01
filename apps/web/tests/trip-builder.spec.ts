@@ -58,7 +58,7 @@ test("saving trip metadata renders the recomputed route and dates", async ({ pag
   await page.getByLabel("Phương tiện").selectOption("WALKING");
   await page.getByRole("button", { name: "Lưu thông tin" }).click();
   await expect(page.getByRole("heading", { name: "Đi bộ Đà Nẵng" })).toBeVisible();
-  await expect(page.getByText("2026-12-29 → 2026-12-30 • Đi bộ • 6 km • 70 phút")).toBeVisible();
+  await expect(page.getByText("29/12/2026 → 30/12/2026 • Đi bộ • 6 km • 70 phút")).toBeVisible();
 });
 
 test("dragging three Gold stops replaces stale route data and can retry a routing outage", async ({ page, traveler }) => {
@@ -111,7 +111,7 @@ test("dragging three Gold stops replaces stale route data and can retry a routin
   }
   await expect(page.getByRole("alert").filter({ hasText: "Chưa tính được tuyến đường" })).toBeVisible();
   await page.getByRole("button", { name: "Lưu lộ trình" }).click();
-  await expect(page.getByText("3 km • 5 phút (valhalla)")).toBeVisible();
+  await expect(page.getByText("3 km • 5 phút", { exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: /Bảo tàng Chăm|Biển Mỹ Khê|Cầu Rồng/ }).getByRole("heading"))
     .toHaveText(["Bảo tàng Chăm", "Biển Mỹ Khê", "Cầu Rồng"]);
   await expect(page.locator("body")).toHaveAttribute("data-route-geometry", JSON.stringify({

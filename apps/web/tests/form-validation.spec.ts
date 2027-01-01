@@ -253,10 +253,10 @@ test("guide studio and data portal forms validate UUIDs, times, and JSON", async
   await page.getByRole("button", { name: "Xuất bản" }).click();
   await expect(page.getByText("Vui lòng nhập tên lịch trình.")).toBeVisible();
 
-  await page.getByLabel("ID Live Itinerary").fill("not-a-uuid");
+  await page.getByLabel("Mã lịch trình").fill("not-a-uuid");
   await page.getByLabel("Giờ hẹn đón").fill("25:99");
-  await page.getByRole("button", { name: /Đổi Plan B/ }).click();
-  await expect(page.getByText("ID Live Itinerary không đúng định dạng mã hợp lệ.")).toBeVisible();
+  await page.getByRole("button", { name: /Đổi điểm và báo khách/ }).click();
+  await expect(page.getByText("Mã lịch trình không đúng định dạng mã hợp lệ.")).toBeVisible();
   await expect(page.getByText(/Giờ hẹn đón phải theo định dạng HH:MM/)).toBeVisible();
 
   expect(mutations).toBe(0);

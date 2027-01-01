@@ -24,6 +24,7 @@ from app.modules.finance.router import get_gold_reference_prices
 from app.modules.rag.service import sync_rag_embeddings_db
 from migrations.baseline import baseline_sql
 from pipelines.tripmind_de.pipeline_control import execute_pipeline_attempt
+from pipelines.tripmind_de.rag_embeddings_sync import sync_rag_embeddings
 from pipelines.tripmind_de.settings import get_pipeline_settings
 
 pytestmark = pytest.mark.skipif(not os.getenv("PHASE2_DATABASE_URL"), reason="Requires dedicated Phase2 PostgreSQL")
@@ -70,6 +71,36 @@ def test_failed_attempt_rolls_back_then_retry_persists_full_history_and_safe_ale
         assert len(alerts) == 1 and alerts[0][0] == "PIPELINE_ATTEMPT_FAILED"
         assert "must-never-log" not in json.dumps(alerts)
         assert conn.execute("SELECT COUNT(DISTINCT run_id) FROM pipeline_attempts").fetchone()[0] == 1
+
+
+def test_rag_chunks_name_the_province_of_a_ward(database):
+    province_id, ward_id, destination_id, run_id = (str(uuid.uuid4()) for _ in range(4))
+    with psycopg.connect(database) as conn:
+        conn.execute("INSERT INTO pipeline_runs(id,dag_id,layer,status) VALUES (%s,'fixture','GOLD','SUCCESS')", (run_id,))
+        for unit_id, code, name, level, kind, parent in (
+            (province_id, "48", "Thành phố Đà Nẵng", "PROVINCE_CITY", "MUNICIPALITY", None),
+            (ward_id, "20194", "Phường Hải Châu", "COMMUNE_WARD_SPECIAL", "WARD", province_id),
+        ):
+            conn.execute("""INSERT INTO administrative_units(id,unit_code,name,normalized_name,level_type,sub_type,parent_id,version,effective_from)
+                VALUES (%s,%s,%s,lower(%s),%s,%s,%s,'test','2026-01-01')""", (unit_id, code, name, name, level, kind, parent))
+        conn.execute("""INSERT INTO destinations (id,canonical_name,normalized_name,category,location,administrative_unit_id,
+            province_code,verification_status,data_quality_score,primary_source,primary_source_record_id,serving_active,
+            pipeline_run_id,collected_at,updated_at)
+            VALUES(%s,'Bảo tàng','bao tang','CULTURE',ST_SetSRID(ST_MakePoint(108.2,16.05),4326)::geography,
+            %s,'48','VERIFIED',90,'OSM_OVERPASS_GEOFABRIK',%s,TRUE,%s,NOW(),NOW())""",
+            (destination_id, ward_id, destination_id, run_id))
+    db = PostgresStore(database)
+    try:
+        sync_rag_embeddings_db(db)
+        chunks = db.fetch_all("SELECT content, content_hash FROM knowledge_rag_chunks")
+        assert len(chunks) == 1
+        assert "Phường Hải Châu, Thành phố Đà Nẵng" in chunks[0]["content"]
+    finally:
+        db.close()
+    with psycopg.connect(database) as conn:
+        # Both writers must build the same text, or each one re-embeds what the other wrote.
+        sync_rag_embeddings(conn)
+        assert conn.execute("SELECT content_hash FROM knowledge_rag_chunks").fetchone()[0] == chunks[0]["content_hash"]
 
 
 def test_retired_destination_is_hidden_from_search_nearby_detail_and_new_stops(database):
