@@ -230,8 +230,9 @@ def process_kafka_messages(
                 api_version_auto_timeout_ms=3000,
             )
             try:
-                for ev in dlq_events:
-                    producer.send("dlq_events", key=ev["event_id"], value=ev).get(timeout=5)
+                futures = [producer.send("dlq_events", key=ev["event_id"], value=ev) for ev in dlq_events]
+                for fut in futures:
+                    fut.get(timeout=5)
             finally:
                 producer.close()
 

@@ -41,6 +41,8 @@ def database():
         for script in baseline_sql():
             conn.execute(script)
         conn.execute((ROOT / "sql/postgis/10_pipeline_attempts.sql").read_text())
+        conn.execute((ROOT / "sql/postgis/11_redistribution_policy.sql").read_text())
+        conn.execute((ROOT / "sql/postgis/12_rag_embedding_contract.sql").read_text())
         # The release migration adds this marker while preserving historical trip references.
         conn.execute("ALTER TABLE destinations ADD COLUMN serving_active BOOLEAN NOT NULL DEFAULT TRUE")
     yield dsn
@@ -83,7 +85,7 @@ def test_retired_destination_is_hidden_from_search_nearby_detail_and_new_stops(d
                 province_code,verification_status,data_quality_score,primary_source,primary_source_record_id,serving_active,
                 pipeline_run_id,collected_at,updated_at)
                 VALUES(%s,'Chùa Biển','chua bien','CULTURE',ST_SetSRID(ST_MakePoint(108.2,16.05),4326)::geography,
-                %s,'48','UNVERIFIED',55,'OSM_OVERPASS_GEOFABRIK',%s,%s,%s,NOW(),NOW())""",
+                %s,'48','VERIFIED',55,'OSM_OVERPASS_GEOFABRIK',%s,%s,%s,NOW(),NOW())""",
                 (destination_id, admin_id, destination_id, active, run_id))
     db = PostgresStore(database)
     app = create_app()

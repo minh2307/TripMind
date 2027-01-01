@@ -50,6 +50,20 @@ class RedisStore:
         assert self._client is not None
         self._client.setex(key, ttl_seconds, json.dumps(value, default=str))
 
+    def get_str(self, key: str) -> str | None:
+        self.connect()
+        assert self._client is not None
+        raw = self._client.get(key)
+        if raw is None:
+            return None
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    def set_str(self, key: str, value: str, ttl_seconds: int | None = None, *, nx: bool = False) -> bool:
+        self.connect()
+        assert self._client is not None
+        result = self._client.set(key, value, ex=ttl_seconds, nx=nx)
+        return bool(result) if nx else True
+
     def delete(self, *keys: str) -> None:
         if not keys:
             return

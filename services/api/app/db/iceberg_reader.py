@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import partial
+import os
 from typing import Any
 
 import httpx
@@ -35,6 +36,9 @@ class IcebergReader:
 
     def _get_catalog(self) -> RestCatalog:
         if self._catalog is None:
+            if self._s3_endpoint:
+                # PyArrow S3 probes AWS EC2 IMDS (~2-6s timeout per scan) against custom endpoints like MinIO.
+                os.environ.setdefault("AWS_EC2_METADATA_DISABLED", "true")
             self._catalog = RestCatalog(
                 name="tripmind_lakehouse",
                 **{

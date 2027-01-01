@@ -33,6 +33,8 @@ def setup(tmp_path, monkeypatch):
         cur.execute((ROOT/'sql/postgis/03_operational_postgis_schema.sql').read_text())
         cur.execute((ROOT/'sql/postgis/08_quarantine_review.sql').read_text())
         cur.execute((ROOT/'sql/postgis/09_gold_release.sql').read_text())
+        cur.execute((ROOT/'sql/postgis/11_redistribution_policy.sql').read_text())
+        cur.execute((ROOT/'sql/postgis/12_rag_embedding_contract.sql').read_text())
         cur.execute("INSERT INTO data_sources(source_name,license_type,tos_approved,is_active) VALUES('OSM_OVERPASS_GEOFABRIK','ODbL',TRUE,TRUE)")
         cur.execute("""INSERT INTO administrative_units(id,unit_code,name,normalized_name,level_type,sub_type,version,effective_from,boundary_geom)
                        VALUES('0151c554-fa66-4e53-88b2-8635c34acd9a','48','Da Nang','da nang','PROVINCE_CITY','MUNICIPALITY','test','2025-07-01',ST_GeogFromText('MULTIPOLYGON(((108 15.9,108.5 15.9,108.5 16.5,108 16.5,108 15.9)))'))""")

@@ -66,14 +66,14 @@ def test_upgrade_head_current_and_guarded_downgrade_base(migration_db: str) -> N
         [sys.executable, "-m", "alembic", "-c", str(ROOT / "alembic.ini"), "current"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     )
-    assert "0005_pipeline_attempts (head)" in current.stdout
+    assert "0008_guide_affiliate_phase4 (head)" in current.stdout
     with psycopg.connect(migration_db) as connection:
         connection.execute("INSERT INTO users(display_name) VALUES ('downgrade sentinel')")
     with pytest.raises(CommandError, match="allow_destructive=1"):
         command.downgrade(config(), "base")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT display_name FROM users").fetchone()[0] == "downgrade sentinel"
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0005_pipeline_attempts"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0008_guide_affiliate_phase4"
     command.downgrade(config("allow_destructive=1"), "base")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT to_regclass('public.users')").fetchone()[0] is None
@@ -89,7 +89,7 @@ def test_explicit_adoption_preserves_rows_and_schema(migration_db: str) -> None:
     command.upgrade(config("adopt_existing=1"), "head")
     with psycopg.connect(migration_db) as connection:
         assert connection.execute("SELECT display_name FROM users").fetchone()[0] == "adoption sentinel"
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0005_pipeline_attempts"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0008_guide_affiliate_phase4"
         assert connection.execute("SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'tripmind_check_%'").fetchone()[0] == 0
 
 
@@ -143,7 +143,7 @@ def test_planner_quota_race_and_live_share_lifecycle(migration_db, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    from fastapi import Request
+    from fastapi import Request, Response
 
     from app.core.config import Settings
     from app.core.errors import ProblemException
@@ -165,8 +165,15 @@ def test_planner_quota_race_and_live_share_lifecycle(migration_db, monkeypatch):
         def __init__(self, **kwargs): pass
         def resolve_admin_unit(self, _prompt):
             barrier.wait(timeout=10)
-            return None
-        def search_gold_destinations(self, **kwargs): return [{"destination_id": str(uuid.uuid4())}]
+            return {"unit_code": "01", "name": "Hà Nội", "level_type": "PROVINCE_CITY"}
+        def search_gold_destinations(self, **kwargs):
+            return [{
+                "destination_id": str(uuid.uuid4()),
+                "canonical_name": "Hanoi Test POI",
+                "category": "CULTURE",
+                "latitude": 21.0285,
+                "longitude": 105.8542,
+            }]
         def validate_itinerary(self, _ids): return True
 
     monkeypatch.setattr(planner, "GroundedTravelTools", Tools)
@@ -196,17 +203,17 @@ def test_planner_quota_race_and_live_share_lifecycle(migration_db, monkeypatch):
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(mixed, ["share", "plan", "plan", "plan"]))
         assert db.fetch_one("SELECT COUNT(*)::int AS cnt FROM demo_itinerary_drafts WHERE trip_id=%s", (trip,))["cnt"] == 2
-        assert get_live_shared_itinerary("test-token", request)["read_only"] is True
+        assert get_live_shared_itinerary("test-token", request, Response(), since_version=None)["read_only"] is True
         with pytest.raises(ProblemException) as denied:
             get_live_itinerary(uuid.UUID(live), request, AuthContext("USER", str(uuid.uuid4()), "TRAVELER"))
         assert denied.value.status == 403
         assert revoke_live_share(uuid.UUID(live), request, user).status_code == 204
         with pytest.raises(ProblemException) as revoked:
-            get_live_shared_itinerary("test-token", request)
+            get_live_shared_itinerary("test-token", request, Response(), since_version=None)
         assert revoked.value.status == 410
         db.execute("UPDATE itinerary_clones_and_live SET share_revoked_at=NULL, share_expires_at=NOW()-INTERVAL '1 second' WHERE id=%s", (live,))
         with pytest.raises(ProblemException) as expired:
-            get_live_shared_itinerary("test-token", request)
+            get_live_shared_itinerary("test-token", request, Response(), since_version=None)
         assert expired.value.status == 410
     finally:
         db.close()

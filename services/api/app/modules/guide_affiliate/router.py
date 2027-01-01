@@ -140,10 +140,15 @@ def _signing_secret(request: Request) -> str:
 
 
 def _redis_get(redis_client: Any, key: str) -> str | None:
-    if redis_client is None or not hasattr(redis_client, "get"):
+    if redis_client is None:
         return None
     try:
-        value = redis_client.get(key)
+        if hasattr(redis_client, "get_str"):
+            value = redis_client.get_str(key)
+        elif hasattr(redis_client, "get"):
+            value = redis_client.get(key)
+        else:
+            return None
         if isinstance(value, bytes):
             return value.decode("utf-8")
         return str(value) if value is not None else None
@@ -152,12 +157,14 @@ def _redis_get(redis_client: Any, key: str) -> str | None:
 
 
 def _redis_set(redis_client: Any, key: str, value: str, *, ex: int | None = None, nx: bool = False) -> bool:
-    if redis_client is None or not hasattr(redis_client, "set"):
+    if redis_client is None:
         return True
     try:
-        result = redis_client.set(key, value, ex=ex, nx=nx)
-        if nx:
-            return bool(result)
+        if hasattr(redis_client, "set_str"):
+            return bool(redis_client.set_str(key, value, ttl_seconds=ex, nx=nx))
+        if hasattr(redis_client, "set"):
+            result = redis_client.set(key, value, ex=ex, nx=nx)
+            return bool(result) if nx else True
         return True
     except Exception:
         return True

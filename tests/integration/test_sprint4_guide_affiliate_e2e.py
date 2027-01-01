@@ -148,16 +148,37 @@ def test_tc_app_001_002_affiliate_split_self_click_dbt_and_live_guide_hub() -> N
         assert inq_resp.status_code == 201, inq_resp.text
         assert inq_resp.json()["non_ota"] is True
 
-        # Admin verifies guide contribution -> Verified Local Guide badge active
-        verify_resp = client.post(f"/api/v1/guide/profile/{guide_id}/verify-contribution", headers=admin_headers)
-        assert verify_resp.status_code == 200, verify_resp.text
+        # Admin verifies 3 unique guide contributions (T034) -> Verified Local Guide badge active
+        c1 = f"sprint4_contrib_{uuid.uuid4().hex[:8]}"
+        v1 = client.post(
+            f"/api/v1/guide/profile/{guide_id}/verify-contribution",
+            headers=admin_headers,
+            json={"contribution_id": c1},
+        )
+        assert v1.status_code == 200, v1.text
+        assert v1.json()["already_counted"] is False
+        v1_dup = client.post(
+            f"/api/v1/guide/profile/{guide_id}/verify-contribution",
+            headers=admin_headers,
+            json={"contribution_id": c1},
+        )
+        assert v1_dup.status_code == 200 and v1_dup.json()["already_counted"] is True
+        for idx in (2, 3):
+            vr = client.post(
+                f"/api/v1/guide/profile/{guide_id}/verify-contribution",
+                headers=admin_headers,
+                json={"contribution_id": f"sprint4_contrib_{idx}_{uuid.uuid4().hex[:8]}"},
+            )
+            assert vr.status_code == 200, vr.text
+        verify_resp = vr
         assert verify_resp.json()["is_verified_local_guide"] is True
         assert verify_resp.json()["commission_tier"] == "VERIFIED_45"
 
         # 3. TC-APP-001: Affiliate Redirects (PLATFORM_DIRECT vs GUIDE_SHARED 45% vs SELF_CLICK)
+        # Use distinct session fingerprints so T031 spam dedup (60s window) does not conflate separate scenarios.
         direct_redir = client.get(
             f"/api/v1/affiliate/redirect?partner_id={hotel_partner_id}&destination_id={dest_ids[0]}",
-            headers=traveler_headers,
+            headers={**traveler_headers, "X-Session-Fingerprint": f"s4-direct-{uuid.uuid4().hex}"},
             follow_redirects=False,
         )
         assert direct_redir.status_code == 307
@@ -166,7 +187,7 @@ def test_tc_app_001_002_affiliate_split_self_click_dbt_and_live_guide_hub() -> N
 
         guide_redir = client.get(
             f"/api/v1/affiliate/redirect?partner_id={hotel_partner_id}&destination_id={dest_ids[0]}&itinerary_id={itinerary_id}",
-            headers=traveler_headers,
+            headers={**traveler_headers, "X-Session-Fingerprint": f"s4-guide-shared-{uuid.uuid4().hex}"},
             follow_redirects=False,
         )
         assert guide_redir.status_code == 307
@@ -177,7 +198,7 @@ def test_tc_app_001_002_affiliate_split_self_click_dbt_and_live_guide_hub() -> N
         # Guide self-click must be blocked from commission
         self_redir = client.get(
             f"/api/v1/affiliate/redirect?partner_id={hotel_partner_id}&destination_id={dest_ids[0]}&itinerary_id={itinerary_id}",
-            headers=guide_headers,
+            headers={**guide_headers, "X-Session-Fingerprint": f"s4-self-{uuid.uuid4().hex}"},
             follow_redirects=False,
         )
         assert self_redir.status_code == 307
@@ -189,11 +210,18 @@ def test_tc_app_001_002_affiliate_split_self_click_dbt_and_live_guide_hub() -> N
         summary = summary_resp.json()
         assert summary["total_valid_clicks"] >= 1
         assert summary["total_blocked_self_clicks"] >= 1
-        assert summary["total_guide_share_vnd"] > 0
+        assert summary["estimated_click_commission_vnd"] > 0
+        assert summary["payout_eligible"] is False
         assert summary["min_payout_vnd"] == 200_000
 
     # 4. Kafka microbatch -> Iceberg bronze.stream_affiliate_clicks -> dbt Gold Marts
-    mb_res = consume_kafka_microbatch(settings, group_id=f"aff-test-{uuid.uuid4().hex[:6]}", max_records=200, poll_timeout_ms=4000)
+    mb_res = consume_kafka_microbatch(
+        settings,
+        group_id=f"aff-test-{uuid.uuid4().hex[:6]}",
+        max_records=200,
+        poll_timeout_ms=4000,
+        refresh_handler=lambda _eid: None,
+    )
     assert mb_res["affiliate_ingested"] >= 3
 
     with psycopg.connect(settings.database_url) as conn:

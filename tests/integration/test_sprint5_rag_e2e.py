@@ -59,7 +59,19 @@ def test_tc_app_004_pgvector_hnsw_rag_and_quarantine_resolve() -> None:
             cur.execute(ddl)
             conn.commit()
 
-        # First sync ensures all Gold destinations are embedded; second sync must be incremental no-op
+        # Ensure at least one VERIFIED destination has verified description text (T029 excludes UNVERIFIED POIs)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE destinations
+                SET description = COALESCE(NULLIF(description, ''), 'Dinh Độc Lập là di tích lịch sử quốc gia đặc biệt tại trung tâm TP.HCM.'),
+                    verification_status = 'VERIFIED'
+                WHERE canonical_name = 'Dinh Độc Lập'
+                """
+            )
+            conn.commit()
+
+        # First sync ensures all verified Gold destinations are embedded; second sync must be incremental no-op
         sync_rag_embeddings(conn)
         second_sync = sync_rag_embeddings(conn)
         assert second_sync["chunks_upserted"] == 0
@@ -96,7 +108,7 @@ def test_tc_app_004_pgvector_hnsw_rag_and_quarantine_resolve() -> None:
         in_scope = client.post(
             "/api/v1/ai/knowledge-query",
             headers=traveler_headers,
-            json={"question": "Bãi biển Mỹ Khê ở Đà Nẵng có đặc điểm gì?", "top_k": 3},
+            json={"question": "Dinh Độc Lập ở TP.HCM có đặc điểm gì?", "top_k": 3},
         )
         assert in_scope.status_code == 200, in_scope.text
         in_data = in_scope.json()
