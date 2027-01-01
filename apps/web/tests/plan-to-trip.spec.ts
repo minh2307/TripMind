@@ -11,7 +11,7 @@ test("planner uses lodging inputs and saves the chosen Gold stops into a shareab
     destination_id: "10000000-0000-4000-8000-000000000002" };
   const nearby = { ...place, canonical_name: "Cầu Rồng", distance_km: 0.8,
     destination_id: "10000000-0000-4000-8000-000000000003" };
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [], total: 0 }));
   await page.route("**/api/v1/admin-units?**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/demo/agent/plan", (route) => {
@@ -66,7 +66,7 @@ test("planner outage leaves a manual path to selecting a Gold stop", async ({ pa
     destination_id: tripId, canonical_name: "Ngũ Hành Sơn", category: "CULTURE",
     latitude: 16.01, longitude: 108.26, province_code: "48", data_quality_score: 95,
   };
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [poi] }));
   await page.route("**/api/v1/admin-units?**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/guide/templates", (route) => fulfillApi(route, { items: [] }));
@@ -103,7 +103,7 @@ test("planner outage leaves a manual path to selecting a Gold stop", async ({ pa
 });
 
 test("the plan shows opening-hours conflicts and sums up places without hours", async ({ page, traveler }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => route.fulfill({ json: { items: [], page: 1, page_size: 100, total: 0 } }));
   await page.route("**/api/v1/weather**", (route) => route.abort());
   await page.route("**/api/v1/demo/agent/plan", (route) => route.fulfill({

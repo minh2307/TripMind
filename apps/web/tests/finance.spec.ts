@@ -10,7 +10,7 @@ for (const [percent, spentVnd, status, label, color, borderColor] of [
   test(`budget at ${percent}% reflects backend status and progress`, async ({ page, traveler }) => {
     const limitVnd = 2_000_000;
     const remainingVnd = limitVnd - spentVnd;
-    await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+    await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
     await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [] }));
     await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, {
       id: tripId,

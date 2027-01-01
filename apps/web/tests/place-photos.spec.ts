@@ -5,7 +5,7 @@ const trip = (title: string, cover_province_code: string | null, id: string) => 
 });
 
 test.beforeEach(async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("https://images.unsplash.com/**", (route) => route.abort());
 });
 

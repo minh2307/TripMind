@@ -22,6 +22,8 @@ import { useAuth } from "@/lib/auth";
 import { DestinationKnowledge } from "@/components/DestinationKnowledge";
 import { PlacePhoto } from "@/components/PlacePhoto";
 import { PoiMap } from "@/components/PoiMap";
+import { NavigationLinks } from "@/components/NavigationLinks";
+import { routeOnMap } from "@/lib/navigation";
 import { photoOfPlace } from "@/lib/placePhotos";
 import { FieldError } from "@/components/FieldError";
 import {
@@ -1011,9 +1013,7 @@ function ExploreWorkspace() {
             points={mapPoints}
             selectedId={selectedId}
             onSelect={(id) => setSelectedId(id)}
-            routeLines={activeTab === "ai" ? planResult?.route_segments.flatMap((segment) =>
-              segment.routing_engine === "valhalla" && segment.geometry ? [segment.geometry] : []
-            ) ?? [] : undefined}
+            route={activeTab === "ai" && planResult ? routeOnMap(planResult.stops, planResult.route_segments) : undefined}
             className="w-full h-full"
           />
 
@@ -1035,7 +1035,8 @@ function ExploreWorkspace() {
                   </h3>
                 </div>
               </div>
-              <div className="mt-3.5 pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+              <NavigationLinks key={selectedPoi.destination_id} place={{ ...selectedPoi, label: selectedPoi.canonical_name }} />
+              <div className="mt-2 pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setActiveTab("rag")}

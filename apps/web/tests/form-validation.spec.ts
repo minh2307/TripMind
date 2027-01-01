@@ -45,7 +45,7 @@ test("trips creation and stop editing validate without HTML5 constraints", async
   void traveler;
   let createCalls = 0;
   let saveStopsCalls = 0;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/guide/templates", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/trips", async (route) => {
     if (route.request().method() === "POST") {
@@ -116,7 +116,7 @@ test("trips creation and stop editing validate without HTML5 constraints", async
 test("finance forms validate limits, budget items, members, and group expenses", async ({ page, traveler }) => {
   void traveler;
   let financeMutations = 0;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [] }));
   await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, {
     id: tripId,
@@ -183,7 +183,7 @@ test("finance forms validate limits, budget items, members, and group expenses",
 test("explore feedback, planner, and Q&A forms validate without HTML5 tooltips", async ({ page, traveler }) => {
   void traveler;
   let mutations = 0;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/admin-units?**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/affiliate/links?**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, {

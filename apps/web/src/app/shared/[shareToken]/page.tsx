@@ -17,6 +17,8 @@ import {
   TripStop,
 } from "@/lib/api";
 import { PoiMap } from "@/components/PoiMap";
+import { DayRouteLinks, NavigationLinks } from "@/components/NavigationLinks";
+import { routeOnMap } from "@/lib/navigation";
 import { LivePartnerLinks } from "@/components/LivePartnerLinks";
 import { DailyWeatherStrip } from "@/components/WeatherStrip";
 
@@ -329,9 +331,18 @@ export default function SharedTripPage() {
               </span>
             </div>
             {data.pickup_pin_lat != null && data.pickup_pin_lng != null && (
-              <p className="font-mono-md text-on-surface-variant pl-5">
-                {data.pickup_pin_lat.toFixed(4)}° N, {data.pickup_pin_lng.toFixed(4)}° E
-              </p>
+              <div className="pl-5">
+                <p className="font-mono-md text-on-surface-variant">
+                  {data.pickup_pin_lat.toFixed(4)}° N, {data.pickup_pin_lng.toFixed(4)}° E
+                </p>
+                <NavigationLinks
+                  place={{
+                    label: data.pickup_pin_label || "điểm hẹn",
+                    latitude: data.pickup_pin_lat,
+                    longitude: data.pickup_pin_lng,
+                  }}
+                />
+              </div>
             )}
           </div>
         )}
@@ -353,10 +364,8 @@ export default function SharedTripPage() {
         {mapPoints.length > 0 && (
           <PoiMap
             points={mapPoints}
-            routeLines={data.itinerary?.route_segments?.flatMap((segment) =>
-              segment.routing_engine === "valhalla" && segment.geometry ? [segment.geometry] : []
-            ) ?? []}
-            heightClass="h-[220px]"
+            route={routeOnMap(stops.length > 0 ? stops : liveStops, data.itinerary?.route_segments)}
+            heightClass="h-[300px]"
           />
         )}
 
@@ -368,6 +377,17 @@ export default function SharedTripPage() {
               {stops.length || liveStops.length} điểm dừng
             </span>
           </div>
+          {Array.from(new Set(stops.map((s) => s.day_number || 1))).map((day, _, days) => (
+            <div key={day}>
+              {days.length > 1 && <p className="text-body-sm font-semibold text-on-surface">Ngày {day}</p>}
+              <DayRouteLinks
+                places={stops
+                  .filter((s) => (s.day_number || 1) === day)
+                  .map((s) => ({ ...s, label: s.canonical_name }))}
+              />
+            </div>
+          ))}
+          {stops.length === 0 && <DayRouteLinks places={mapPoints} />}
 
           <div className="relative pl-5 space-y-3">
             <div className="absolute left-[7px] top-3 bottom-3 w-px bg-outline-variant" />
@@ -383,6 +403,7 @@ export default function SharedTripPage() {
                       <p className="font-mono-sm text-on-surface-variant">
                         {CATEGORY_LABELS[s.category] || "Địa điểm"}
                       </p>
+                      <NavigationLinks place={{ ...s, label: s.canonical_name }} />
                     </div>
                   </div>
                 ))
@@ -395,6 +416,11 @@ export default function SharedTripPage() {
                       </span>
                       <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.canonical_name}</h3>
                       {s.note && <p className="text-body-sm text-on-surface-variant">{s.note}</p>}
+                      {s.latitude != null && s.longitude != null && (
+                        <NavigationLinks
+                          place={{ label: s.canonical_name, latitude: s.latitude, longitude: s.longitude }}
+                        />
+                      )}
                     </div>
                   </div>
                 ))}

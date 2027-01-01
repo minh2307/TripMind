@@ -193,7 +193,7 @@ test("trip editor groups stops by day and moves a stop to another day", async ({
     ...place, destination_id: `10000000-0000-4000-8000-00000000000${index}`, canonical_name,
     day_number: index < 2 ? 1 : 2, stop_order: index + 1, planned_time: "09:00", duration_minutes: 60,
   }));
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [place] }));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));
   await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, {
@@ -226,7 +226,7 @@ test("trip editor groups stops by day and moves a stop to another day", async ({
 });
 
 test("a shared trip reads in plain language", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/shared/*/weather", (route) => route.fulfill({ status: 404, json: {} }));
   await page.route("**/api/v1/demo/shared-trips/**", (route) => fulfillApi(route, {
     title: "Cuối tuần", start_date: "2027-01-09", end_date: "2027-01-10", transport_mode: "CAR",
@@ -249,7 +249,7 @@ test("studio sidebar moves to the chosen section", async ({ page }) => {
 });
 
 test("the header search filters Explore, including a second search from there", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [] }));
   const searches: (string | null)[] = [];
   await page.route("**/api/v1/destinations?**", (route) => {
@@ -271,7 +271,7 @@ test("the header search filters Explore, including a second search from there", 
 });
 
 test("a header search does not keep the area or the spinner of the previous one", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [] }));
   let held: Promise<void> | undefined;
   await page.route("**/api/v1/admin-units?**", async (route) => {
@@ -342,7 +342,7 @@ test.describe("in Vietnam, when UTC is still on the previous day", () => {
 
 test("the trip editor is usable on a phone", async ({ page, traveler }) => {
   void traveler;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [] }));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));
   const name = "Bảo tàng Nghệ thuật Điêu khắc Chăm Đà Nẵng";
@@ -378,7 +378,7 @@ test("the admin header fits common laptop widths", async ({ page }) => {
 
 test("finance lists what was spent and who paid", async ({ page, traveler }) => {
   void traveler;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [] }));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));
   await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, {
@@ -424,7 +424,7 @@ test("deleting a trip asks first and keeps the trip when declined", async ({ pag
 
 test("icon names never spill over controls while the icon font is unavailable", async ({ page }) => {
   await page.route("**/*.woff2", (route) => (route.request().url().includes("materialsymbols") ? route.abort() : route.continue()));
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [] }));
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [place], total: 1 }));
   await page.goto("/explore");
@@ -435,7 +435,7 @@ test("icon names never spill over controls while the icon font is unavailable", 
 });
 
 test("studio and Explore fit a phone with long real content", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("tripmind_token", "guide-fixture"));
   await page.route("**/api/v1/**", (route) => fulfillApi(route, { items: [], by_service_group: [] }));
   await page.route("**/api/v1/auth/me", (route) => fulfillApi(route, { id: tripId, role: "TOUR_GUIDE", display_name: "Linh" }));
@@ -475,7 +475,7 @@ test("the data portal does not present a failed report as zero", async ({ page }
 
 test("a new stop starts when the previous one ends", async ({ page, traveler }) => {
   void traveler;
-  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
   await page.route("**/api/v1/destinations?**", (route) => fulfillApi(route, { items: [place] }));
   await page.route(`**/api/v1/trips/${tripId}/weather`, (route) => fulfillApi(route, { days: [] }));
   await page.route(`**/api/v1/trips/${tripId}`, (route) => fulfillApi(route, {
