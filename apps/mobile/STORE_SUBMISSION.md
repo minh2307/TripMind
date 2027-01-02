@@ -33,7 +33,7 @@ Chạy `npm run check:store` để xem danh sách còn thiếu. Mỗi dòng ứn
 | Email hỗ trợ | Đặt `EXPO_PUBLIC_SUPPORT_EMAIL` (app) và `NEXT_PUBLIC_SUPPORT_EMAIL` (web). Phải có người đọc. |
 | Tên nhà cung cấp AI | Đặt `EXPO_PUBLIC_AI_PROVIDER_NAME`, ví dụ "Google (Gemini)" hoặc "OpenAI". Phải đúng với `LLM_PROVIDER` của API production. |
 | Tên đơn vị vận hành | Điền `LEGAL_OPERATOR` trong [src/lib/legal.ts](src/lib/legal.ts) rồi chép file sang `apps/web/src/lib/legal.ts`. Dùng đúng tên trên tài khoản nhà phát triển. Nên nhờ người có chuyên môn pháp lý đọc lại hai văn bản. |
-| Icon và màn hình chờ | Các file trong `assets/` vẫn là icon mẫu của Expo. Icon iOS: 1024×1024, không trong suốt, không bo góc. |
+| Icon | Đã có icon riêng trong `assets/`, vẽ từ `assets/source/mark.svg`. Khi thay, icon iOS phải là 1024×1024, không trong suốt, không bo góc. |
 | Nhà cung cấp bản đồ | Mặc định dùng OpenFreeMap: miễn phí, cho phép app thương mại, nhưng không cam kết luôn hoạt động. Cần cam kết thì đặt `EXPO_PUBLIC_MAP_STYLE_URL` tới nhà cung cấp có hợp đồng (style theo schema OpenMapTiles). |
 | Tài khoản demo cho người duyệt | Một tài khoản du khách trên production, có sẵn 1–2 chuyến đi. Không dùng tài khoản thật của ai. |
 
@@ -60,7 +60,7 @@ npx eas-cli@latest env:pull --environment production
 | 5.1.1(ii), 5.1.1(iii): chỉ xin quyền cần thiết, giải thích rõ | Chỉ một quyền: vị trí khi đang dùng app, hỏi lúc bấm "Gần tôi". Từ chối vẫn dùng app bình thường. |
 | 5.1.2(i): nói rõ và xin phép trước khi chia sẻ dữ liệu cá nhân cho AI bên thứ ba | Màn hình đồng ý nêu tên nhà cung cấp, hiện trước câu hỏi đầu tiên; thu hồi được trong Tài khoản. |
 | 1.2: nội dung do AI tạo cần cách báo cáo | Nút báo cáo dưới mỗi câu trả lời. Bạn phải đọc và xử lý các báo cáo (mục 7). |
-| 2.1: app hoàn chỉnh, không lỗi, không nội dung giữ chỗ | Cần bạn kiểm thử trên thiết bị thật (mục 4) và thay icon mẫu. |
+| 2.1: app hoàn chỉnh, không lỗi, không nội dung giữ chỗ | Cần bạn kiểm thử trên thiết bị thật (mục 4). |
 | 2.3: mô tả và ảnh chụp đúng với app | Chỉ mô tả các tính năng ở mục 1. |
 | 2.5.19 (theo nguồn thứ cấp, bản cập nhật 10/2026): không có tính năng ẩn | App không có cờ bật tính năng từ xa hay màn hình ẩn. |
 | 3.1.1: hàng hoá số phải bán qua In-App Purchase | App không bán gì. |
