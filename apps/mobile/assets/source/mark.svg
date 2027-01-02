@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Map pin with a compass needle. Edit this file, then export the PNG icons again. -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M512 176c-150 0-264 113-264 258 0 176 190 340 242 407a28 28 0 0 0 44 0c52-67 242-231 242-407 0-145-114-258-264-258Zm0 82a180 180 0 1 1 0 360 180 180 0 0 1 0-360Z"/>
+  <path fill="#ffffff" d="M612 338 548 474 476 402Z"/>
+  <path fill="#89ceff" d="M412 538 476 402 548 474Z"/>
+</svg>
